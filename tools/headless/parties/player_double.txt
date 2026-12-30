@@ -1,0 +1,6 @@
+# Moves with a target menu, moves that hit both foes, and one that hits the partner too.
+#          LV  MOVE         HP  ATK DEF SPE SPA SPD
+SWAMPERT   100 EARTHQUAKE   300 200 150 150 200 150
+SALAMENCE  100 AERIAL_ACE   300 200 150 150 200 150
+METAGROSS  100 METEOR_MASH  300 200 150 150 200 150
+STARMIE    100 SURF         300 200 130 150 200 130

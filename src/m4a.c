@@ -1,4 +1,5 @@
 #include "global.h"
+#include "battle_speed.h"
 #include "gba/m4a_internal.h"
 
 extern const u8 gCgb3Vol[];
@@ -626,6 +627,11 @@ void MPlayStart(struct MusicPlayerInfo *mplayInfo, struct SongHeader *songHeader
         || (mplayInfo->priority <= songHeader->priority))
     {
         mplayInfo->ident++;
+#if BATTLE_SPEED_STATS == 1
+        gBattleSpeedStats.soundStarts++;
+        if (mplayInfo->status == 0)
+            gBattleSpeedStats.lostStarts++;
+#endif
         mplayInfo->status = 0;
         mplayInfo->songHeader = songHeader;
         mplayInfo->tone = songHeader->tone;

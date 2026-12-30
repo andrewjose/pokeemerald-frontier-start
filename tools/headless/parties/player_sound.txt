@@ -1,0 +1,5 @@
+# Cries inside moves (Growl, Hyper Voice) and moves with long or repeated sounds.
+#          LV  MOVE                      HP  ATK DEF SPE SPA SPD
+SWAMPERT   100 GROWL,HYDRO_PUMP          300 200 150 150 200 150
+SALAMENCE  100 HYPER_VOICE,DOUBLE_EDGE   300 200 150 150 200 150
+MACHAMP    100 DYNAMIC_PUNCH             300 200 150 150 200 150

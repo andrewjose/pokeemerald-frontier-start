@@ -98,4 +98,6 @@ extern const u8 gStatusConditionString_LoveJpn[8];
 
 extern const u8 *const gStatusConditionStringsTable[7][2];
 
+bool32 IsBattleMainLoopRunning(void);
+
 #endif // GUARD_BATTLE_MAIN_H

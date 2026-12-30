@@ -71,6 +71,12 @@ ROM_NAME := $(FILE_NAME).gba
 OBJ_DIR_NAME := $(BUILD_DIR)/emerald
 MODERN_ROM_NAME := $(FILE_NAME)_modern.gba
 MODERN_OBJ_DIR_NAME := $(BUILD_DIR)/modern
+# Battle speed measurements for tools/headless/battle_speed.py: its own ROM and object folder
+BATTLE_SPEED_STATS ?= 0
+ifeq ($(BATTLE_SPEED_STATS),1)
+  MODERN_ROM_NAME := $(FILE_NAME)_modern_stats.gba
+  MODERN_OBJ_DIR_NAME := $(BUILD_DIR)/modern_stats
+endif
 ASSETS_DIR_NAME := $(BUILD_DIR)/assets
 
 ELF_NAME := $(ROM_NAME:.gba=.elf)
@@ -113,6 +119,9 @@ INCLUDE_SCANINC_ARGS := $(INCLUDE_DIRS:%=-I %)
 
 O_LEVEL ?= 2
 CPPFLAGS := $(INCLUDE_CPP_ARGS) -Wno-trigraphs -DMODERN=$(MODERN)
+ifeq ($(BATTLE_SPEED_STATS),1)
+  CPPFLAGS += -DBATTLE_SPEED_STATS=1
+endif
 ifeq ($(MODERN),0)
   CPPFLAGS += -I tools/agbcc/include -I tools/agbcc -nostdinc -undef -std=gnu89
   CC1 := tools/agbcc/bin/agbcc$(EXE)

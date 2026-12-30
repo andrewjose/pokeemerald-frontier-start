@@ -23,6 +23,7 @@
 #include "intro.h"
 #include "main.h"
 #include "trainer_hill.h"
+#include "battle_speed.h"
 #include "constants/rgb.h"
 
 static void VBlankIntr(void);
@@ -187,11 +188,20 @@ static void InitMainCallbacks(void)
 
 static void CallCallbacks(void)
 {
+#if BATTLE_SPEED_STATS == 1
+    u32 steps = BattleSpeed_BeginFrame();
+#endif
+
     if (gMain.callback1)
         gMain.callback1();
 
     if (gMain.callback2)
         gMain.callback2();
+
+#if BATTLE_SPEED_STATS == 1
+    BattleSpeed_StepDone(--steps);
+    BattleSpeed_EndFrame();
+#endif
 }
 
 void SetMainCallback2(MainCallback callback)
@@ -362,7 +372,8 @@ static void VBlankIntr(void)
     m4aSoundMain();
     TryReceiveLinkBattleData();
 
-    if (!gMain.inBattle || !(gBattleTypeFlags & (BATTLE_TYPE_LINK | BATTLE_TYPE_FRONTIER | BATTLE_TYPE_RECORDED)))
+    if ((!gMain.inBattle || !(gBattleTypeFlags & (BATTLE_TYPE_LINK | BATTLE_TYPE_FRONTIER | BATTLE_TYPE_RECORDED)))
+     && !DEBUG_FRONTIER_RULES)
         Random();
 
     UpdateWirelessStatusIndicatorSprite();

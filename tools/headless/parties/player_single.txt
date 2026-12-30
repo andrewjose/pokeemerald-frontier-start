@@ -1,0 +1,6 @@
+# One damaging move each: nothing to choose, and Struggle ends the battle when it runs out.
+# Level 100: no experience, no level-up prompts.
+#          LV  MOVE         HP  ATK DEF SPE SPA SPD
+SWAMPERT   100 SURF         300 200 150 150 200 150
+SALAMENCE  100 AERIAL_ACE   300 200 150 150 200 150
+METAGROSS  100 METEOR_MASH  300 200 150 150 200 150

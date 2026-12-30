@@ -1,0 +1,255 @@
+#!/usr/bin/env python3
+"""Battle speed tests: the same battles at 1x, 2x and 3x must end the same way.
+
+Usage: tools/headless/battle_speed.py ROM [--out DIR] [--only NAME,NAME...] [--seeds N] [--jobs N]
+
+Needs the ELF and link map next to the ROM, libmgba-dev and arm-none-eabi-nm.
+With the ROM of `make modern BATTLE_SPEED_STATS=1` it also checks step costs and
+dropped frames. Exits 1 if anything fails. tools/headless/README.md lists the tests.
+"""
+import argparse
+import gzip
+import hashlib
+import os
+import re
+import struct
+import subprocess
+import sys
+from concurrent.futures import ThreadPoolExecutor
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+sys.dont_write_bytecode = True
+import make_party  # noqa: E402
+
+SPEEDS = (0, 1, 2)  # optionsBattleSpeed: 1x, 2x, 3x
+MAX_RATIO = {1: None, 2: None}    # battle length against 1x
+MAX_DROPPED = {1: None, 2: None}  # dropped frames against 1x
+SEEDS = (0x1234ABCD, 0x00C0FFEE, 0x5EED0001, 0x0BADF00D, 0x7E57AB1E)
+KINDS = {  # debug-menu entry, parties
+    'single': (1, 'player_single', 'enemy_single'),
+    'double': (2, 'player_double', 'enemy_double'),
+    'multi': (3, 'player_double', 'enemy_double'),
+    'sound': (1, 'player_sound', 'enemy_sound'),
+}
+OPTIONS = '*gSaveBlock2Ptr+0x15'  # high byte of the options word: speed 0xC0, scene off 0x04, style SET 0x02
+
+
+class Failure(Exception):
+    pass
+
+
+class Bench:
+    def __init__(self, rom, out):
+        self.rom, self.out = os.path.abspath(rom), os.path.abspath(out)
+        self.runner = os.path.join(self.out, 'gbarun')
+        os.makedirs(self.out, exist_ok=True)
+        subprocess.run(['cc', '-O2', '-o', self.runner, f'{HERE}/gbarun.c', '-lmgba', '-lm'], check=True)
+        nm = subprocess.run(['arm-none-eabi-nm', self.rom[:-3] + 'elf'], check=True, capture_output=True, text=True).stdout
+        with open(f'{self.out}/symbols.txt', 'w') as f:
+            f.write(nm)
+        self.names = {line.split()[-1] for line in nm.splitlines()}
+        self.stats = 'gBattleSpeedStats' in self.names
+        # Two files define HandleInputChooseAction; the PokeDaisy table knows the player's
+        table = subprocess.run([sys.executable, f'{HERE}/../pokedaisy/fill_table.py', '--print', self.rom],
+                               check=True, capture_output=True, text=True).stdout
+        self.choose_action = re.search(r'^config\.handleInputChooseAction (\w+)$', table, re.M)[1]
+        for name in os.listdir(f'{HERE}/parties'):
+            with open(f'{self.out}/{name[:-4]}.bin', 'wb') as f:
+                f.write(make_party.party(f'{HERE}/parties/{name}')[0])
+
+    def run(self, tag, script, check=True):
+        """Runs a script; returns its folder and {mark: frame}."""
+        folder = f'{self.out}/{tag}'
+        os.makedirs(folder, exist_ok=True)
+        path = f'{folder}/script.txt'
+        lead = f'symbols {self.out}/symbols.txt\ndef PlayerChooseAction {self.choose_action}|1\n'
+        with open(path, 'w') as f:
+            f.write(lead + script.replace('@OUT@', folder).replace('@TOP@', self.out))
+        done = subprocess.run([self.runner, self.rom, path], capture_output=True, text=True)
+        with open(f'{folder}/log.txt', 'w') as f:
+            f.write(done.stdout + done.stderr)
+        if check and done.returncode:
+            bad = [line for line in (done.stdout + done.stderr).splitlines() if re.search('FAIL|TIMEOUT|unknown|can\'t', line)]
+            raise Failure(f'{tag}: ' + '; '.join(bad or [f'exit code {done.returncode}']))
+        return folder, {name: int(frame) for frame, name in re.findall(r'^\[(\d+)\] mark (\S+)$', done.stdout, re.M)}
+
+
+# --- Script pieces ----------------------------------------------------------
+
+def menu(*keys):
+    """Debug and START menu presses, with time for the menu to react."""
+    out = []
+    for key in keys:
+        name, _, count = key.partition('*')
+        out += [f'tap {name}', 'wait 8'] * int(count or 1)
+    return '\n'.join(out) + '\n'
+
+
+def new_game(preset=''):
+    """newgame.txt, optionally moving the cursor on the preset menu first (UP or DOWN)."""
+    script = open(f'{HERE}/newgame.txt').read()
+    if preset:
+        script = script.replace('shot @OUT@/04_preset.ppm\n', f'shot @OUT@/04_preset.ppm\ntap {preset}\nwait 10\n')
+    return script.replace('@CALLBACK2@', 'gMain+4').replace('@WANT@', 'CB2_Overworld|1')
+
+
+FROM_OVERWORLD = 'state_load @TOP@/overworld/overworld.ss\nwait 30\ntap B\nwait 30\n'  # the first press after a load can be lost
+
+
+def debug_battle(kind, speed=None, seed=SEEDS[0], frontier_rules=1, start=FROM_OVERWORLD):
+    """From the overworld to the first frame of a debug-menu battle."""
+    entry, player, enemy = KINDS[kind]
+    count = make_party.party(f'{HERE}/parties/{player}.txt')[1]
+    return (start + 'hold R 2\nhold R+START 4\nwait 40\n'
+            + menu('DOWN*3', 'A') + 'wait 10\n'            # Battle Test
+            + menu(f'DOWN*{entry}', 'A') + 'wait 10\n'
+            + menu('DOWN*10', 'A') + 'wait 10\n'           # AI flags: continue
+            + menu('DOWN*8', 'A') + 'wait 10\n'            # terrain: Building
+            + menu('DOWN*6')                               # enemy party: Continue
+            + f'load @TOP@/{player}.bin gPlayerParty\npoke8 gPlayerPartyCount {count}\n'
+            + f'load @TOP@/{enemy}.bin gEnemyParty\n'
+            + f'poke8 gDebugFrontierRules {frontier_rules}\n'
+            + f'setbits8 {OPTIONS} 0x02 0x02\n'            # SET: no "switch POKeMON?" prompt
+            + (f'setbits8 {OPTIONS} 0xC0 {speed << 6}\n' if speed is not None else '')
+            + 'tap A\nwaitfor32 gMain+4 BattleMainCB2|1 1500\n'
+            + f'poke32 gRngValue {seed}\nmark start\n')
+
+
+TRACES = ''.join(f'trace32 gPokemonCryMusicPlayers+{0x40 * i + 4} @OUT@/cry_status{i}.txt\n'
+                 f'trace32 gPokemonCryTracks+{2 * 0x50 * i + 0x20} @OUT@/cry_chan{i}.txt\n' for i in (0, 1))
+DUMPS = ''.join(f'dump {name} {size} @OUT@/{file}.bin\n' for name, size, file in (
+    ('gRngValue', 4, 'rng'),  # first, and on the frame the battle ends: the overworld draws numbers too
+    ('gBattleOutcome', 1, 'outcome'), ('gPlayerParty', 600, 'player'), ('gEnemyParty', 600, 'enemy'), ('gBattleMons', 352, 'mons')))
+
+
+def play(bench, limit=60000):
+    """The battle itself, with fixed choices, and what it left behind."""
+    return (TRACES + f'autobattle {limit}\nmark end\n' + DUMPS + 'trace_off\n'
+            + ('dump gBattleSpeedStats 0x6a @OUT@/stats.bin\n' if bench.stats else ''))
+
+
+# --- Results ----------------------------------------------------------------
+
+class Battle:
+    def __init__(self, bench, folder, marks):
+        self.frames = marks['end'] - marks['start']
+        parts = []
+        for name in ('rng', 'outcome', 'player', 'enemy', 'mons'):
+            data = bytearray(open(f'{folder}/{name}.bin', 'rb').read())
+            if name == 'mons':  # bytes the game never sets: one unused, and the nicknames after their end
+                for i in range(0, 352, 88):
+                    data[i + 0x23] = 0
+                    end = data.find(0xFF, i + 0x30, i + 0x3B)
+                    if end >= 0:
+                        data[end:i + 0x3B] = b'\xff' * (i + 0x3B - end)
+            parts.append(bytes(data))
+        self.outcome = parts[1][0]
+        self.result = hashlib.md5(b''.join(parts)).hexdigest()[:12]
+        self.cries = self.lost_cries = 0
+        for i in (0, 1):
+            status, chan = ([int(x, 16) for x in open(f'{folder}/cry_{what}{i}.txt')] for what in ('status', 'chan'))
+            self.cries += sum(1 for a, b in zip(chan, chan[1:]) if b and not a)
+            # A started cry (status 0) must get a channel from the sound engine
+            self.lost_cries += sum(1 for f, s in enumerate(status) if s == 0 and not any(chan[f:f + 4]) and f + 4 < len(chan))
+        self.stats = None
+        if bench.stats:
+            raw = open(f'{folder}/stats.bin', 'rb').read()
+            frames, steps, lines = struct.unpack_from('<3I', raw)
+            words = struct.unpack_from('<47H', raw, 12)
+            self.stats = dict(frames=frames, steps=steps, average=lines / max(steps, 1), hist=words[1:4], stops=words[4:14],
+                              longest=words[17], dropped=words[46])
+
+    def describe(self, base):
+        text = f'{self.frames:6} frames  {self.frames / base.frames:4.2f}  outcome {self.outcome}  cries {self.cries}'
+        if self.stats:
+            s = self.stats
+            text += (f'  steps/frame {s["steps"] / max(s["frames"], 1):4.2f}  step {s["average"]:4.1f} lines (longest {s["longest"]})'
+                     f'  dropped {s["dropped"]}  stops {",".join(map(str, s["stops"]))}')
+        return text
+
+
+def compare(runs, thresholds=True):
+    """runs: {speed: Battle}. A list of what is wrong."""
+    base, wrong = runs[0], []
+    for speed, run in runs.items():
+        name = f'{speed + 1}x'
+        if run.result != base.result:
+            wrong.append(f'{name} ends differently from 1x')
+        if run.lost_cries:
+            wrong.append(f'{name} lost {run.lost_cries} cries')
+        if run.cries != base.cries:
+            wrong.append(f'{name} played {run.cries} cries, 1x {base.cries}')
+        if speed and thresholds:
+            if MAX_RATIO[speed] and run.frames > MAX_RATIO[speed] * base.frames:
+                wrong.append(f'{name} took {run.frames / base.frames:.2f} of 1x, more than {MAX_RATIO[speed]}')
+            if MAX_DROPPED[speed] and run.stats and run.stats['dropped'] > MAX_DROPPED[speed] * base.stats['dropped']:
+                wrong.append(f'{name} dropped {run.stats["dropped"]} frames, 1x {base.stats["dropped"]}')
+    return wrong
+
+
+# --- Tests: each yields (name, function); a function returns (report lines, problems) ---
+
+def test_battles(bench, seeds):
+    def one(kind, seed):
+        runs, tag = {}, f'{kind}-{seed:08x}'
+        for speed in SPEEDS:
+            runs[speed] = Battle(bench, *bench.run(f'{tag}-{speed + 1}x', debug_battle(kind, speed, seed) + play(bench)))
+        return [f'{tag} {s + 1}x {r.describe(runs[0])}' for s, r in runs.items()], compare(runs)
+    for kind in KINDS:
+        for seed in SEEDS[:seeds]:
+            yield f'{kind} {seed:08x}', lambda k=kind, s=seed: one(k, s)
+
+
+def test_repeatable(bench, seeds):
+    """The harness itself: the same 1x battle three times, and the fixtures reach the battle."""
+    def one():
+        script = debug_battle('double', 0) + 'wait 600\ndump gBattleMons 2 @OUT@/species.bin\n' + play(bench)
+        runs = [(folder, Battle(bench, folder, marks)) for folder, marks in
+                (bench.run(f'repeat-{i}', script) for i in range(3))]
+        wrong = []
+        if len({(b.result, b.frames, b.cries) for _, b in runs}) != 1:
+            wrong.append('three identical runs differ')
+        if struct.unpack('<H', open(f'{runs[0][0]}/species.bin', 'rb').read())[0] != make_party.SPECIES['SPECIES_SWAMPERT']:
+            wrong.append("the player's first Pokemon is not the fixture's")
+        return [f'3 runs of {runs[0][1].frames} frames'], wrong
+    yield 'harness repeats', one
+
+
+TESTS = {'repeatable': test_repeatable, 'battles': test_battles}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument('rom')
+    parser.add_argument('--out', default='build/battle_speed')
+    parser.add_argument('--only', help='comma-separated: ' + ', '.join(TESTS))
+    parser.add_argument('--seeds', type=int, default=len(SEEDS), help='seeds per kind of battle (at most %(default)s)')
+    parser.add_argument('--jobs', type=int, default=os.cpu_count())
+    args = parser.parse_args()
+
+    bench = Bench(args.rom, args.out)
+    bench.run('overworld', new_game() + 'wait 60\nstate_save @OUT@/overworld.ss\n')
+    failed = 0
+    jobs = []
+    with ThreadPoolExecutor(args.jobs) as pool:
+        for test in (args.only.split(',') if args.only else TESTS):
+            jobs += [(name, pool.submit(function)) for name, function in TESTS[test](bench, args.seeds)]
+        for name, job in jobs:
+            try:
+                report, wrong = job.result()
+            except Failure as error:
+                report, wrong = [], [str(error)]
+            print(f'{"FAIL" if wrong else "ok  "} {name}')
+            for line in report:
+                print('     ' + line)
+            for line in wrong:
+                print('  !! ' + line)
+            sys.stdout.flush()
+            failed += bool(wrong)
+    print(f'{len(jobs) - failed} of {len(jobs)} passed' + (' (statistics build)' if bench.stats else ''))
+    sys.exit(1 if failed else 0)
+
+
+if __name__ == '__main__':
+    main()

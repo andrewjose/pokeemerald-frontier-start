@@ -34,6 +34,15 @@ jobs:
       - name: Headless smoke test (NEW GAME to free roam)
         run: tools/headless/smoke_newgame.sh pokeemerald_modern.gba pokeemerald_modern.elf build/smoke
 
+      - name: Build with battle speed statistics
+        run: make modern -j"$(nproc)" BATTLE_SPEED_STATS=1
+
+      - name: Battle speed tests
+        run: tools/headless/battle_speed.py pokeemerald_modern.gba --out build/battle_speed
+
+      - name: Battle speed tests (statistics build)
+        run: tools/headless/battle_speed.py pokeemerald_modern_stats.gba --out build/battle_speed_stats
+
       - name: Upload build
         if: always()
         uses: actions/upload-artifact@v7
@@ -46,3 +55,5 @@ jobs:
             memory-usage.txt
             build/smoke/*.png
             build/smoke/log.txt
+            build/battle_speed*/*/log.txt
+            build/battle_speed*/*/script.txt

@@ -141,6 +141,7 @@ SECTIONS {
         src/battle_info_screen.o(.text);
         src/battle_info_damage.o(.text);
         src/battle_damage_preview.o(.text);
+        src/battle_speed.o(.text);
         src/pokemon_editor.o(.text);
         src/battle_anim_status_effects.o(.text);
         src/title_screen.o(.text);

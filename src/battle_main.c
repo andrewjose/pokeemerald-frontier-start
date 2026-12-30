@@ -10,6 +10,7 @@
 #include "battle_pyramid.h"
 #include "battle_scripts.h"
 #include "battle_setup.h"
+#include "battle_speed.h"
 #include "battle_tower.h"
 #include "battle_util.h"
 #include "berry.h"
@@ -2103,7 +2104,7 @@ static void UNUSED HBlankCB_Battle(void)
 void VBlankCB_Battle(void)
 {
     // Change gRngSeed every vblank unless the battle could be recorded.
-    if (!(gBattleTypeFlags & (BATTLE_TYPE_LINK | BATTLE_TYPE_FRONTIER | BATTLE_TYPE_RECORDED)))
+    if (!(gBattleTypeFlags & (BATTLE_TYPE_LINK | BATTLE_TYPE_FRONTIER | BATTLE_TYPE_RECORDED)) && !DEBUG_FRONTIER_RULES)
         Random();
 
     SetGpuReg(REG_OFFSET_BG0HOFS, gBattle_BG0_X);
@@ -3040,6 +3041,11 @@ void BeginBattleIntro(void)
     BattleStartClearSetData();
     gBattleCommunication[1] = 0;
     gBattleMainFunc = BattleIntroGetMonsData;
+}
+
+bool32 IsBattleMainLoopRunning(void)
+{
+    return gMain.callback1 == BattleMainCB1 && gMain.callback2 == BattleMainCB2;
 }
 
 static void BattleMainCB1(void)

@@ -11,19 +11,29 @@ tools/headless/smoke_newgame.sh pokeemerald_modern.gba pokeemerald_modern.elf bu
 
 ## Script commands
 
-One per line; `#` starts a comment.
+One per line; `#` starts a comment. Addresses and values can be numbers or, after `symbols FILE`, names: `NAME`, `NAME+OFF`, `NAME|1` (a THUMB function pointer) and `*NAME+OFF` (the pointer stored at NAME, plus OFF; the save blocks move, so reach them through `gSaveBlock2Ptr`).
 
 | Command | Effect |
 |---|---|
+| `symbols FILE` | read names from the output of `arm-none-eabi-nm` |
+| `def NAME VALUE` | define a name; it wins over one from `symbols` |
+| `save FILE` | start with this 128 KB battery save; must come before the first command that runs the game |
 | `wait N` | run N frames with no keys |
 | `hold KEYS N` | hold keys (`A`, `R+START`, `DOWN`...) for N frames |
 | `tap KEYS` / `taps KEYS N` | 4 frames down, 8 up (N times) |
 | `shot FILE.ppm` | save the current frame |
+| `mark NAME` | print the frame number with a name |
 | `state_save FILE` / `state_load FILE` | savestates |
 | `peek8/16/32 ADDR`, `poke8/16/32 ADDR VAL` | read/write memory |
+| `setbits8 ADDR MASK VAL` | clear MASK in the byte at ADDR, then OR in VAL |
+| `orbyte_ptr PTRADDR OFF VAL` | OR VAL into the byte at `*PTRADDR + OFF` |
+| `load FILE ADDR` | write a file's bytes into memory |
 | `expect32 ADDR VAL` | fail the run if the word at ADDR isn't VAL |
-| `waitfor32 ADDR VAL MAX` | run until the word equals VAL (at most MAX frames) |
-| `tapuntil32 ADDR VAL KEYS MAX` | tap KEYS every 24 frames until the word equals VAL |
+| `expect8 ADDR MASK VAL` | fail the run if the byte at ADDR, masked, isn't VAL |
+| `waitfor32 ADDR VAL MAX` | run until the word equals VAL; fail the run after MAX frames |
+| `tapuntil32 ADDR VAL KEYS MAX` | tap KEYS every 24 frames until the word equals VAL; fail the run after MAX frames |
+| `autobattle MAX` | play a battle with fixed choices until it ends; fail the run after MAX frames (needs `symbols`) |
+| `trace32 ADDR FILE`, `trace_off` | write the word at ADDR to FILE after every frame (up to 16 at once); stop all traces |
 | `dump ADDR LEN FILE`, `sav_out FILE` | raw memory / battery save to a file |
 
 ## Notes
@@ -31,3 +41,27 @@ One per line; `#` starts a comment.
 - Addresses change with every build. Get them from the ELF (`arm-none-eabi-nm pokeemerald_modern.elf`) and add 1 for THUMB functions.
 - Presses during text printing are dropped. When text or menus change, `newgame.txt` may need its A-press count adjusted: screenshot each step and recount.
 - The first press after `state_load` can be dropped; replaying from boot is more reliable for debug-menu flows.
+
+## Battle speed tests
+
+```
+make modern -j$(nproc)
+tools/headless/battle_speed.py pokeemerald_modern.gba
+
+make modern -j$(nproc) BATTLE_SPEED_STATS=1       # pokeemerald_modern_stats.gba, in its own object folder
+tools/headless/battle_speed.py pokeemerald_modern_stats.gba --out build/battle_speed_stats
+```
+
+`battle_speed.py` plays the same battles, from the same random seed with the same parties and choices, at each battle speed, and compares how they end. `--only NAME,NAME` picks tests, `--seeds N` shortens the battle list. Every run leaves its script, log and memory dumps in the output folder.
+
+| Test | What it checks |
+|---|---|
+| `repeatable` | the harness: three runs of one battle are identical, and the fixture parties reach the battle |
+| `battles` | debug-menu Single, Double and Multi battles, and one with many cries and long sounds: the random number state, both parties, `gBattleMons` and the outcome are the same at every speed, and no cry is lost |
+
+- **Parties** are text files in `parties/`, turned into party memory by `make_party.py` (its docstring has the format). Every Pokémon has one damaging move or a few in turn, so there is never more than one acceptable answer at a menu.
+- **`gDebugFrontierRules`** (debug menu builds only, nothing in the game sets it) makes a debug-menu battle behave like a Frontier battle: no random number drawn per video frame. Without it, two runs of different length can never end the same.
+- **`autobattle`** presses according to which menu is up and for how long, never by frame count, so its choices don't depend on speed.
+- **Two kinds of bytes in `gBattleMons`** are ignored because the game never sets them: the one at 0x23 and a nickname's bytes after its end.
+- **The statistics build** counts step costs in scanlines (228 to a frame), dropped frames and sound starts in `gBattleSpeedStats` (`include/battle_speed.h`).
+- **`fixtures/`** has battery saves from older versions, made with NEW GAME and one save: `v1.48-save.gz` from the v1.48 ROM and `v1.46-gcc-save.gz` from v1.46's source built with `make modern`. The released v1.46 ROM was built with agbcc; a save from that one is still missing.

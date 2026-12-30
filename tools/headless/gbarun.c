@@ -1,6 +1,7 @@
 // Headless GBA runner on libmgba (0.10.x).
 // Usage: gbarun ROM SCRIPT   (see tools/headless/README.md for the script commands)
-// Exits 1 if any `expect32` fails.
+// Exits 1 if any expect fails or any waiting command times out.
+#include <mgba/flags.h> // first: how libmgba was built decides struct mCore's layout
 #include <mgba/core/core.h>
 #include <mgba/core/config.h>
 #include <mgba/core/log.h>
@@ -31,6 +32,115 @@ static void shot(const char *f) {
     fclose(o);
 }
 
+// --- Names -----------------------------------------------------------------
+// Addresses and values can be numbers or names: NAME, NAME+OFF, NAME|1 (THUMB
+// bit), and *NAME+OFF for "the pointer stored at NAME, plus OFF".
+struct sym { char name[64]; uint32_t val; };
+static struct sym *syms; static int numSyms, capSyms;
+
+static void addsym(const char *name, uint32_t val) {
+    if (numSyms == capSyms) syms = realloc(syms, (capSyms = capSyms ? capSyms * 2 : 4096) * sizeof *syms);
+    snprintf(syms[numSyms].name, sizeof syms[0].name, "%s", name); syms[numSyms++].val = val;
+}
+static void loadsyms(const char *file) { // the output of arm-none-eabi-nm
+    FILE *f = fopen(file, "r"); char line[512], name[256]; unsigned val;
+    if (!f) { fprintf(stderr, "can't open %s\n", file); exit(1); }
+    while (fgets(line, sizeof line, f)) if (sscanf(line, "%x %*c %255s", &val, name) == 2) addsym(name, val);
+    fclose(f);
+}
+static uint32_t ev(const char *s) {
+    int deref = *s == '*'; if (deref) s++;
+    char name[256]; snprintf(name, sizeof name, "%s", s);
+    uint32_t add = 0, or = 0, v; char *q;
+    if ((q = strchr(name, '|'))) { or = strtoul(q + 1, 0, 0); *q = 0; }
+    if ((q = strchr(name, '+'))) { add = strtoul(q + 1, 0, 0); *q = 0; }
+    if (*name >= '0' && *name <= '9') v = strtoul(name, 0, 0);
+    else {
+        int i = numSyms - 1; // the last definition wins, so `def` overrides nm
+        while (i >= 0 && strcmp(syms[i].name, name)) i--;
+        if (i < 0) { fprintf(stderr, "unknown name %s\n", name); exit(1); }
+        v = syms[i].val;
+    }
+    if (deref) v = core->busRead32(core, v);
+    return (v + add) | or;
+}
+struct funcs { uint32_t f[4]; int n; };
+static struct funcs findfuncs(const char *name) { // every function of that name (two files can define one)
+    struct funcs r = {{0}, 0};
+    for (int i = 0; i < numSyms && r.n < 4; i++) if (!strcmp(syms[i].name, name)) r.f[r.n++] = syms[i].val | 1;
+    if (!r.n) { fprintf(stderr, "unknown name %s\n", name); exit(1); }
+    return r;
+}
+static int isfunc(const struct funcs *r, uint32_t f) { for (int i = 0; i < r->n; i++) if (r->f[i] == f) return 1; return 0; }
+
+// The 128 KB flash chip: FILE's contents, or erased. Always a copy, so FILE is never written.
+static int insertsave(const char *file) {
+    static uint8_t flash[0x20000]; memset(flash, 0xFF, sizeof flash);
+    if (file) { FILE *f = fopen(file, "rb"); if (!f) return 0; size_t n = fread(flash, 1, sizeof flash, f); fclose(f); if (n < sizeof flash) return 0; }
+    return core->loadSave(core, VFileMemChunk(flash, sizeof flash));
+}
+
+// --- Traces ----------------------------------------------------------------
+static struct { uint32_t addr; FILE *f; } traces[16]; static int numTraces;
+
+static void step(unsigned keys) { // one frame, then the traces
+    run(keys, 1);
+    for (int i = 0; i < numTraces; i++) fprintf(traces[i].f, "%08x\n", core->busRead32(core, traces[i].addr));
+}
+static void steps(unsigned keys, int n) { while (n-- > 0) step(keys); }
+static void timeout(const char *cmd, const char *what) { printf("[%ld] %s %s TIMEOUT\n", frame, cmd, what); failed = 1; }
+
+// --- autobattle ------------------------------------------------------------
+// Plays a battle with fixed choices until gMain.inBattle clears. Each press
+// depends only on which menu is up and how long it has been up, never on the
+// frame count, so the choices are the same at every battle speed:
+//   action and target menus: A (FIGHT, the default target)
+//   move menu: the 1st, 2nd, 3rd... move in turn, then A
+//   party menu (a Pokemon fainted): the next Pokemon down that can be sent
+//   no menu: A now and then, for text that waits for a button
+static void drawframes(int on) { // mGBA draws 1 frame in 10 when off; the game's own timing doesn't change
+    mCoreConfigSetIntValue(&core->config, "frameskip", on ? 0 : 9); core->reloadConfigOption(core, "frameskip", NULL);
+}
+static int autobattle(int max) {
+    static const struct { unsigned key; int down, up; } party[] = {{128,4,26},{1,4,26},{1,4,90},{2,4,26},{2,4,56}};
+    uint32_t inBattle = ev("gMain+0x439"), cb2 = ev("gMain+4"), battle = ev("BattleMainCB2|1"), menu = ev("CB2_UpdatePartyMenu|1");
+    uint32_t funcs = ev("gBattlerControllerFuncs"), mons = ev("gBattleMons"), cursor = ev("gMoveSelectionCursor");
+    struct funcs action = findfuncs("HandleInputChooseAction"), move = findfuncs("HandleInputChooseMove"), target = findfuncs("HandleInputChooseTarget");
+    uint32_t last = 0; int lastBattler = -1, up = 0, partyTime = 0, idle = 0, moveMenus[4] = {0};
+    for (int n = 0; n < max; n++) {
+        if (!(core->busRead8(core, inBattle) & 2)) return 1;
+        uint32_t c = core->busRead32(core, cb2), func = 0; unsigned key = 0; int battler = -1;
+        if (c == battle) {
+            for (int i = 0; i < 4; i++) {
+                uint32_t f = core->busRead32(core, funcs + 4 * i);
+                if (isfunc(&action, f) || isfunc(&move, f) || isfunc(&target, f)) { func = f; battler = i; }
+            }
+            if (func != last || battler != lastBattler) { up = 0; idle = 0; last = func; lastBattler = battler; }
+            if (func) {
+                up++;
+                if (up == 20 && isfunc(&move, func)) {
+                    int moves = 0;
+                    for (int i = 0; i < 4; i++) if (core->busRead16(core, mons + 88 * battler + 12 + 2 * i)) moves++;
+                    core->rawWrite8(core, cursor + battler, -1, moves ? moveMenus[battler] % moves : 0); moveMenus[battler]++;
+                }
+                if (up >= 24 && up < 28) key = 1;
+                if (up > 90) up = 0;
+            } else if (++idle % 48 < 4) key = 1;
+            partyTime = 0;
+        } else if (c == menu) {
+            int t = partyTime++ - 60;
+            if (t >= 0) {
+                int total = 0, i = 0; for (int j = 0; j < 5; j++) total += party[j].down + party[j].up;
+                for (t %= total; t >= party[i].down + party[i].up; i++) t -= party[i].down + party[i].up;
+                if (t < party[i].down) key = party[i].key;
+            }
+            last = 0; idle = 0;
+        } else idle = 0;
+        step(key);
+    }
+    return 0;
+}
+
 int main(int argc, char **argv) {
     if (argc < 3) { fprintf(stderr, "usage: gbarun ROM SCRIPT\n"); return 1; }
     mLogSetDefaultLogger(&logger);
@@ -39,34 +149,45 @@ int main(int argc, char **argv) {
     core->desiredVideoDimensions(core, &W, &H);
     buf = calloc(W * H, sizeof(color_t)); core->setVideoBuffer(core, buf, W);
     if (!mCoreLoadFile(core, argv[1])) { fprintf(stderr, "load failed\n"); return 1; }
-    FILE *s = fopen(argv[2], "r"); char line[512]; int reset = 0;
+    FILE *s = fopen(argv[2], "r"); char line[1024]; int reset = 0;
+    insertsave(NULL);
+    if (!s) { fprintf(stderr, "can't open %s\n", argv[2]); return 1; }
     while (fgets(line, sizeof line, s)) {
         char *h = strchr(line, '#'); if (h) *h = 0;
         char cmd[64] = {0}, a[256] = {0}, b[256] = {0}, c[256] = {0}, d[64] = {0};
         int n = sscanf(line, "%63s %255s %255s %255s %63s", cmd, a, b, c, d);
         if (n < 1) continue;
-        if (!strcmp(cmd, "save")) { struct VFile *vf = VFileOpen(a, O_RDONLY); if (vf) core->loadSave(core, vf); continue; }
+        if (!strcmp(cmd, "save")) { if (!insertsave(a)) { fprintf(stderr, "can't load save %s\n", a); return 1; } continue; }
+        if (!strcmp(cmd, "symbols")) { loadsyms(a); continue; }
+        if (!strcmp(cmd, "def")) { addsym(a, ev(b)); continue; }
         if (!reset) { core->reset(core); reset = 1; }
-        if (!strcmp(cmd, "wait")) run(0, atoi(a));
-        else if (!strcmp(cmd, "hold")) run(keymask(a), atoi(b));
-        else if (!strcmp(cmd, "tap")) { run(keymask(a), 4); run(0, 8); }
-        else if (!strcmp(cmd, "taps")) { for (int i = 0; i < atoi(b); i++) { run(keymask(a), 4); run(0, 8); } }
+        if (!strcmp(cmd, "wait")) steps(0, atoi(a));
+        else if (!strcmp(cmd, "hold")) steps(keymask(a), atoi(b));
+        else if (!strcmp(cmd, "tap")) { steps(keymask(a), 4); steps(0, 8); }
+        else if (!strcmp(cmd, "taps")) { for (int i = 0; i < atoi(b); i++) { steps(keymask(a), 4); steps(0, 8); } }
         else if (!strcmp(cmd, "shot")) { shot(a); printf("[%ld] shot %s\n", frame, a); }
+        else if (!strcmp(cmd, "mark")) printf("[%ld] mark %s\n", frame, a);
         else if (!strcmp(cmd, "state_save")) { struct VFile *vf = VFileOpen(a, O_CREAT|O_TRUNC|O_RDWR); mCoreSaveStateNamed(core, vf, SAVESTATE_SAVEDATA|SAVESTATE_RTC); vf->close(vf); printf("[%ld] state_save %s\n", frame, a); }
-        else if (!strcmp(cmd, "state_load")) { struct VFile *vf = VFileOpen(a, O_RDONLY); int ok = mCoreLoadStateNamed(core, vf, SAVESTATE_SAVEDATA|SAVESTATE_RTC); vf->close(vf); printf("[%ld] state_load %s %s\n", frame, a, ok ? "ok" : "FAIL"); }
-        else if (!strcmp(cmd, "peek8")) printf("[%ld] peek8 %s = 0x%02x\n", frame, a, core->busRead8(core, strtoul(a,0,0)));
-        else if (!strcmp(cmd, "peek16")) printf("[%ld] peek16 %s = 0x%04x\n", frame, a, core->busRead16(core, strtoul(a,0,0)));
-        else if (!strcmp(cmd, "peek32")) printf("[%ld] peek32 %s = 0x%08x\n", frame, a, core->busRead32(core, strtoul(a,0,0)));
-        else if (!strcmp(cmd, "poke8")) core->rawWrite8(core, strtoul(a,0,0), -1, strtoul(b,0,0));
-        else if (!strcmp(cmd, "poke16")) core->rawWrite16(core, strtoul(a,0,0), -1, strtoul(b,0,0));
-        else if (!strcmp(cmd, "poke32")) core->rawWrite32(core, strtoul(a,0,0), -1, strtoul(b,0,0));
-        else if (!strcmp(cmd, "dump")) { uint32_t ad = strtoul(a,0,0); int len = atoi(b); FILE *o = fopen(c, "wb"); for (int i = 0; i < len; i++) fputc(core->busRead8(core, ad+i), o); fclose(o); }
-        else if (!strcmp(cmd, "waitfor32")) { uint32_t ad = strtoul(a,0,0), v = strtoul(b,0,0); int mx = atoi(c), i = 0; while (core->busRead32(core, ad) != v && i < mx) { run(0, 1); i++; } printf("[%ld] waitfor32 %s %s\n", frame, a, i < mx ? "hit" : "TIMEOUT"); }
-        else if (!strcmp(cmd, "tapuntil32")) { uint32_t ad = strtoul(a,0,0), v = strtoul(b,0,0); unsigned k = keymask(c); int mx = atoi(d), i = 0; while (core->busRead32(core, ad) != v && i < mx) { run(k, 4); run(0, 20); i += 24; } printf("[%ld] tapuntil32 %s %s\n", frame, a, i < mx ? "hit" : "TIMEOUT"); }
-        else if (!strcmp(cmd, "orbyte_ptr")) { uint32_t p = core->busRead32(core, strtoul(a,0,0)) + strtoul(b,0,0); core->rawWrite8(core, p, -1, core->busRead8(core, p) | strtoul(c,0,0)); }
-        else if (!strcmp(cmd, "expect32")) { uint32_t got = core->busRead32(core, strtoul(a,0,0)), want = strtoul(b,0,0); printf("[%ld] expect32 %s = 0x%08x (want 0x%08x) %s\n", frame, a, got, want, got == want ? "OK" : "FAIL"); if (got != want) failed = 1; }
+        else if (!strcmp(cmd, "state_load")) { struct VFile *vf = VFileOpen(a, O_RDONLY); int ok = vf && mCoreLoadStateNamed(core, vf, SAVESTATE_SAVEDATA|SAVESTATE_RTC); if (vf) vf->close(vf); printf("[%ld] state_load %s %s\n", frame, a, ok ? "ok" : "FAIL"); if (!ok) failed = 1; }
+        else if (!strcmp(cmd, "peek8")) printf("[%ld] peek8 %s = 0x%02x\n", frame, a, core->busRead8(core, ev(a)));
+        else if (!strcmp(cmd, "peek16")) printf("[%ld] peek16 %s = 0x%04x\n", frame, a, core->busRead16(core, ev(a)));
+        else if (!strcmp(cmd, "peek32")) printf("[%ld] peek32 %s = 0x%08x\n", frame, a, core->busRead32(core, ev(a)));
+        else if (!strcmp(cmd, "poke8")) core->rawWrite8(core, ev(a), -1, ev(b));
+        else if (!strcmp(cmd, "poke16")) core->rawWrite16(core, ev(a), -1, ev(b));
+        else if (!strcmp(cmd, "poke32")) core->rawWrite32(core, ev(a), -1, ev(b));
+        else if (!strcmp(cmd, "setbits8")) { uint32_t ad = ev(a), m = ev(b); core->rawWrite8(core, ad, -1, (core->busRead8(core, ad) & ~m) | ev(c)); }
+        else if (!strcmp(cmd, "load")) { FILE *i = fopen(a, "rb"); uint32_t ad = ev(b); int ch; if (!i) { fprintf(stderr, "can't open %s\n", a); return 1; } while ((ch = fgetc(i)) != EOF) core->rawWrite8(core, ad++, -1, ch); fclose(i); }
+        else if (!strcmp(cmd, "dump")) { uint32_t ad = ev(a); int len = ev(b); FILE *o = fopen(c, "wb"); for (int i = 0; i < len; i++) fputc(core->busRead8(core, ad+i), o); fclose(o); }
+        else if (!strcmp(cmd, "trace32")) { if (numTraces == 16) { fprintf(stderr, "too many traces\n"); return 1; } traces[numTraces].addr = ev(a); traces[numTraces++].f = fopen(b, "w"); }
+        else if (!strcmp(cmd, "trace_off")) { while (numTraces) fclose(traces[--numTraces].f); }
+        else if (!strcmp(cmd, "waitfor32")) { uint32_t ad = ev(a), v = ev(b); int mx = atoi(c), i = 0; while (core->busRead32(core, ad) != v && i < mx) { step(0); i++; } if (i < mx) printf("[%ld] waitfor32 %s hit\n", frame, a); else timeout(cmd, a); }
+        else if (!strcmp(cmd, "tapuntil32")) { uint32_t ad = ev(a), v = ev(b); unsigned k = keymask(c); int mx = atoi(d), i = 0; while (core->busRead32(core, ad) != v && i < mx) { step(i % 24 < 4 ? k : 0); i++; } if (i < mx) printf("[%ld] tapuntil32 %s hit\n", frame, a); else timeout(cmd, a); }
+        else if (!strcmp(cmd, "autobattle")) { drawframes(0); int ok = autobattle(atoi(a)); drawframes(1); if (ok) printf("[%ld] autobattle done\n", frame); else timeout(cmd, a); }
+        else if (!strcmp(cmd, "orbyte_ptr")) { uint32_t p = core->busRead32(core, ev(a)) + ev(b); core->rawWrite8(core, p, -1, core->busRead8(core, p) | ev(c)); }
+        else if (!strcmp(cmd, "expect32")) { uint32_t got = core->busRead32(core, ev(a)), want = ev(b); printf("[%ld] expect32 %s = 0x%08x (want 0x%08x) %s\n", frame, a, got, want, got == want ? "OK" : "FAIL"); if (got != want) failed = 1; }
+        else if (!strcmp(cmd, "expect8")) { uint32_t got = core->busRead8(core, ev(a)) & ev(b), want = ev(c); printf("[%ld] expect8 %s & %s = 0x%02x (want 0x%02x) %s\n", frame, a, b, got, want, got == want ? "OK" : "FAIL"); if (got != want) failed = 1; }
         else if (!strcmp(cmd, "sav_out")) { void *data; size_t sz = core->savedataClone(core, &data); FILE *o = fopen(a, "wb"); fwrite(data, 1, sz, o); fclose(o); free(data); }
-        else fprintf(stderr, "unknown cmd %s\n", cmd);
+        else { fprintf(stderr, "unknown cmd %s\n", cmd); failed = 1; }
         fflush(stdout);
     }
     core->deinit(core); return failed;
