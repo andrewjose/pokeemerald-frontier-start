@@ -30,12 +30,14 @@
 #define tDamagePreviewOff data[7]
 #define tInfoStartYours data[8]
 #define tArrowTaskId data[9]
+#define tBattleSpeed data[15]
 #define tFlagOptions(i) data[10 + (i)] // v1.39: the flag options, as left (0) / right (1)
 
 enum
 {
     MENUITEM_TEXTSPEED,
     MENUITEM_BATTLESCENE,
+    MENUITEM_BATTLESPEED,
     MENUITEM_BATTLESTYLE,
     MENUITEM_SOUND,
     MENUITEM_BUTTONMODE,
@@ -61,6 +63,7 @@ enum
 
 #define YPOS_TEXTSPEED    (MENUITEM_TEXTSPEED * 16)
 #define YPOS_BATTLESCENE  (MENUITEM_BATTLESCENE * 16)
+#define YPOS_BATTLESPEED  (MENUITEM_BATTLESPEED * 16)
 #define YPOS_BATTLESTYLE  (MENUITEM_BATTLESTYLE * 16)
 #define YPOS_SOUND        (MENUITEM_SOUND * 16)
 #define YPOS_BUTTONMODE   (MENUITEM_BUTTONMODE * 16)
@@ -74,8 +77,8 @@ enum
 #define SCROLL_ARROW_TAG  0x1100
 
 // The frame tiles, moved past the taller options window
-#define FRAME_TILES       0x350
-#define GUIDE_TILES       0x360
+#define FRAME_TILES       0x378
+#define GUIDE_TILES       0x388
 #define GUIDE_TOP         15 // tile row; the panel covers rows 15-18 of the list
 
 static void Task_OptionMenuFadeIn(u8 taskId);
@@ -87,6 +90,8 @@ static u8 TextSpeed_ProcessInput(u8 selection);
 static void TextSpeed_DrawChoices(u8 selection);
 static u8 BattleScene_ProcessInput(u8 selection);
 static void BattleScene_DrawChoices(u8 selection);
+static u8 BattleSpeed_ProcessInput(u8 selection);
+static void BattleSpeed_DrawChoices(u8 selection);
 static u8 BattleStyle_ProcessInput(u8 selection);
 static void BattleStyle_DrawChoices(u8 selection);
 static u8 Sound_ProcessInput(u8 selection);
@@ -112,6 +117,10 @@ EWRAM_DATA static bool8 sArrowPressed = FALSE;
 EWRAM_DATA static u16 sScrollTop = 0;
 
 static const u8 sText_DamagePreview[] = _("DMG PREVIEW");
+static const u8 sText_BattleSpeed[] = _("BATTLE SPEED");
+static const u8 sText_Speed1x[] = _("{COLOR GREEN}{SHADOW LIGHT_GREEN}1x");
+static const u8 sText_Speed2x[] = _("{COLOR GREEN}{SHADOW LIGHT_GREEN}2x");
+static const u8 sText_Speed3x[] = _("{COLOR GREEN}{SHADOW LIGHT_GREEN}3x");
 static const u8 sText_InfoStart[] = _("INFO START");
 static const u8 sText_InfoStartFoe[] = _("{COLOR GREEN}{SHADOW LIGHT_GREEN}FOE");
 static const u8 sText_InfoStartYours[] = _("{COLOR GREEN}{SHADOW LIGHT_GREEN}YOURS");
@@ -183,6 +192,7 @@ static const u8 *const sOptionMenuItemsNames[MENUITEM_COUNT] =
 {
     [MENUITEM_TEXTSPEED]   = gText_TextSpeed,
     [MENUITEM_BATTLESCENE] = gText_BattleScene,
+    [MENUITEM_BATTLESPEED] = sText_BattleSpeed,
     [MENUITEM_BATTLESTYLE] = gText_BattleStyle,
     [MENUITEM_SOUND]       = gText_Sound,
     [MENUITEM_BUTTONMODE]  = gText_ButtonMode,
@@ -353,6 +363,9 @@ void CB2_InitOptionMenu(void)
         gTasks[taskId].tMenuSelection = 0;
         gTasks[taskId].tTextSpeed = gSaveBlock2Ptr->optionsTextSpeed;
         gTasks[taskId].tBattleSceneOff = gSaveBlock2Ptr->optionsBattleSceneOff;
+        gTasks[taskId].tBattleSpeed = gSaveBlock2Ptr->optionsBattleSpeed;
+        if (gTasks[taskId].tBattleSpeed > OPTIONS_BATTLE_SPEED_3X)
+            gTasks[taskId].tBattleSpeed = OPTIONS_BATTLE_SPEED_1X;
         gTasks[taskId].tBattleStyle = gSaveBlock2Ptr->optionsBattleStyle;
         gTasks[taskId].tSound = gSaveBlock2Ptr->optionsSound;
         gTasks[taskId].tButtonMode = gSaveBlock2Ptr->optionsButtonMode;
@@ -362,6 +375,7 @@ void CB2_InitOptionMenu(void)
 
         TextSpeed_DrawChoices(gTasks[taskId].tTextSpeed);
         BattleScene_DrawChoices(gTasks[taskId].tBattleSceneOff);
+        BattleSpeed_DrawChoices(gTasks[taskId].tBattleSpeed);
         BattleStyle_DrawChoices(gTasks[taskId].tBattleStyle);
         Sound_DrawChoices(gTasks[taskId].tSound);
         ButtonMode_DrawChoices(gTasks[taskId].tButtonMode);
@@ -456,6 +470,13 @@ static void Task_OptionMenuProcessInput(u8 taskId)
             if (previousOption != gTasks[taskId].tBattleSceneOff)
                 BattleScene_DrawChoices(gTasks[taskId].tBattleSceneOff);
             break;
+        case MENUITEM_BATTLESPEED:
+            previousOption = gTasks[taskId].tBattleSpeed;
+            gTasks[taskId].tBattleSpeed = BattleSpeed_ProcessInput(gTasks[taskId].tBattleSpeed);
+
+            if (previousOption != gTasks[taskId].tBattleSpeed)
+                BattleSpeed_DrawChoices(gTasks[taskId].tBattleSpeed);
+            break;
         case MENUITEM_BATTLESTYLE:
             previousOption = gTasks[taskId].tBattleStyle;
             gTasks[taskId].tBattleStyle = BattleStyle_ProcessInput(gTasks[taskId].tBattleStyle);
@@ -534,6 +555,7 @@ static void Task_OptionMenuSave(u8 taskId)
 {
     gSaveBlock2Ptr->optionsTextSpeed = gTasks[taskId].tTextSpeed;
     gSaveBlock2Ptr->optionsBattleSceneOff = gTasks[taskId].tBattleSceneOff;
+    gSaveBlock2Ptr->optionsBattleSpeed = gTasks[taskId].tBattleSpeed;
     gSaveBlock2Ptr->optionsBattleStyle = gTasks[taskId].tBattleStyle;
     gSaveBlock2Ptr->optionsSound = gTasks[taskId].tSound;
     gSaveBlock2Ptr->optionsButtonMode = gTasks[taskId].tButtonMode;
@@ -682,6 +704,31 @@ static void BattleScene_DrawChoices(u8 selection)
 
     DrawOptionMenuChoice(gText_BattleSceneOn, 104, YPOS_BATTLESCENE, styles[0]);
     DrawOptionMenuChoice(gText_BattleSceneOff, GetStringRightAlignXOffset(FONT_NORMAL, gText_BattleSceneOff, 198), YPOS_BATTLESCENE, styles[1]);
+}
+
+static u8 BattleSpeed_ProcessInput(u8 selection)
+{
+    if (JOY_NEW(DPAD_RIGHT))
+    {
+        selection = (selection < OPTIONS_BATTLE_SPEED_3X) ? selection + 1 : 0;
+        sArrowPressed = TRUE;
+    }
+    if (JOY_NEW(DPAD_LEFT))
+    {
+        selection = (selection != 0) ? selection - 1 : OPTIONS_BATTLE_SPEED_3X;
+        sArrowPressed = TRUE;
+    }
+    return selection;
+}
+
+static void BattleSpeed_DrawChoices(u8 selection)
+{
+    s32 right = GetStringRightAlignXOffset(FONT_NORMAL, sText_Speed3x, 198);
+    s32 mid = (104 + GetStringWidth(FONT_NORMAL, sText_Speed1x, 0) + right - GetStringWidth(FONT_NORMAL, sText_Speed2x, 0)) / 2;
+
+    DrawOptionMenuChoice(sText_Speed1x, 104, YPOS_BATTLESPEED, selection == OPTIONS_BATTLE_SPEED_1X);
+    DrawOptionMenuChoice(sText_Speed2x, mid, YPOS_BATTLESPEED, selection == OPTIONS_BATTLE_SPEED_2X);
+    DrawOptionMenuChoice(sText_Speed3x, right, YPOS_BATTLESPEED, selection == OPTIONS_BATTLE_SPEED_3X);
 }
 
 static u8 BattleStyle_ProcessInput(u8 selection)
@@ -984,6 +1031,7 @@ struct SettingsPreset
     u8 frameType;
     u8 sound;
     u8 battleStyle;
+    u8 battleSpeed;
     bool8 battleSceneOff;
     bool8 damagePreviewOff;
     bool8 infoScreenOff;     // FLAG_OPT_INFO_SCREEN_OFF
@@ -1003,6 +1051,7 @@ static const struct SettingsPreset sSettingsPresets[] =
         .frameType = 0,
         .sound = OPTIONS_SOUND_MONO,
         .battleStyle = OPTIONS_BATTLE_STYLE_SHIFT,
+        .battleSpeed = OPTIONS_BATTLE_SPEED_1X,
         .battleSceneOff = FALSE,
         .damagePreviewOff = TRUE,
         .infoScreenOff = TRUE,
@@ -1018,6 +1067,7 @@ static const struct SettingsPreset sSettingsPresets[] =
         .frameType = 1,
         .sound = OPTIONS_SOUND_STEREO,
         .battleStyle = OPTIONS_BATTLE_STYLE_SHIFT,
+        .battleSpeed = OPTIONS_BATTLE_SPEED_1X,
         .battleSceneOff = FALSE,
         .damagePreviewOff = FALSE,
         .infoScreenOff = FALSE,
@@ -1028,13 +1078,14 @@ static const struct SettingsPreset sSettingsPresets[] =
     },
     [SETTINGS_PRESET_MODERN] =
     {
-        // every convenience on: instant text, no battle animations, SET
-        // (as in newer games), and the streak kept on save-and-quit
+        // every convenience on: instant text, 2x battle speed, SET (as in
+        // newer games), and the streak kept on save-and-quit
         .textSpeed = OPTIONS_TEXT_SPEED_INSTANT,
         .frameType = 1,
         .sound = OPTIONS_SOUND_STEREO,
         .battleStyle = OPTIONS_BATTLE_STYLE_SET,
-        .battleSceneOff = TRUE,
+        .battleSpeed = OPTIONS_BATTLE_SPEED_2X,
+        .battleSceneOff = FALSE,
         .damagePreviewOff = FALSE,
         .infoScreenOff = FALSE,
         .editOff = FALSE,
@@ -1064,6 +1115,7 @@ void ApplySettingsPreset(void)
     gSaveBlock2Ptr->optionsWindowFrameType = preset->frameType;
     gSaveBlock2Ptr->optionsSound = preset->sound;
     gSaveBlock2Ptr->optionsBattleStyle = preset->battleStyle;
+    gSaveBlock2Ptr->optionsBattleSpeed = preset->battleSpeed;
     gSaveBlock2Ptr->optionsBattleSceneOff = preset->battleSceneOff;
     gSaveBlock2Ptr->optionsButtonMode = OPTIONS_BUTTON_MODE_NORMAL;
     gSaveBlock2Ptr->optionsDamagePreviewOff = preset->damagePreviewOff;

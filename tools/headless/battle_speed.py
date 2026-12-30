@@ -216,7 +216,85 @@ def test_repeatable(bench, seeds):
     yield 'harness repeats', one
 
 
-TESTS = {'repeatable': test_repeatable, 'battles': test_battles}
+OPEN_OPTION = 'tap START\nwait 30\n' + menu('DOWN*6', 'A') + 'wait 90\n'  # from the overworld, cursor on POKeDEX
+TO_SPEED_ROW = menu('DOWN*2')
+CONTINUE = '''wait 900
+tap START
+wait 120
+tap START
+wait 120
+tap A
+wait 150
+tap A
+wait 240
+taps B 6
+wait 30
+expect32 gMain+4 CB2_Overworld|1
+'''
+
+
+def saved_game(name):
+    return f'save @TOP@/{name}.sav\n'
+
+
+def test_options(bench, seeds):
+    """The OPTION row: choosing, wrapping around, a stray value, and saving the game."""
+    def row():
+        script = FROM_OVERWORLD + OPEN_OPTION + 'shot @OUT@/1_top.ppm\n' + TO_SPEED_ROW + 'shot @OUT@/2_1x.ppm\n'
+        script += menu('RIGHT') + 'shot @OUT@/3_2x.ppm\n' + menu('RIGHT') + 'shot @OUT@/4_3x.ppm\n'
+        script += 'tap B\nwait 120\n' + f'expect8 {OPTIONS} 0xC0 0x80\n'
+        script += 'tap A\nwait 90\n' + TO_SPEED_ROW + menu('RIGHT') + f'tap B\nwait 120\nexpect8 {OPTIONS} 0xC0 0x00\n'
+        script += 'tap A\nwait 90\n' + TO_SPEED_ROW + menu('LEFT') + f'tap B\nwait 120\nexpect8 {OPTIONS} 0xC0 0x80\n'
+        # 3 is no speed: the menu shows and saves 1x
+        script += f'setbits8 {OPTIONS} 0xC0 0xC0\ntap A\nwait 90\ntap B\nwait 120\nexpect8 {OPTIONS} 0xC0 0x00\n'
+        # The end of the list, GUIDE, and another FRAME
+        script += 'tap A\nwait 90\n' + menu('UP') + 'shot @OUT@/5_cancel.ppm\n' + menu('UP', 'A') + 'wait 200\nshot @OUT@/6_guide.ppm\n'
+        bench.run('option-row', script)
+        script = FROM_OVERWORLD + OPEN_OPTION + menu('DOWN*6', 'RIGHT*3') + 'wait 10\nshot @OUT@/frame.ppm\n'
+        script += 'tap B\nwait 120\ntap A\nwait 90\n' + menu('DOWN*6') + 'wait 10\nshot @OUT@/reopened.ppm\n'
+        folder, _ = bench.run('option-frame', script)
+        size = 240 * 3 * 150  # all but the scroll arrow bouncing at the bottom
+        same = open(f'{folder}/frame.ppm', 'rb').read(size) == open(f'{folder}/reopened.ppm', 'rb').read(size)
+        return [], [] if same else ['the FRAME row looks different after reopening OPTION']
+
+    def survives():
+        script = FROM_OVERWORLD + OPEN_OPTION + TO_SPEED_ROW + menu('RIGHT*2') + 'tap B\nwait 120\n'
+        script += menu('UP', 'A') + 'wait 150\ntap A\nwait 150\ntap A\nwait 600\nsav_out @OUT@/3x.sav\n'  # SAVE, YES
+        folder, _ = bench.run('option-save', script)
+        os.replace(f'{folder}/3x.sav', f'{bench.out}/3x.sav')
+        bench.run('option-reload', saved_game('3x') + CONTINUE + f'expect8 {OPTIONS} 0xC0 0x80\n')
+        return [], []
+    yield 'option row', row
+    yield 'setting survives save and reload', survives
+
+
+def test_old_saves(bench, seeds):
+    """Saves from before the option: they load, and battles run at 1x."""
+    def one(name):
+        with open(f'{bench.out}/{name}.sav', 'wb') as f:
+            f.write(gzip.open(f'{HERE}/fixtures/{name}-save.gz').read())
+        # The battle at whatever speed the save has, and at 1x on purpose
+        runs = {}
+        for tag, speed in ('as-loaded', None), ('1x', 0):
+            start = saved_game(name) + CONTINUE + f'expect8 {OPTIONS} 0xC0 0x00\n'
+            runs[tag] = Battle(bench, *bench.run(f'{name}-{tag}', debug_battle('single', speed, start=start) + play(bench)))
+        a, b = runs.values()
+        wrong = [] if (a.result, a.frames) == (b.result, b.frames) else ['a battle does not run at 1x']
+        return [f'{a.frames} frames'], wrong
+    for name in ('v1.46-gcc', 'v1.48'):
+        yield f'save from {name}', lambda n=name: one(n)
+
+
+def test_presets(bench, seeds):
+    """The settings presets of a new game."""
+    def one(name, key, want):
+        bench.run(f'preset-{name}', new_game(key) + f'wait 60\nexpect8 {OPTIONS} 0xC4 {want}\nexpect8 *gSaveBlock2Ptr+0x14 0x07 {3 if name == "MODERN" else 2 if name == "VANILLA+" else 1}\n')
+        return [], []
+    for args in ('VANILLA', 'UP', 0x00), ('VANILLA+', '', 0x00), ('MODERN', 'DOWN', 0x40):
+        yield f'preset {args[0]}', lambda a=args: one(*a)
+
+
+TESTS = {'repeatable': test_repeatable, 'battles': test_battles, 'options': test_options, 'saves': test_old_saves, 'presets': test_presets}
 
 
 def main():

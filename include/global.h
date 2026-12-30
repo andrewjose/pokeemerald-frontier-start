@@ -524,7 +524,7 @@ struct SaveBlock2
              u16 regionMapZoom:1; // whether the map is zoomed in
              u16 optionsDamagePreviewOff:1; // v1.37: no damage preview on the HP bars
              u16 optionsInfoStartYours:1;   // v1.37: L+R info screen opens on your side
-             //u16 padding1:2;
+             u16 optionsBattleSpeed:2;      // OPTIONS_BATTLE_SPEED_[1X/2X/3X]; Frontier battles only
              //u16 padding2;
     /*0x18*/ struct Pokedex pokedex;
     /*0x90*/ u8 filler_90[0x8];

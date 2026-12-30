@@ -59,7 +59,7 @@ ArchetypeSelect_Text_PresetInfo:
 	.string "VANILLA+: the new features on,\n"
 	.string "with FAST text.\p"
 	.string "MODERN: everything on, plus\n"
-	.string "INSTANT text, no battle animations,\l"
+	.string "INSTANT text, 2x battle speed,\l"
 	.string "SET battles and streaks kept on quit.$"
 
 ArchetypeSelect_Text_PresetAsk:
