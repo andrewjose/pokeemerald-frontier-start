@@ -184,6 +184,7 @@ void BattleSpeed_PrepareNextStep(void)
     gMain.newKeys = 0;
     gMain.newKeysRaw = 0;
     gMain.newAndRepeatedKeys = 0;
+    PaletteFade_ReleaseVBlankGate();
 }
 
 void BattleSpeed_EndFrame(void)

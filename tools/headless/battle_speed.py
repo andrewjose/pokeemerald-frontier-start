@@ -125,7 +125,7 @@ DUMPS = ''.join(f'dump {name} {size} @OUT@/{file}.bin\n' for name, size, file in
 
 def play(bench, limit=60000):
     """The battle itself, with fixed choices, and what it left behind."""
-    return (TRACES + f'autobattle {limit}\nmark end\n' + DUMPS + 'trace_off\n'
+    return (TRACES + f'autobattle {limit} @OUT@/menus.txt\nmark end\n' + DUMPS + 'trace_off\n'
             + ('dump gBattleSpeedStats 0x6a @OUT@/stats.bin\n' if bench.stats else ''))
 
 
@@ -152,6 +152,7 @@ class Battle:
             self.cries += sum(1 for a, b in zip(chan, chan[1:]) if b and not a)
             # A started cry (status 0) must get a channel from the sound engine
             self.lost_cries += sum(1 for f, s in enumerate(status) if s == 0 and not any(chan[f:f + 4]) and f + 4 < len(chan))
+        self.menus = open(f'{folder}/menus.txt').read().splitlines()
         self.stats = None
         if bench.stats:
             raw = open(f'{folder}/stats.bin', 'rb').read()
@@ -180,6 +181,9 @@ def compare(runs, thresholds=True):
             wrong.append(f'{name} lost {run.lost_cries} cries')
         if run.cries != base.cries:
             wrong.append(f'{name} played {run.cries} cries, 1x {base.cries}')
+        if run.menus != base.menus:
+            differ = [i for i, (a, b) in enumerate(zip(run.menus, base.menus)) if a != b]
+            wrong.append(f'{name} shows something else at {len(differ)} of {len(base.menus)} menus, first at {(differ or ["the end"])[0]}')
         if speed and thresholds:
             if MAX_RATIO[speed] and run.frames > MAX_RATIO[speed] * base.frames:
                 wrong.append(f'{name} took {run.frames / base.frames:.2f} of 1x, more than {MAX_RATIO[speed]}')

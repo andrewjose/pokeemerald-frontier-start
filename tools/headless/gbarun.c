@@ -98,10 +98,14 @@ static void timeout(const char *cmd, const char *what) { printf("[%ld] %s %s TIM
 //   move menu: the 1st, 2nd, 3rd... move in turn, then A
 //   party menu (a Pokemon fainted): the next Pokemon down that can be sent
 //   no menu: A now and then, for text that waits for a button
+// With a file, writes hashes of the palette and of video memory at every menu.
 static void drawframes(int on) { // mGBA draws 1 frame in 10 when off; the game's own timing doesn't change
     mCoreConfigSetIntValue(&core->config, "frameskip", on ? 0 : 9); core->reloadConfigOption(core, "frameskip", NULL);
 }
-static int autobattle(int max) {
+static uint32_t hashmem(uint32_t addr, uint32_t size) { // FNV-1a
+    uint32_t h = 0x811C9DC5; for (uint32_t i = 0; i < size; i += 4) h = (h ^ core->busRead32(core, addr + i)) * 0x01000193; return h;
+}
+static int autobattle(int max, FILE *menus) {
     static const struct { unsigned key; int down, up; } party[] = {{128,4,26},{1,4,26},{1,4,90},{2,4,26},{2,4,56}};
     uint32_t inBattle = ev("gMain+0x439"), cb2 = ev("gMain+4"), battle = ev("BattleMainCB2|1"), menu = ev("CB2_UpdatePartyMenu|1");
     uint32_t funcs = ev("gBattlerControllerFuncs"), mons = ev("gBattleMons"), cursor = ev("gMoveSelectionCursor");
@@ -118,6 +122,7 @@ static int autobattle(int max) {
             if (func != last || battler != lastBattler) { up = 0; idle = 0; last = func; lastBattler = battler; }
             if (func) {
                 up++;
+                if (up == 20 && menus) fprintf(menus, "%s palette %08x vram %08x\n", isfunc(&action, func) ? "action" : isfunc(&move, func) ? "move" : "target", hashmem(0x05000000, 0x400), hashmem(0x06000000, 0x18000));
                 if (up == 20 && isfunc(&move, func)) {
                     int moves = 0;
                     for (int i = 0; i < 4; i++) if (core->busRead16(core, mons + 88 * battler + 12 + 2 * i)) moves++;
@@ -182,7 +187,7 @@ int main(int argc, char **argv) {
         else if (!strcmp(cmd, "trace_off")) { while (numTraces) fclose(traces[--numTraces].f); }
         else if (!strcmp(cmd, "waitfor32")) { uint32_t ad = ev(a), v = ev(b); int mx = atoi(c), i = 0; while (core->busRead32(core, ad) != v && i < mx) { step(0); i++; } if (i < mx) printf("[%ld] waitfor32 %s hit\n", frame, a); else timeout(cmd, a); }
         else if (!strcmp(cmd, "tapuntil32")) { uint32_t ad = ev(a), v = ev(b); unsigned k = keymask(c); int mx = atoi(d), i = 0; while (core->busRead32(core, ad) != v && i < mx) { step(i % 24 < 4 ? k : 0); i++; } if (i < mx) printf("[%ld] tapuntil32 %s hit\n", frame, a); else timeout(cmd, a); }
-        else if (!strcmp(cmd, "autobattle")) { drawframes(0); int ok = autobattle(atoi(a)); drawframes(1); if (ok) printf("[%ld] autobattle done\n", frame); else timeout(cmd, a); }
+        else if (!strcmp(cmd, "autobattle")) { FILE *m = *b ? fopen(b, "w") : NULL; drawframes(0); int ok = autobattle(atoi(a), m); drawframes(1); if (m) fclose(m); if (ok) printf("[%ld] autobattle done\n", frame); else timeout(cmd, a); }
         else if (!strcmp(cmd, "orbyte_ptr")) { uint32_t p = core->busRead32(core, ev(a)) + ev(b); core->rawWrite8(core, p, -1, core->busRead8(core, p) | ev(c)); }
         else if (!strcmp(cmd, "expect32")) { uint32_t got = core->busRead32(core, ev(a)), want = ev(b); printf("[%ld] expect32 %s = 0x%08x (want 0x%08x) %s\n", frame, a, got, want, got == want ? "OK" : "FAIL"); if (got != want) failed = 1; }
         else if (!strcmp(cmd, "expect8")) { uint32_t got = core->busRead8(core, ev(a)) & ev(b), want = ev(c); printf("[%ld] expect8 %s & %s = 0x%02x (want 0x%02x) %s\n", frame, a, b, got, want, got == want ? "OK" : "FAIL"); if (got != want) failed = 1; }

@@ -32,7 +32,7 @@ One per line; `#` starts a comment. Addresses and values can be numbers or, afte
 | `expect8 ADDR MASK VAL` | fail the run if the byte at ADDR, masked, isn't VAL |
 | `waitfor32 ADDR VAL MAX` | run until the word equals VAL; fail the run after MAX frames |
 | `tapuntil32 ADDR VAL KEYS MAX` | tap KEYS every 24 frames until the word equals VAL; fail the run after MAX frames |
-| `autobattle MAX` | play a battle with fixed choices until it ends; fail the run after MAX frames (needs `symbols`) |
+| `autobattle MAX [FILE]` | play a battle with fixed choices until it ends, writing a hash of the palette and video memory at every menu to FILE; fail the run after MAX frames (needs `symbols`) |
 | `trace32 ADDR FILE`, `trace_off` | write the word at ADDR to FILE after every frame (up to 16 at once); stop all traces |
 | `dump ADDR LEN FILE`, `sav_out FILE` | raw memory / battery save to a file |
 
@@ -57,7 +57,7 @@ tools/headless/battle_speed.py pokeemerald_modern_stats.gba --out build/battle_s
 | Test | What it checks |
 |---|---|
 | `repeatable` | the harness: three runs of one battle are identical, and the fixture parties reach the battle |
-| `battles` | debug-menu Single, Double and Multi battles, and one with many cries and long sounds: the random number state, both parties, `gBattleMons` and the outcome are the same at every speed, and no cry is lost |
+| `battles` | debug-menu Single, Double and Multi battles, and one with many cries and long sounds: the random number state, both parties, `gBattleMons` and the outcome are the same at every speed, no cry is lost, and the palette and video memory are the same at every battle menu |
 | `options` | the BATTLE SPEED row: choosing, wrapping around, a stray value of 3 (shown and saved as 1x), and that the setting survives saving and reloading; FRAME draws the same as after reopening OPTION |
 | `saves` | saves from v1.46 and v1.48 load with the setting at 1x, and a battle then runs at 1x |
 | `presets` | battle speed, animations and text speed after a new game with each preset |

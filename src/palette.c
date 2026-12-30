@@ -123,6 +123,14 @@ bool32 PaletteFade_CanStepWithoutVBlank(void)
     return TRUE;
 }
 
+// Battle speed: lets a fade advance on every step, not only once per VBlank, so that it keeps
+// pace with the animation around it. The flag only paces fades; the transfer copies whatever
+// gPlttBufferFaded holds by then.
+void PaletteFade_ReleaseVBlankGate(void)
+{
+    sPlttBufferTransferPending = FALSE;
+}
+
 u8 UpdatePaletteFade(void)
 {
     u8 result;
