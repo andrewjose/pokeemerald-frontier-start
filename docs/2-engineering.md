@@ -58,11 +58,31 @@ Reusing the game's own functions means abilities, items, weather and type quirks
 
 The HP-bar preview (`battle_damage_preview.c`) uses the same calculator. It doesn't redraw the HP bar through the battle's code. It copies the bar's tiles, paints the forecast into them, and copies the originals back when the cursor moves.
 
+## Battle speed
+
+OPTION > BATTLE SPEED runs Battle Frontier battles at 2x or 3x. The code is `src/battle_speed.c`, about ten lines in the main loop (`src/main.c`), and small helpers in the engine files it asks questions of.
+
+**The idea.** The game's main loop calls two functions, then blocks until the screen's vertical blank ("VBlank", 60 times a second). In a battle those two calls are one *step*: the rules engine and every animation advance by one tick. Nearly every delay in a battle is a count of steps, never a clock. So the way to go faster is to take two or three steps per VBlank. No animation, delay or rule had to change, and none of them knows about it.
+
+**Why it isn't just a `for` loop.** Some of a step's work is only queued, and an interrupt handler at VBlank finishes it: copies into video memory, effects that change registers on every scanline, the start of a sound. Code written for one step per VBlank assumes that has happened before the next step. Think of a queue consumer that runs once per tick, and a producer that reuses its buffer because it knows the tick has passed. So after each step the loop asks whether anything is still waiting for VBlank. If so, the frame ends there and the next one starts afresh. It also stops at a menu, outside the battle's own screen, and when the next step might not fit in the frame.
+
+One example of what goes wrong without that: a cry is started, and the next step asks "is a cry playing?". The sound engine hasn't run yet, so the answer is no, and the game cancels the cry it has just started.
+
+**Same results.** In Frontier battles the game draws a random number only when a rule asks for one, never per frame. Steps run in the same order at any speed, so the same seed and the same choices give the same battle. Other battles also draw one or two numbers per VBlank, which is one reason the option leaves them alone.
+
+**Input.** The buttons are read once per frame. A new press counts for the frame's first step only; otherwise one A would choose FIGHT and then a move.
+
+**Three things needed a change of their own.** Color fades and FAST text each did something once per VBlank by design, which would have held everything around them back. And the limits that stop a sound effect after 90 or 30 ticks now count video frames, or sounds would be cut short.
+
+**Cost.** An average step takes about 15% of a frame, so three usually fit. A few heavy ones (unpacking graphics, the AI choosing a move) take longer than a frame at any speed. The loop times each step and holds back for a few frames after a heavy one, but it can't see one coming, so 2x and 3x drop slightly more frames than 1x.
+
+**Tests.** `tools/headless/battle_speed.py` plays the same battles in an emulator library at all three speeds and compares the random number state, both parties, the outcome, the cries, and what video memory holds at every menu. That is the regression test to run after touching battle code.
+
 ## Options without breaking saves
 
-The OPTION menu settings live in the save. The hack needed seven new ones:
+The OPTION menu settings live in the save. The hack needed eight new ones:
 
-- two went into **4 spare bits** already reserved in the options word (damage preview, info-screen side);
+- three went into **4 spare bits** already reserved in the options word (damage preview, info-screen side, and the last two bits for battle speed);
 - five use **unused event flags** (flags 0x27–0x2B, which Emerald never touches).
 
 Every new setting is designed so that **0 / clear means the hack's default behavior**, so a save from an older version reads the right values without migration. The settings presets just write all of these at once.

@@ -17,8 +17,9 @@ Current version: **v1.48**. Download the patch from [Releases](../../releases).
 - **New game start:** no Birch intro. You go straight to character creation, read a short guide, pick a settings preset, and then pick a fighting style. Each style gives you a level 50 team, and you start at the Battle Frontier with every facility open.
 - **Pre-filled PC boxes:** your PC starts with 14 boxes of ready-to-use Pokémon (225 in all): teams for every fighting style at Lv50 and Lv100, the legendaries, and the Battle Tower fighters and sample teams from the "Conquer the Tower" guide.
 - **Fighting styles:** Recommended (Latios, Metagross, Swampert, Salamence, Snorlax, Suicune), Offense, Stall, Speed Control, Trick Room, Rain, Sun and Sand. A Balanced team is in the PC too.
-- **Settings presets:** **VANILLA** uses Emerald's own settings with the new features off. **VANILLA+** turns the new features on and uses FAST text. **MODERN** turns everything on and adds INSTANT text, battle animations off, SET battles, and keeping your streak on save-and-quit.
+- **Settings presets:** **VANILLA** uses Emerald's own settings with the new features off. **VANILLA+** turns the new features on and uses FAST text. **MODERN** turns everything on and adds INSTANT text, 2x battle speed, SET battles, and keeping your streak on save-and-quit.
 - **INSTANT text speed** in OPTION: each text box appears all at once, in battle too.
+- **Battle speed** in OPTION: 1x, 2x or 3x for Battle Frontier battles, with every animation still shown and the same results. Menus, music and cries keep their normal speed.
 - **In-battle info (L+R):** see IVs, EVs, nature, stats, stat stages, ability, item, status and moves for every Pokémon on both sides, plus damage estimates for each move. It also works on the Battle Factory rental and swap screens.
 - **Damage preview:** when you highlight a move, the foe's HP bar shows the range of damage it could do.
 - **Pokémon editor:** EDIT in the party menu and the PC changes anything about a Pokémon (species, nature, IVs, EVs, moves, ability, shininess and more).
@@ -54,7 +55,7 @@ make modern -j$(nproc)
 
 This builds `pokeemerald_modern.gba`. On macOS or Windows without WSL, devkitARM works too (see [INSTALL.md](INSTALL.md)). Different GCC versions produce different bytes, so to reproduce a release ROM exactly, use Ubuntu 24.04's `gcc-arm-none-eabi` (13.2.1), the same one the CI uses.
 
-Every push to `frontier-start` runs [`.github/workflows/frontier-start.yml`](.github/workflows/frontier-start.yml): it builds with `make modern`, plays through NEW GAME headlessly to the overworld ([tools/headless](tools/headless/README.md)) and uploads the ROM, its MD5, the map file, the save-block usage report and screenshots as a build artifact. Releases are made from that artifact.
+Every push to `frontier-start` runs [`.github/workflows/frontier-start.yml`](.github/workflows/frontier-start.yml): it builds with `make modern`, plays through NEW GAME headlessly to the overworld ([tools/headless](tools/headless/README.md)), runs the [battle speed tests](tools/headless/README.md#battle-speed-tests) and uploads the ROM, its MD5, the map file, the save-block usage report and screenshots as a build artifact. Releases are made from that artifact.
 
 Plain `make` (agbcc) still works but isn't tested anymore. Don't use `make compare`: it checks against the vanilla ROM's SHA1 (`rom.sha1`), which this ROM doesn't match on purpose.
 
@@ -68,6 +69,11 @@ Tools that aren't part of the build:
 - `tools/preset_boxes/bake.py`: regenerates `src/data/preset_boxes.h` from a RAM dump (see [docs/3-technical.md](docs/3-technical.md)).
 
 ## Changelog
+
+### Next version (not released)
+- **BATTLE SPEED** in OPTION: 1x, 2x or 3x for Battle Frontier battles. The default is 1x, and older saves load at 1x. The MODERN preset is now 2x with battle animations on (they were off).
+- Every build has the PKDAISY table, so PokeDaisy works with it right away ([docs/pokedaisy.md](docs/pokedaisy.md)).
+- Fixed: changing FRAME in OPTION changed only the frame's colors until you reopened the menu.
 
 ### Maintenance (v1.47–v1.48)
 - **v1.48**: The CI build uses current GitHub Actions (`checkout` and `upload-artifact` v7, Node 24). The ROM is identical to v1.47.

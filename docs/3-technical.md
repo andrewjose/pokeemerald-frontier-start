@@ -1,6 +1,6 @@
 # Battle Frontier Start: technical reference
 
-For ROM hackers and decomp contributors who want to study, port or extend the hack. Everything here refers to the `frontier-start` branch at v1.48.
+For ROM hackers and decomp contributors who want to study, port or extend the hack. Everything here refers to the `frontier-start` branch at v1.48, plus what is on its way into the next version (battle speed, the PKDAISY table).
 
 ## Base and build
 
@@ -10,9 +10,9 @@ For ROM hackers and decomp contributors who want to study, port or extend the ha
   - Save usage at v1.47 (`make modern` link report): SaveBlock1 15752/15872 B (99.24%), SaveBlock2 3884/3968 B (97.88%), PokemonStorage 33744/35712 B (94.49%). New option bits continue to go into existing padding.
 - Original base (v1.46 and earlier) details: pret/pokeemerald `e178c18bf` (the branch carries its own copy of that history: its first parent `bafe1b27e` has the identical tree), merged with TheXaman's `tx_debug_system` (`Merge xaman/tx_debug_system`), then a fix-up commit for bit-rot between the two (`02-xaman-bitrot-fixes`: e.g. `InBattlePyramid_()` in `battle_setup.c`).
 - Compiler (v1.47+): `make modern` with Ubuntu 24.04 `gcc-arm-none-eabi` 13.2.1 / binutils 2.42 / newlib; links with `ld_script_modern.ld` (wildcard object placement, so the explicit `.o` lines added to `ld_script.ld` only matter for agbcc). Output `pokeemerald_modern.gba`. `MODERN=1` implies `UBFIX` (`include/config.h`). Through v1.46 the compiler was `agbcc` (`make`, `pokeemerald.gba`; v1.46 release MD5 `6b0559abe18d52d705dc6445aa337b74`); agbcc still builds but is untested. `make compare` fails by design.
-- CI: `.github/workflows/frontier-start.yml` on pushes/PRs to `frontier-start`: `make modern`, save/memory report, MD5, then `tools/headless/smoke_newgame.sh` (libmgba 0.10.2; script `tools/headless/newgame.txt`; asserts `*(u32*)(gMain+4) == CB2_Overworld|1` after the NEW GAME chain; symbols resolved from the ELF with `arm-none-eabi-nm`). Artifacts: ROM, `.md5`, `.map`, `memory-usage.txt`, screenshots, log. Uses `actions/checkout@v7` and `actions/upload-artifact@v7` (Node 24) since v1.48; v1.47 used `@v4` (Node 20, deprecated on GitHub runners). v1.48 ROM == v1.47 ROM (MD5 `ba6b8bbd3d658808216a8ee188e6f50d`).
-- Save compatibility agbcc → modern: not yet verified. Load a v1.46 (agbcc) `.sav` in the modern build and check party, PC boxes, OPTION bits and streaks.
-- New translation units are placed explicitly in `ld_script.ld` (`.text` and `.rodata` of `battle_info_screen.o`, `battle_info_damage.o`, `battle_damage_preview.o`, `pokemon_editor.o`).
+- CI: `.github/workflows/frontier-start.yml` on pushes/PRs to `frontier-start`: `make modern`, save/memory report, MD5, then `tools/headless/smoke_newgame.sh` (libmgba 0.10.2; script `tools/headless/newgame.txt`; asserts `*(u32*)(gMain+4) == CB2_Overworld|1` after the NEW GAME chain; symbols resolved from the ELF with `arm-none-eabi-nm`). Artifacts: ROM, `.md5`, `.map`, `memory-usage.txt`, screenshots, log. After the smoke test it builds the statistics ROM (`BATTLE_SPEED_STATS=1`) and runs `tools/headless/battle_speed.py` on both. Uses `actions/checkout@v7` and `actions/upload-artifact@v7` (Node 24) since v1.48; v1.47 used `@v4` (Node 20, deprecated on GitHub runners). v1.48 ROM == v1.47 ROM (MD5 `ba6b8bbd3d658808216a8ee188e6f50d`).
+- Save compatibility agbcc → modern: not yet verified. Load a v1.46 (agbcc) `.sav` in the modern build and check party, PC boxes, OPTION bits and streaks. (A save from v1.46's source built with GCC loads: `tools/headless/fixtures/`.)
+- New translation units are placed explicitly in `ld_script.ld` (`.text` and `.rodata` of `battle_info_screen.o`, `battle_info_damage.o`, `battle_damage_preview.o`, `pokemon_editor.o`; `.text` of `battle_speed.o`).
 - `include/constants/map_groups.h` shows a large diff against the merge base. It's generated from `data/maps/map_groups.json` by the build, not hand-edited.
 - Release assets: a BPS against the US ROM (MD5 `605b89b67018abcea91e693a4dd25be3`) and `source-patches-vX.zip`, the same changes as numbered `git format-patch` files against the base above.
 
@@ -29,13 +29,15 @@ For ROM hackers and decomp contributors who want to study, port or extend the ha
 | `src/battle_info_screen.c` | L+R info screen (battle and list modes) |
 | `src/battle_info_damage.c` | Side-effect-free damage calculator |
 | `src/battle_damage_preview.c` | HP-bar damage preview |
-| `src/battle_controller_player.c` | Hooks: L+R combo, preview update/hide |
+| `src/battle_controller_player.c` | Hooks: L+R combo, preview update/hide; `PlayerControllerWantsInput` |
+| `src/battle_speed.c`, `include/battle_speed.h` | Battle speed: when a frame may take another step; statistics |
+| `src/main.c` | `CallCallbacks` loops over battle steps |
 | `src/battle_factory_screen.c` | L+R on the rental (select) and swap screens |
 | `src/pokemon_editor.c` | Pokémon editor |
 | `src/party_menu.c`, `src/pokemon_storage_system.c`, `src/debug.c` | EDIT entry points |
 | `src/pokemon.c` | `SetBoxMonPersonalityAndOtId` (re-key in place) |
 | `src/option_menu.c` | New OPTION rows, scrolling list, GUIDE panel, `ApplySettingsPreset`, `gText_FrontierGuide` |
-| `src/text.c`, `src/menu.c` | INSTANT text speed |
+| `src/text.c`, `src/menu.c` | INSTANT text speed; deferred window copies (battle speed) |
 | `src/battle_tower.c` | Battle Factory IV fix (`FLAG_OPT_FACTORY_IV_VANILLA` restores the bug) |
 | `data/maps/BattleFrontier_*Lobby/scripts.inc` | KEEP STREAK branch in each `QuitWithoutSaving` script |
 | `data/maps/BattleFrontier_Lounge7/scripts.inc` | Free tutors (BP when `FLAG_OPT_TUTOR_COSTS_BP`), move relearner, move deleter |
@@ -128,6 +130,50 @@ Result kinds: `HIT`, `STATUS`, `IMMUNE`, `FAILS` (no Stockpile, Damp vs. Explosi
 
 It works on the healthbox's bar sprite (`hMain_HealthBarSpriteId`, `data[5]`). The bar is tiles 2.. of that sprite, 48 px wide (6 tiles), and the fill lives in pixel rows 3 and 4. The original tiles are copied before the first change. The forecast alternates with the current HP: `[remaining | min..max roll (pale) | lost on any roll (empty)]`. Disabled by `optionsDamagePreviewOff`.
 
+## Battle speed
+
+`optionsBattleSpeed` 1 or 2 lets a frame of a Frontier battle run `gMain.callback1` + `gMain.callback2` up to 2 or 3 times before `WaitForVBlank`. `gMain`'s callbacks keep their real values throughout (PokeDaisy reads them), `struct Main` and `struct BattleStruct` are unchanged, and `m4aSoundMain`, `ReadKeys`, `PlayTimeCounter_Update` and `MapMusicMain` still run once per frame.
+
+`CallCallbacks` (`main.c`): `BattleSpeed_BeginFrame` returns the most steps this frame may take, `BattleSpeed_StepDone` says after each step whether another may run, `BattleSpeed_PrepareNextStep` sets one up, `BattleSpeed_EndFrame` cleans up. `BeginFrame` returns 1 unless `gMain.inBattle`, both callbacks are the battle's (`IsBattleMainLoopRunning`), `gBattleTypeFlags & BATTLE_TYPE_FRONTIER` is set and `BATTLE_TYPE_RECORDED`/`BATTLE_TYPE_LINK` are clear. Then nothing below applies and the frame is exactly a vanilla one. The Frontier test isn't cosmetic: elsewhere `VBlankIntr` and `VBlankCB_Battle` call `Random()`, so a battle's length changes its outcome.
+
+`GetStopReason` ends a frame's steps, in this order, when:
+
+| Stop | Test | Without it |
+|---|---|---|
+| `NOT_IN_BATTLE` | `callback1`/`callback2` changed | bag, party menu, info screen and battle end would run at 2x |
+| `MENU` | a battler's controller function is `HandleInputChooseAction`, `ChooseMove`, `ChooseTarget`, `HandleMoveSwitching` or `PlayerHandleYesNoInput` | L=A's 60-call D-pad hold, the L+R grace window and the HP-bar preview count calls |
+| `SCANLINE` | `gScanlineEffect.state != 0` | half-written buffers; `state = 3` is only acted on at VBlank |
+| `DMA3` | `sDma3Requests[cursor].size != 0` | a queued copy reads its source at VBlank; `CreateAdditionalMonSpriteForMoveAnim` has freed it by then, and a later step may reuse the memory |
+| `SPRITE_COPY` | `sSpriteCopyRequestCount != 0` | a stale frame copied over tiles loaded since |
+| `HARDWARE_FADE` | hardware fade with `hardwareFadeFinishing` set, or `bufferTransferDisabled` | that field is one bit and gets incremented: a second update clears it and the fade never ends (the battle hangs at 2x) |
+| `SOUND_START` | a `MusicPlayerInfo.status == 0` (`gMPlayTable`, `gPokemonCryMusicPlayers`) | `MPlayStart` leaves 0 until `MPlayMain` runs at VBlank, so `IsSEPlaying` and `IsPokemonCryPlaying` say no; the send-out code then clears `gPokemonCrySongs` and the cry is lost |
+| `VBLANK` | `vblankCounter1` moved | the frame is already late |
+| `TIME` | lines since VBlank + longest recent step + 16 > 228 | more dropped frames. The longest step decays by a quarter per frame |
+
+Between steps, `newKeys`, `newKeysRaw` and `newAndRepeatedKeys` are cleared (`heldKeys` stay) and `sPlttBufferTransferPending` is released. That flag paces software fades at one level per VBlank; left alone, a fade would take 2 or 3 times as many steps as the script around it expects, and `BeginNormalPaletteFade` does nothing while another fade is active.
+
+Two more edits:
+
+- **Text** (`text.c`): printers copy their window after every letter, which would stop every FAST frame at `DMA3`. While `gDeferTextWindowCopies` is set they mark the window in `sDirtyTextWindows`, and `FlushDeferredTextWindowCopies` queues one copy per window after the last step. The `AddTextPrinter` path that prints everything at once still copies directly.
+- **Sound limits** (`Cmd_end`, `Cmd_waitsound`, `IsBattleSEPlaying`): the 90- and 30-call counters that stop a long sound effect advance only on a frame's first step (`gBattleSpeedSubStep == 0`). `loopsewithpan` and `waitplaysewithpan` keep counting steps, so repeats stay with the sprites. Because the animation is over sooner, a long sound can now reach the 90-frame limit where at 1x the animation covered more of it: 3 or 4 times in a test double battle, never at 1x.
+
+Stays at 1x: recorded playback, the intro slide and every other scanline effect, menus. Not designed for: link battles.
+
+To add something that counts frames in a battle and must stay in real time, test `gBattleSpeedSubStep == 0`. To add something that finishes at VBlank and that the next step relies on, add a stop. After either, run `tools/headless/battle_speed.py`.
+
+Measured in libmgba 0.10.2, FAST text, 5 seeds each of a debug-menu single, double and multi battle and one with many sounds, averages per battle:
+
+| | 1x | 2x | 3x |
+|---|---|---|---|
+| Length | 13,338 frames | 0.63 | 0.53 |
+| Steps per frame, menus included | 1 | 1.75 to 1.92 | 2.32 to 2.75 |
+| Average step, in lines of 228 | 34 to 37 | 34 to 37 | 33 to 36 |
+| Dropped frames | 124 | 141 | 153 |
+
+First battles at all seven facilities, played from the lobby counters: 0.59 to 0.67 at 2x and 0.47 to 0.64 at 3x. No real GBA has been measured; the statistics ROM shows these figures in the debug menu (Utilities, Battle Speed) for that.
+
+`make modern BATTLE_SPEED_STATS=1` builds `pokeemerald_modern_stats.gba` in `build/modern_stats` with `gBattleSpeedStats`. `gDebugFrontierRules` (debug builds, set only by the tests) makes debug-menu battles count as Frontier battles, for the RNG and for the speed. Release builds use 20 more bytes of EWRAM than v1.48 (251,032 of 262,144).
+
 ## Pokémon editor
 
 API: `PokemonEditor_IsAllowed()` (false in the Battle Pyramid and Battle Pike, or with `FLAG_OPT_EDIT_OFF`), `PokemonEditor_OpenParty(slot, cb)`, `PokemonEditor_OpenBox(box, pos, allBoxes, cb)`, `PokemonEditor_OpenNew(cb)`. On exit `gLastViewedMonIndex` holds the slot or box position last shown (L/R can change it).
@@ -145,7 +191,8 @@ Personality-derived fields (nature, gender, shiny) are changed in place. `FindPe
 | `optionsTextSpeed:3` | adds `OPTIONS_TEXT_SPEED_INSTANT` (3) |
 | `optionsDamagePreviewOff:1` | v1.37 |
 | `optionsInfoStartYours:1` | v1.37 |
-| 2 bits | still padding |
+| `optionsBattleSpeed:2` | `OPTIONS_BATTLE_SPEED_1X/2X/3X`; 3 reads as 1x. The last two bits of the word (0xC0 of the byte at 0x15) |
+| | no padding left in this word; the 2 bytes at 0x16 are still free |
 
 Event flags (`include/constants/flags.h`), clear = Frontier Start behavior, so pre-v1.39 saves need no migration:
 
@@ -157,7 +204,7 @@ Event flags (`include/constants/flags.h`), clear = Frontier Start behavior, so p
 | `FLAG_UNUSED_0x02A` | `FLAG_OPT_FACTORY_IV_VANILLA` | vanilla Factory IV bug |
 | `FLAG_UNUSED_0x02B` | `FLAG_OPT_KEEP_STREAK` | keep streaks on quit-without-save |
 
-`option_menu.c`: rows `TEXTSPEED, BATTLESCENE, BATTLESTYLE, SOUND, BUTTONMODE, FRAMETYPE, INFOSCREEN, INFOSTART, DMGPREVIEW, EDITMENU, FREETUTORS, FACTORYIVS, KEEPSTREAK, GUIDE, CANCEL`. The list is taller than the screen: 7 visible rows with scroll arrows, the window starts at the top of BG0 and BG0 is scrolled. GUIDE draws `gText_FrontierGuide` in a panel over the bottom of the list.
+`option_menu.c`: rows `TEXTSPEED, BATTLESCENE, BATTLESPEED, BATTLESTYLE, SOUND, BUTTONMODE, FRAMETYPE, INFOSCREEN, INFOSTART, DMGPREVIEW, EDITMENU, FREETUTORS, FACTORYIVS, KEEPSTREAK, GUIDE, CANCEL`. The list is taller than the screen: 7 visible rows with scroll arrows, the window starts at the top of BG0 and BG0 is scrolled. 16 rows is the most this fits: the window is 32 tile rows, BG0's tilemap height, and its tiles end at 0x376, before `FRAME_TILES` (0x378) and `GUIDE_TILES` (0x388, ending at 0x3F0 of 0x400). GUIDE draws `gText_FrontierGuide` in a panel over the bottom of the list.
 
 `ApplySettingsPreset` (`VAR_0x8004`, out of range → VANILLA+) writes from `sSettingsPresets[]`:
 
@@ -166,7 +213,8 @@ Event flags (`include/constants/flags.h`), clear = Frontier Start behavior, so p
 | Text | MID | FAST | INSTANT |
 | Frame / sound | 0 / MONO | 1 / STEREO | 1 / STEREO |
 | Battle style | SHIFT | SHIFT | SET |
-| Battle scene | on | on | off |
+| Battle scene | on | on | on |
+| Battle speed | 1x | 1x | 2x |
 | Damage preview, info screen, EDIT | off | on | on |
 | Tutors | cost BP | free | free |
 | Factory IVs | vanilla bug | fixed | fixed |
