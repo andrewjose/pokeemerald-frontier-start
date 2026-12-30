@@ -23,6 +23,7 @@ sys.dont_write_bytecode = True
 import make_party  # noqa: E402
 
 SPEEDS = (0, 1, 2)  # optionsBattleSpeed: 1x, 2x, 3x
+INSTANT = 3         # optionsTextSpeed
 MAX_RATIO = {1: 0.70, 2: 0.65}    # battle length against 1x
 MAX_DROPPED = {1: 1.5, 2: 1.75}   # dropped frames against 1x
 SEEDS = (0x1234ABCD, 0x00C0FFEE, 0x5EED0001, 0x0BADF00D, 0x7E57AB1E)
@@ -97,7 +98,7 @@ def new_game(preset=''):
 FROM_OVERWORLD = 'state_load @TOP@/overworld/overworld.ss\nwait 30\ntap B\nwait 30\n'  # the first press after a load can be lost
 
 
-def debug_battle(kind, speed=None, seed=SEEDS[0], frontier_rules=1, start=FROM_OVERWORLD):
+def debug_battle(kind, speed=None, seed=SEEDS[0], frontier_rules=1, start=FROM_OVERWORLD, text=None):
     """From the overworld to the first frame of a debug-menu battle."""
     entry, player, enemy = KINDS[kind]
     count = make_party.party(f'{HERE}/parties/{player}.txt')[1]
@@ -112,6 +113,7 @@ def debug_battle(kind, speed=None, seed=SEEDS[0], frontier_rules=1, start=FROM_O
             + f'poke8 gDebugFrontierRules {frontier_rules}\n'
             + f'setbits8 {OPTIONS} 0x02 0x02\n'            # SET: no "switch POKeMON?" prompt
             + (f'setbits8 {OPTIONS} 0xC0 {speed << 6}\n' if speed is not None else '')
+            + (f'setbits8 *gSaveBlock2Ptr+0x14 0x07 {text}\n' if text is not None else '')
             + 'tap A\nwaitfor32 gMain+4 BattleMainCB2|1 1500\n'
             + f'poke32 gRngValue {seed}\nmark start\n')
 
@@ -129,7 +131,7 @@ DUMPS = ''.join(f'dump {name} {size} @OUT@/{file}.bin\n' for name, size, file in
 def play(bench, limit=60000):
     """The battle itself, with fixed choices, and what it left behind."""
     return (TRACES + f'autobattle {limit} @OUT@/menus.txt\nmark end\n' + DUMPS + 'trace_off\n'
-            + ('dump gBattleSpeedStats 0x6a @OUT@/stats.bin\n' if bench.stats else ''))
+            + ('dump gBattleSpeedStats 0x72 @OUT@/stats.bin\n' if bench.stats else ''))
 
 
 # --- Results ----------------------------------------------------------------
@@ -172,9 +174,10 @@ class Battle:
         if bench.stats:
             raw = open(f'{folder}/stats.bin', 'rb').read()
             frames, steps, lines = struct.unpack_from('<3I', raw)
-            words = struct.unpack_from('<47H', raw, 12)
-            self.stats = dict(frames=frames, steps=steps, average=lines / max(steps, 1), hist=words[1:4], stops=words[4:14],
-                              longest=words[17], dropped=words[46])
+            hist = struct.unpack_from('<4I', raw, 0x0C)
+            words = struct.unpack_from('<43H', raw, 0x1C)  # from stopReason on
+            self.stats = dict(frames=frames, steps=steps, average=lines / max(steps, 1), hist=hist[1:], stops=words[:10],
+                              longest=words[13], dropped=words[42])
 
     def describe(self, base):
         text = f'{self.frames:6} frames  {self.frames / base.frames:4.2f}  outcome {self.outcome}  cries {self.cries}  sounds cut {self.cut}'
@@ -212,15 +215,23 @@ def compare(runs, thresholds=True):
 
 # --- Tests: each yields (name, function); a function returns (report lines, problems) ---
 
-def test_battles(bench, seeds):
+def test_battles(bench, seeds, text=None):
     def one(kind, seed):
-        runs, tag = {}, f'{kind}-{seed:08x}'
+        runs, tag = {}, f'{kind}-{seed:08x}' + ('' if text is None else f'-text{text}')
         for speed in SPEEDS:
-            runs[speed] = Battle(bench, *bench.run(f'{tag}-{speed + 1}x', debug_battle(kind, speed, seed) + play(bench)))
+            runs[speed] = Battle(bench, *bench.run(f'{tag}-{speed + 1}x', debug_battle(kind, speed, seed, text=text) + play(bench)))
+            if text == INSTANT:  # a message prints inside one step; whether it is ever seen printing is chance
+                runs[speed].menus = [line for line in runs[speed].menus if not line.startswith('message')]
         return [f'{tag} {s + 1}x {r.describe(runs[0])}' for s, r in runs.items()], compare(runs)
     for kind in KINDS:
         for seed in SEEDS[:seeds]:
             yield f'{kind} {seed:08x}', lambda k=kind, s=seed: one(k, s)
+
+
+def test_instant(bench, seeds):
+    """INSTANT text, as in the MODERN preset (which is 2x): one seed of each kind of battle."""
+    for name, function in test_battles(bench, 1, INSTANT):
+        yield f'INSTANT text, {name}', function
 
 
 def test_repeatable(bench, seeds):
@@ -356,11 +367,7 @@ def test_screens(bench, seeds):
 
 
 def walk(*moves):
-    return ''.join(f'hold {key} 14\nwait 10\n' * count for key, count in moves)
-
-
-def walk_to(key, x, y):
-    return f'tapuntil32 *gSaveBlock1Ptr 0x{y:04X}{x:04X} {key} 600\nwait 24\n'  # struct Coords16 pos
+    return ''.join(f'walk {key} {count}\n' for key, count in moves)
 
 
 def debug_warp(group, number, warp):
@@ -371,20 +378,28 @@ def debug_warp(group, number, warp):
     return script + 'wait 240\n'
 
 
-def tower_battle(kind):
-    """From the overworld, on foot from the Tower's door, to a challenge's first battle, saved as a state."""
-    counter, picks = {'single': (('LEFT', 6), 3), 'multi': (('RIGHT', 2), 2)}[kind]
+FACILITIES = {  # map (group 26), steps from its door to the attendant, Pokemon to enter
+    'Tower single': (5, (('UP', 3), ('LEFT', 6)), 3),
+    'Tower multi': (5, (('UP', 3), ('RIGHT', 2)), 2),
+    'Arena': (28, (('UP', 4),), 3),
+    'Palace': (22, (('UP', 4), ('LEFT', 7)), 3),
+}
+
+
+def facility_battle(name):
+    """From the overworld, on foot from a facility's door, to a challenge's first battle, saved as a state."""
+    number, path, picks = FACILITIES[name]
     count = make_party.party(f'{HERE}/parties/player_tower.txt')[1]
-    script = FROM_OVERWORLD + debug_warp(26, 5, 0) + walk(('UP', 3), counter, ('UP', 1))
+    script = FROM_OVERWORLD + debug_warp(26, number, 0) + walk(*path) + 'tap UP\nwait 10\n'
     script += f'load @TOP@/player_tower.bin gPlayerParty\npoke8 gPlayerPartyCount {count}\n'
     # The attendant: every default answer, up to the Pokemon to enter
     script += 'tapuntil32 gMain+4 CB2_UpdatePartyMenu|1 A 6000\nwait 60\n'
     script += 'tap DOWN\n'.join(['tap A\nwait 30\ntap A\nwait 30\n'] * picks) + 'tap A\nwait 60\n'
-    if kind == 'multi':
+    if name == 'Tower multi':
         # Into the partner room; the trainer standing at (10, 11) always looks up. YES is above the default NO,
         # and the game walks both to the battle room.
         script += 'tapuntil32 *gSaveBlock1Ptr+4 0x00FF0F1A A 4000\nwait 300\n' + 'tap B\nwait 20\n' * 20  # map 26, 15
-        script += walk_to('DOWN', 10, 10) + 'tap DOWN\nwait 10\n'
+        script += walk(('DOWN', 7)) + 'tap DOWN\nwait 10\n'
         script += 'tapuntiltask Task_HandleMultichoiceInput A 2000\nwait 10\ntap UP\nwait 10\ntap A\nwait 60\n'
     return script + 'shot @OUT@/before.ppm\ntapuntil32 gMain+4 BattleMainCB2|1 A 6000\nstate_save @OUT@/battle.ss\n'
 
@@ -393,26 +408,27 @@ def set_speed(speed):
     return f'setbits8 {OPTIONS} 0xC0 {speed << 6}\n'
 
 
-def test_tower(bench, seeds):
+def test_facilities(bench, seeds):
     """Real Frontier battles, from the counter: no debug switch, the game's own opponents and partner."""
-    def one(kind):
-        bench.run(f'tower-{kind}', tower_battle(kind))
+    def one(name):
+        tag = name.lower().replace(' ', '-')
+        bench.run(tag, facility_battle(name))
         runs, records = {}, set()
         for speed in SPEEDS:
-            script = f'state_load @TOP@/tower-{kind}/battle.ss\n' + set_speed(speed) + 'mark start\n' + play(bench)
-            folder, marks = bench.run(f'tower-{kind}-{speed + 1}x', script + 'dump sBattleRecords 2656 @OUT@/record.bin\n')
+            script = f'state_load @TOP@/{tag}/battle.ss\n' + set_speed(speed) + 'mark start\n' + play(bench)
+            folder, marks = bench.run(f'{tag}-{speed + 1}x', script + 'dump sBattleRecords 2656 @OUT@/record.bin\n')
             runs[speed] = Battle(bench, folder, marks)
             records.add(open(f'{folder}/record.bin', 'rb').read())
         wrong = compare(runs) + (['the stored recordings differ'] if len(records) != 1 else [])
         return [f'{s + 1}x {r.describe(runs[0])}' for s, r in runs.items()], wrong
-    for kind in 'single', 'multi':
-        yield f'Battle Tower {kind}', lambda k=kind: one(k)
+    for name in FACILITIES:
+        yield f'Battle {name}', lambda n=name: one(n)
 
 
 def test_playback(bench, seeds):
     """Records a Tower battle at one speed and watches it at another, by calling the game's own functions."""
     def one():
-        bench.run('playback', tower_battle('single'))
+        bench.run('playback', facility_battle('Tower single'))
         seen = {}
         for recorded, watched in (0, 0), (2, 0), (2, 2):
             tag = f'playback-{recorded + 1}x-{watched + 1}x'
@@ -438,8 +454,8 @@ def test_other_battles(bench, seeds):
     yield 'battles outside the Frontier', one
 
 
-TESTS = {'repeatable': test_repeatable, 'battles': test_battles, 'options': test_options, 'saves': test_old_saves, 'presets': test_presets,
-         'input': test_input, 'screens': test_screens, 'tower': test_tower, 'playback': test_playback, 'others': test_other_battles}
+TESTS = {'repeatable': test_repeatable, 'battles': test_battles, 'instant': test_instant, 'options': test_options, 'saves': test_old_saves, 'presets': test_presets,
+         'input': test_input, 'screens': test_screens, 'facilities': test_facilities, 'playback': test_playback, 'others': test_other_battles}
 
 
 def main():

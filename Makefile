@@ -256,8 +256,9 @@ tidynonmodern:
 	rm -rf $(OBJ_DIR_NAME)
 
 tidymodern:
-	rm -f $(MODERN_ROM_NAME) $(MODERN_ELF_NAME) $(MODERN_MAP_NAME)
-	rm -rf $(MODERN_OBJ_DIR_NAME)
+	rm -f $(FILE_NAME)_modern.gba $(FILE_NAME)_modern.elf $(FILE_NAME)_modern.map
+	rm -f $(FILE_NAME)_modern_stats.gba $(FILE_NAME)_modern_stats.elf $(FILE_NAME)_modern_stats.map
+	rm -rf $(BUILD_DIR)/modern $(BUILD_DIR)/modern_stats
 
 # Other rules
 include graphics_file_rules.mk

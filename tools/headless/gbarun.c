@@ -95,6 +95,14 @@ static int taskactive(uint32_t func) { // gTasks: 16 entries of 40 bytes, functi
     return 0;
 }
 
+static int walk(unsigned key, int tiles, int max) { // waits for anyone who stands in the way
+    uint32_t to = core->busRead32(core, ev("*gSaveBlock1Ptr")); int16_t x = to, y = to >> 16;
+    x += (key == 16 ? tiles : key == 32 ? -tiles : 0); y += (key == 128 ? tiles : key == 64 ? -tiles : 0);
+    to = (uint16_t)x | (uint32_t)(uint16_t)y << 16;
+    for (int i = 0; i < max; i++) { if (core->busRead32(core, ev("*gSaveBlock1Ptr")) == to) { steps(0, 24); return 1; } step(i % 24 < 4 ? key : 0); }
+    return 0;
+}
+
 // --- autobattle ------------------------------------------------------------
 // Plays a battle with fixed choices until gMain.inBattle clears. Each press
 // depends only on which menu is up and how long it has been up, never on the
@@ -143,7 +151,7 @@ static int autobattle(int max, FILE *menus) {
                     core->rawWrite8(core, cursor + battler, -1, moves ? moveMenus[battler] % moves : 0); moveMenus[battler]++;
                 }
                 if (up >= 24 && up < 40) key = 1; // long: the game reads no keys for 4 or 5 frames while the AI picks a move
-                if (up > 90) up = 0;
+                if (up > 90) up = 20; // not taken (the game missed A's release while it was busy): press again
             } else if (++idle % 48 < 4) key = 1;
             partyTime = 0;
         } else if (c == menu) {
@@ -202,6 +210,7 @@ int main(int argc, char **argv) {
         else if (!strcmp(cmd, "waitfor32")) { uint32_t ad = ev(a), v = ev(b); int mx = atoi(c), i = 0; while (core->busRead32(core, *a == '*' ? ev(a) : ad) != v && i < mx) { step(0); i++; } if (i < mx) printf("[%ld] waitfor32 %s hit\n", frame, a); else timeout(cmd, a); }
         else if (!strcmp(cmd, "tapuntil32")) { uint32_t ad = ev(a), v = ev(b); unsigned k = keymask(c); int mx = atoi(d), i = 0; while (core->busRead32(core, *a == '*' ? ev(a) : ad) != v && i < mx) { step(i % 24 < 4 ? k : 0); i++; } if (i < mx) printf("[%ld] tapuntil32 %s hit\n", frame, a); else timeout(cmd, a); }
         else if (!strcmp(cmd, "tapuntiltask")) { uint32_t v = ev(a); unsigned k = keymask(b); int mx = atoi(c), i = 0; while (!taskactive(v) && i < mx) { step(i % 24 < 4 ? k : 0); i++; } if (i < mx) printf("[%ld] tapuntiltask %s hit\n", frame, a); else timeout(cmd, a); }
+        else if (!strcmp(cmd, "walk")) { if (!walk(keymask(a), atoi(b), 3000)) timeout(cmd, a); }
         else if (!strcmp(cmd, "autobattle")) { FILE *m = *b ? fopen(b, "w") : NULL; drawframes(0); int ok = autobattle(atoi(a), m); drawframes(1); if (m) fclose(m); if (ok) printf("[%ld] autobattle done\n", frame); else timeout(cmd, a); }
         else if (!strcmp(cmd, "orbyte_ptr")) { uint32_t p = core->busRead32(core, ev(a)) + ev(b); core->rawWrite8(core, p, -1, core->busRead8(core, p) | ev(c)); }
         else if (!strcmp(cmd, "expect32")) { uint32_t got = core->busRead32(core, ev(a)), want = ev(b); printf("[%ld] expect32 %s = 0x%08x (want 0x%08x) %s\n", frame, a, got, want, got == want ? "OK" : "FAIL"); if (got != want) failed = 1; }

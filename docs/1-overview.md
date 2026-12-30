@@ -35,7 +35,7 @@ Every Pokémon in the PC has you as its original trainer, so it obeys you and co
 - **Damage preview:** when you highlight a move, the target's HP bar flickers between its current HP and what it would have left after the hit. The empty part is damage the move always does; the pale part depends on the random damage roll.
 - **Battle speed:** OPTION > BATTLE SPEED plays Battle Frontier battles at 2x or 3x. You still see every animation and message, just sooner. The battle itself is the same: the same moves hit, miss and crit as at 1x.
   - Menus stay at normal speed, so picking a move feels the same. So do music, cries and other sounds, and the game still waits for a cry to finish. A battle at 2x takes a bit under two thirds of the time, and at 3x about half.
-  - A move that repeats a sound, like Magnitude, repeats it faster, in time with the animation. The slide-in at the start of a battle and a few screen-bending effects run at 1x.
+  - A move that repeats a sound, like Magnitude, repeats it faster, in time with the animation. A long sound may be cut off at its end, because the game waits only so long for it once the animation is over. The slide-in at the start of a battle and a few screen-bending effects run at 1x.
   - Expect a little more stutter than at 1x, mostly at 3x: a few frames per battle are held for 1/60 of a second longer.
   - Recorded battles always play back at 1x.
 - At the **Battle Factory**, L+R also works on the screens where you rent and swap Pokémon.

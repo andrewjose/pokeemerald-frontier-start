@@ -29,16 +29,16 @@ struct BattleSpeedStats
     /*0x00*/ u32 frames;         // frames of an eligible battle's main loop
     /*0x04*/ u32 steps;
     /*0x08*/ u32 sumStepLines;   // step costs are in scanlines, 228 to a frame
-    /*0x0C*/ u16 stepsHist[4];   // frames that took 1, 2 or 3 steps ([0] unused)
-    /*0x14*/ u16 stopReason[12]; // STOP_* in battle_speed.c; [0]: took every step asked for
-    /*0x2C*/ u16 overruns;       // steps during which VBlank fired
-    /*0x2E*/ u16 maxStepLines;
-    /*0x30*/ u16 maxEndLine;     // the latest line at which a step ended in time
-    /*0x32*/ u16 lastStepLines;
-    /*0x34*/ u16 costHist[24];   // step cost in units of 16 lines, the last one for anything longer
-    /*0x64*/ u16 soundStarts;
-    /*0x66*/ u16 lostStarts;     // a sound replaced before the sound engine ran it
-    /*0x68*/ u16 lostFrames;     // dropped frames: VBlanks that fired before the main loop was ready for them
+    /*0x0C*/ u32 stepsHist[4];   // frames that took 1, 2 or 3 steps ([0] unused)
+    /*0x1C*/ u16 stopReason[12]; // STOP_* in battle_speed.c; [0]: took every step asked for
+    /*0x34*/ u16 overruns;       // steps during which VBlank fired
+    /*0x36*/ u16 maxStepLines;
+    /*0x38*/ u16 maxEndLine;     // the latest line at which a step ended in time
+    /*0x3A*/ u16 lastStepLines;
+    /*0x3C*/ u16 costHist[24];   // step cost in units of 16 lines, the last one for anything longer
+    /*0x6C*/ u16 soundStarts;
+    /*0x6E*/ u16 lostStarts;     // a sound replaced before the sound engine ran it
+    /*0x70*/ u16 lostFrames;     // dropped frames: VBlanks that fired before the main loop was ready for them
 };
 extern struct BattleSpeedStats gBattleSpeedStats;
 #endif

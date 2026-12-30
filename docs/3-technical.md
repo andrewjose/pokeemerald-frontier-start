@@ -155,7 +155,9 @@ Between steps, `newKeys`, `newKeysRaw` and `newAndRepeatedKeys` are cleared (`he
 Two more edits:
 
 - **Text** (`text.c`): printers copy their window after every letter, which would stop every FAST frame at `DMA3`. While `gDeferTextWindowCopies` is set they mark the window in `sDirtyTextWindows`, and `FlushDeferredTextWindowCopies` queues one copy per window after the last step. The `AddTextPrinter` path that prints everything at once still copies directly.
-- **Sound limits** (`Cmd_end`, `Cmd_waitsound`, `IsBattleSEPlaying`): the 90- and 30-call counters that stop a long sound effect advance only on a frame's first step (`gBattleSpeedSubStep == 0`). `loopsewithpan` and `waitplaysewithpan` keep counting steps, so repeats stay with the sprites. Because the animation is over sooner, a long sound can now reach the 90-frame limit where at 1x the animation covered more of it: 3 or 4 times in a test double battle, never at 1x.
+- **Sound limits** (`Cmd_end`, `Cmd_waitsound`, `IsBattleSEPlaying`): the 90- and 30-call counters that stop a long sound effect advance only on a frame's first step (`gBattleSpeedSubStep == 0`). `loopsewithpan` and `waitplaysewithpan` keep counting steps, so repeats stay with the sprites. Because the animation is over sooner, a long sound can now reach the 90-frame limit where at 1x the animation covered more of it: never at 1x in the battles tested, 0 to 6 times a battle at 2x and up to 12 at 3x, mostly in double battles.
+
+A repeated step draws straight into video memory (HP bars, sprite sheets, palettes at the start of a fade) while the screen is being shown, so one frame can be split between old and new more often than at 1x.
 
 Stays at 1x: recorded playback, the intro slide and every other scanline effect, menus. Not designed for: link battles.
 
@@ -170,7 +172,7 @@ Measured in libmgba 0.10.2, FAST text, 5 seeds each of a debug-menu single, doub
 | Average step, in lines of 228 | 34 to 37 | 34 to 37 | 33 to 36 |
 | Dropped frames | 124 | 141 | 153 |
 
-First battles at all seven facilities, played from the lobby counters: 0.59 to 0.67 at 2x and 0.47 to 0.64 at 3x. No real GBA has been measured; the statistics ROM shows these figures in the debug menu (Utilities, Battle Speed) for that.
+First battles at all seven facilities, played from the lobby counters: 0.59 to 0.67 at 2x and 0.47 to 0.64 at 3x, all with the same results as at 1x. The Tower Doubles, Factory, Dome, Pike and Pyramid ones were run once by hand; `battle_speed.py` has the rest. At 1x, four debug battles were compared with v1.48 itself: the same frames, results and menus. No real GBA has been measured; the statistics ROM shows these figures in the debug menu (Utilities, Battle Speed) for that.
 
 `make modern BATTLE_SPEED_STATS=1` builds `pokeemerald_modern_stats.gba` in `build/modern_stats` with `gBattleSpeedStats`. `gDebugFrontierRules` (debug builds, set only by the tests) makes debug-menu battles count as Frontier battles, for the RNG and for the speed. Release builds use 20 more bytes of EWRAM than v1.48 (251,032 of 262,144).
 
