@@ -124,7 +124,7 @@ u32 BattleSpeed_BeginFrame(void)
 #endif
     if (speed != OPTIONS_BATTLE_SPEED_1X)
         gDeferTextWindowCopies = TRUE;
-    return speed == OPTIONS_BATTLE_SPEED_1X ? 1 : 2; // 3x runs as 2x for now
+    return speed + 1;
 }
 
 static u32 GetStopReason(u32 now, bool32 frameOver)

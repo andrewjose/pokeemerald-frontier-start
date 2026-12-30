@@ -9,6 +9,7 @@
 #include "global.h"
 #include "battle.h"
 #include "battle_setup.h"
+#include "battle_speed.h"
 #include "coins.h"
 #include "credits.h"
 #include "data.h"
@@ -92,6 +93,9 @@ enum { // Util
     DEBUG_UTIL_MENU_ITEM_TRAINER_GENDER,
     DEBUG_UTIL_MENU_ITEM_TRAINER_ID,
     DEBUG_UTIL_MENU_ITEM_CHEAT,
+#if BATTLE_SPEED_STATS == 1
+    DEBUG_UTIL_MENU_ITEM_BATTLE_SPEED,
+#endif
 };
 enum { // Scripts
     DEBUG_UTIL_MENU_ITEM_SCRIPT_1,
@@ -333,6 +337,9 @@ static void DebugAction_Util_Trainer_Name(u8 taskId);
 static void DebugAction_Util_Trainer_Gender(u8 taskId);
 static void DebugAction_Util_Trainer_Id(u8 taskId);
 static void DebugAction_Util_CheatStart(u8 taskId);
+#if BATTLE_SPEED_STATS == 1
+static void DebugAction_Util_BattleSpeed(u8 taskId);
+#endif
 
 static void DebugAction_FlagsVars_Flags(u8 taskId);
 static void DebugAction_FlagsVars_FlagsSelect(u8 taskId);
@@ -480,6 +487,9 @@ static const u8 sDebugText_Util_Trainer_Name[] =            _("Trainer name");
 static const u8 sDebugText_Util_Trainer_Gender[] =          _("Toggle T. Gender");
 static const u8 sDebugText_Util_Trainer_Id[] =              _("New Trainer Id");
 static const u8 sDebugText_Util_CheatStart[] =              _("CHEAT Start");
+#if BATTLE_SPEED_STATS == 1
+static const u8 sDebugText_Util_BattleSpeed[] =             _("Battle Speed…{CLEAR_TO 110}{RIGHT_ARROW}");
+#endif
 // Flags/Vars Menu
 static const u8 sDebugText_FlagsVars_Flags[] =                  _("Set Flag XYZ…{CLEAR_TO 110}{RIGHT_ARROW}");
 static const u8 sDebugText_FlagsVars_Flag[] =                   _("Flag: {STR_VAR_1}{CLEAR_TO 90}\n{STR_VAR_2}{CLEAR_TO 90}\n{STR_VAR_3}");
@@ -664,6 +674,9 @@ static const struct ListMenuItem sDebugMenu_Items_Utilities[] =
     [DEBUG_UTIL_MENU_ITEM_TRAINER_GENDER]   = {sDebugText_Util_Trainer_Gender,   DEBUG_UTIL_MENU_ITEM_TRAINER_GENDER},
     [DEBUG_UTIL_MENU_ITEM_TRAINER_ID]       = {sDebugText_Util_Trainer_Id,       DEBUG_UTIL_MENU_ITEM_TRAINER_ID},
     [DEBUG_UTIL_MENU_ITEM_CHEAT]            = {sDebugText_Util_CheatStart,        DEBUG_UTIL_MENU_ITEM_CHEAT},
+#if BATTLE_SPEED_STATS == 1
+    [DEBUG_UTIL_MENU_ITEM_BATTLE_SPEED]     = {sDebugText_Util_BattleSpeed,       DEBUG_UTIL_MENU_ITEM_BATTLE_SPEED},
+#endif
 };
 static const struct ListMenuItem sDebugMenu_Items_Scripts[] =
 {
@@ -812,6 +825,9 @@ static void (*const sDebugMenu_Actions_Utilities[])(u8) =
     [DEBUG_UTIL_MENU_ITEM_TRAINER_GENDER]   = DebugAction_Util_Trainer_Gender,
     [DEBUG_UTIL_MENU_ITEM_TRAINER_ID]       = DebugAction_Util_Trainer_Id,
     [DEBUG_UTIL_MENU_ITEM_CHEAT]            = DebugAction_Util_CheatStart,
+#if BATTLE_SPEED_STATS == 1
+    [DEBUG_UTIL_MENU_ITEM_BATTLE_SPEED]     = DebugAction_Util_BattleSpeed,
+#endif
 };
 static void (*const sDebugMenu_Actions_Scripts[])(u8) =
 {
@@ -1935,6 +1951,44 @@ static void DebugAction_Util_CheckSaveBlock(u8 taskId)
     LockPlayerFieldControls();
     ScriptContext_SetupScript(Debug_ShowFieldMessageStringVar4);
 }
+
+#if BATTLE_SPEED_STATS == 1
+static u8 *AppendStat(u8 *dest, const u8 *label, u32 value)
+{
+    return ConvertIntToDecimalStringN(StringCopy(dest, label), value, STR_CONV_MODE_LEFT_ALIGN, 7);
+}
+
+// What the battle steps cost since the last time this was shown: for real hardware, where nothing
+// else can read gBattleSpeedStats
+static void DebugAction_Util_BattleSpeed(u8 taskId)
+{
+    static const u8 sText_Frames[]  = _("Battle frames: ");
+    static const u8 sText_Dropped[] = _("\nDropped: ");
+    static const u8 sText_Hist[]    = _("\pFrames of 1, 2 and 3 steps:\n");
+    static const u8 sText_Comma[]   = _(", ");
+    static const u8 sText_Average[] = _("\pStep, in lines of 228\nAverage: ");
+    static const u8 sText_Longest[] = _("  Longest: ");
+    static const u8 sText_Overrun[] = _("\pSteps cut by VBlank: ");
+    static const u8 sText_EndLine[] = _("\nLatest end in time: line ");
+    struct BattleSpeedStats *stats = &gBattleSpeedStats;
+    u8 *str = gStringVar4;
+
+    str = AppendStat(str, sText_Frames, stats->frames);
+    str = AppendStat(str, sText_Dropped, stats->lostFrames);
+    str = AppendStat(str, sText_Hist, stats->stepsHist[1]);
+    str = AppendStat(str, sText_Comma, stats->stepsHist[2]);
+    str = AppendStat(str, sText_Comma, stats->stepsHist[3]);
+    str = AppendStat(str, sText_Average, stats->steps ? stats->sumStepLines / stats->steps : 0);
+    str = AppendStat(str, sText_Longest, stats->maxStepLines);
+    str = AppendStat(str, sText_Overrun, stats->overruns);
+    AppendStat(str, sText_EndLine, stats->maxEndLine);
+    CpuFill32(0, stats, sizeof(*stats));
+
+    Debug_DestroyMenu_Full(taskId);
+    LockPlayerFieldControls();
+    ScriptContext_SetupScript(Debug_ShowFieldMessageStringVar4);
+}
+#endif
 
 static const u8 sWeatherNames[22][24] = {
     [WEATHER_NONE]               = _("NONE"),

@@ -23,8 +23,8 @@ sys.dont_write_bytecode = True
 import make_party  # noqa: E402
 
 SPEEDS = (0, 1, 2)  # optionsBattleSpeed: 1x, 2x, 3x
-MAX_RATIO = {1: 0.70, 2: 0.70}    # battle length against 1x
-MAX_DROPPED = {1: None, 2: None}  # dropped frames against 1x
+MAX_RATIO = {1: 0.70, 2: 0.65}    # battle length against 1x
+MAX_DROPPED = {1: 1.5, 2: 1.75}   # dropped frames against 1x
 SEEDS = (0x1234ABCD, 0x00C0FFEE, 0x5EED0001, 0x0BADF00D, 0x7E57AB1E)
 KINDS = {  # debug-menu entry, parties
     'single': (1, 'player_single', 'enemy_single'),

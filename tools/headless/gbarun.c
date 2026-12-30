@@ -112,15 +112,16 @@ static int autobattle(int max, FILE *menus) {
     uint32_t funcs = ev("gBattlerControllerFuncs"), mons = ev("gBattleMons"), cursor = ev("gMoveSelectionCursor");
     struct funcs action = findfuncs("HandleInputChooseAction"), move = findfuncs("HandleInputChooseMove"), target = findfuncs("HandleInputChooseTarget");
     uint32_t last = 0; int lastBattler = -1, up = 0, partyTime = 0, idle = 0, moveMenus[4] = {0};
-    uint32_t printing = ev("sTextPrinters+0x1B"); int wasPrinting = 0, printed = 0, waited = 0; // the message window's printer
+    uint32_t printer = ev("sTextPrinters"), printing = printer + 0x1B, lastText = 0; int wasPrinting = 0, printed = 0, waited = 0; // the message window's printer
     for (int n = 0; n < max; n++) {
         if (!(core->busRead8(core, inBattle) & 2)) return 1;
-        int now = core->busRead8(core, printing);
+        int now = core->busRead8(core, printing); uint32_t text = core->busRead32(core, printer);
         if (printed && !--printed && menus) fprintf(menus, "message %08x\n", hashmem(0x06001200, 26 * 4 * 32));
-        if (now && !wasPrinting) waited = 0;
+        if (text < lastText) waited = 0; // a new message: they are all expanded into one buffer
         if (now && core->busRead8(core, printing + 1) != 0) waited = 1; // for a button: an arrow bounces, and what follows depends on the press
-        if (wasPrinting && !now && !waited) printed = 2; // two frames later it is in video memory, and still there
-        wasPrinting = now;
+        // Text in ROM is the empty string that clears the window; whether it is ever seen printing is chance
+        if (wasPrinting && !now && !waited && text < 0x08000000) printed = 2; // two frames later it is in video memory, and still there
+        wasPrinting = now; lastText = text;
         uint32_t c = core->busRead32(core, cb2), func = 0; unsigned key = 0; int battler = -1;
         if (c == battle) {
             for (int i = 0; i < 4; i++) {
