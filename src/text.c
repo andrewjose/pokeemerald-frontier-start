@@ -37,6 +37,8 @@ static u32 GetGlyphWidth_SmallNarrow(u16, bool32);
 
 static EWRAM_DATA struct TextPrinter sTempTextPrinter = {0};
 static EWRAM_DATA struct TextPrinter sTextPrinters[WINDOWS_MAX] = {0};
+EWRAM_DATA bool8 gDeferTextWindowCopies = FALSE;
+static EWRAM_DATA u32 sDirtyTextWindows = 0; // a bit per window
 
 static u16 sFontHalfRowLookupTable[0x51];
 static u16 sLastTextBgColor;
@@ -269,6 +271,30 @@ bool16 AddTextPrinterParameterized(u8 windowId, u8 fontId, const u8 *str, u8 x, 
     return AddTextPrinter(&printerTemplate, speed, callback);
 }
 
+// Battle speed: in a frame that may take several battle steps, a printer only marks its window,
+// and FlushDeferredTextWindowCopies queues one copy after the last step. A queued copy ends the
+// frame, so printing would otherwise hold FAST text at one letter per frame.
+static void CopyTextWindowToVram(u8 windowId)
+{
+    if (gDeferTextWindowCopies)
+        sDirtyTextWindows |= (u32)1 << windowId;
+    else
+        CopyWindowToVram(windowId, COPYWIN_GFX);
+}
+
+void FlushDeferredTextWindowCopies(void)
+{
+    u32 i;
+
+    gDeferTextWindowCopies = FALSE;
+    for (i = 0; sDirtyTextWindows != 0; i++, sDirtyTextWindows >>= 1)
+    {
+        // A window removed since then has no tile data
+        if ((sDirtyTextWindows & 1) && GetWindowAttribute(i, WINDOW_TILE_DATA) != 0)
+            CopyWindowToVram(i, COPYWIN_GFX);
+    }
+}
+
 bool16 AddTextPrinter(struct TextPrinterTemplate *printerTemplate, u8 speed, TextPrinterCallback callback)
 {
     int i;
@@ -341,14 +367,14 @@ void RunTextPrinters(void)
                             sTextPrinters[i].callback(&sTextPrinters[i].printerTemplate, renderCmd);
                         renderCmd = RenderFont(&sTextPrinters[i]);
                     }
-                    CopyWindowToVram(sTextPrinters[i].printerTemplate.windowId, COPYWIN_GFX);
+                    CopyTextWindowToVram(sTextPrinters[i].printerTemplate.windowId);
                     if (renderCmd == RENDER_PRINT)
                         renderCmd = RENDER_UPDATE; // already copied
                 }
                 switch (renderCmd)
                 {
                 case RENDER_PRINT:
-                    CopyWindowToVram(sTextPrinters[i].printerTemplate.windowId, COPYWIN_GFX);
+                    CopyTextWindowToVram(sTextPrinters[i].printerTemplate.windowId);
                 case RENDER_UPDATE:
                     if (sTextPrinters[i].callback != NULL)
                         sTextPrinters[i].callback(&sTextPrinters[i].printerTemplate, renderCmd);
@@ -845,7 +871,7 @@ void TextPrinterDrawDownArrow(struct TextPrinter *textPrinter)
                 textPrinter->printerTemplate.currentY,
                 8,
                 16);
-            CopyWindowToVram(textPrinter->printerTemplate.windowId, COPYWIN_GFX);
+            CopyTextWindowToVram(textPrinter->printerTemplate.windowId);
 
             subStruct->downArrowDelay = 8;
             subStruct->downArrowYPosIdx++;
@@ -862,7 +888,7 @@ void TextPrinterClearDownArrow(struct TextPrinter *textPrinter)
         textPrinter->printerTemplate.currentY,
         8,
         16);
-    CopyWindowToVram(textPrinter->printerTemplate.windowId, COPYWIN_GFX);
+    CopyTextWindowToVram(textPrinter->printerTemplate.windowId);
 }
 
 bool8 TextPrinterWaitAutoMode(struct TextPrinter *textPrinter)
@@ -1219,7 +1245,7 @@ static u16 RenderText(struct TextPrinter *textPrinter)
                 ScrollWindow(textPrinter->printerTemplate.windowId, 0, speed, PIXEL_FILL(textPrinter->printerTemplate.bgColor));
                 textPrinter->scrollDistance -= speed;
             }
-            CopyWindowToVram(textPrinter->printerTemplate.windowId, COPYWIN_GFX);
+            CopyTextWindowToVram(textPrinter->printerTemplate.windowId);
         }
         else
         {

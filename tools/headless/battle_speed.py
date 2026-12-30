@@ -23,7 +23,7 @@ sys.dont_write_bytecode = True
 import make_party  # noqa: E402
 
 SPEEDS = (0, 1, 2)  # optionsBattleSpeed: 1x, 2x, 3x
-MAX_RATIO = {1: None, 2: None}    # battle length against 1x
+MAX_RATIO = {1: 0.70, 2: 0.70}    # battle length against 1x
 MAX_DROPPED = {1: None, 2: None}  # dropped frames against 1x
 SEEDS = (0x1234ABCD, 0x00C0FFEE, 0x5EED0001, 0x0BADF00D, 0x7E57AB1E)
 KINDS = {  # debug-menu entry, parties
@@ -201,7 +201,7 @@ def compare(runs, thresholds=True):
             wrong.append(f'{name} stopped {run.cut_early} of {run.cut} long sounds too early')
         if run.menus != base.menus:
             differ = [i for i, (a, b) in enumerate(zip(run.menus, base.menus)) if a != b]
-            wrong.append(f'{name} shows something else at {len(differ)} of {len(base.menus)} menus, first at {(differ or ["the end"])[0]}')
+            wrong.append(f'{name} shows something else at {len(differ)} of {len(base.menus)} menus and messages, first at {(differ or ["the end"])[0]}')
         if speed and thresholds:
             if MAX_RATIO[speed] and run.frames > MAX_RATIO[speed] * base.frames:
                 wrong.append(f'{name} took {run.frames / base.frames:.2f} of 1x, more than {MAX_RATIO[speed]}')

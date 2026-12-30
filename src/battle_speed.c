@@ -9,6 +9,7 @@
 #include "palette.h"
 #include "scanline_effect.h"
 #include "sprite.h"
+#include "text.h"
 
 // Battle speed (OPTION > BATTLE SPEED): at 2x and 3x, a Battle Frontier battle takes up to
 // two or three steps (gMain.callback1, then callback2) per video frame instead of one.
@@ -121,6 +122,8 @@ u32 BattleSpeed_BeginFrame(void)
     gBattleSpeedStats.frames++;
     sSteps = 0;
 #endif
+    if (speed != OPTIONS_BATTLE_SPEED_1X)
+        gDeferTextWindowCopies = TRUE;
     return speed == OPTIONS_BATTLE_SPEED_1X ? 1 : 2; // 3x runs as 2x for now
 }
 
@@ -198,4 +201,5 @@ void BattleSpeed_EndFrame(void)
             gBattleSpeedStats.lostFrames++;
     }
 #endif
+    FlushDeferredTextWindowCopies();
 }

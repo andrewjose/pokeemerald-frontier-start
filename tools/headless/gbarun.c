@@ -98,7 +98,8 @@ static void timeout(const char *cmd, const char *what) { printf("[%ld] %s %s TIM
 //   move menu: the 1st, 2nd, 3rd... move in turn, then A
 //   party menu (a Pokemon fainted): the next Pokemon down that can be sent
 //   no menu: A now and then, for text that waits for a button
-// With a file, writes hashes of the palette and of video memory at every menu.
+// With a file, writes hashes of the palette and of video memory at every menu, and of the
+// message window after every message that doesn't wait for a button.
 static void drawframes(int on) { // mGBA draws 1 frame in 10 when off; the game's own timing doesn't change
     mCoreConfigSetIntValue(&core->config, "frameskip", on ? 0 : 9); core->reloadConfigOption(core, "frameskip", NULL);
 }
@@ -111,8 +112,15 @@ static int autobattle(int max, FILE *menus) {
     uint32_t funcs = ev("gBattlerControllerFuncs"), mons = ev("gBattleMons"), cursor = ev("gMoveSelectionCursor");
     struct funcs action = findfuncs("HandleInputChooseAction"), move = findfuncs("HandleInputChooseMove"), target = findfuncs("HandleInputChooseTarget");
     uint32_t last = 0; int lastBattler = -1, up = 0, partyTime = 0, idle = 0, moveMenus[4] = {0};
+    uint32_t printing = ev("sTextPrinters+0x1B"); int wasPrinting = 0, printed = 0, waited = 0; // the message window's printer
     for (int n = 0; n < max; n++) {
         if (!(core->busRead8(core, inBattle) & 2)) return 1;
+        int now = core->busRead8(core, printing);
+        if (printed && !--printed && menus) fprintf(menus, "message %08x\n", hashmem(0x06001200, 26 * 4 * 32));
+        if (now && !wasPrinting) waited = 0;
+        if (now && core->busRead8(core, printing + 1) != 0) waited = 1; // for a button: an arrow bounces, and what follows depends on the press
+        if (wasPrinting && !now && !waited) printed = 2; // two frames later it is in video memory, and still there
+        wasPrinting = now;
         uint32_t c = core->busRead32(core, cb2), func = 0; unsigned key = 0; int battler = -1;
         if (c == battle) {
             for (int i = 0; i < 4; i++) {

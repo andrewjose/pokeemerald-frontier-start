@@ -170,6 +170,9 @@ void SetDefaultFontsPointer(void);
 u8 GetFontAttribute(u8 fontId, u8 attributeId);
 u8 GetMenuCursorDimensionByFont(u8 fontId, u8 whichDimension);
 
+extern bool8 gDeferTextWindowCopies;
+void FlushDeferredTextWindowCopies(void);
+
 // braille.c
 u16 FontFunc_Braille(struct TextPrinter *textPrinter);
 u32 GetGlyphWidth_Braille(u16 glyphId, bool32 isJapanese);
