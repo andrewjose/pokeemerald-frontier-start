@@ -105,6 +105,8 @@ static void MoveSelectionDisplayPPString(void);
 static void MoveSelectionDisplayMoveType(void);
 static void MoveSelectionDisplayMoveNames(void);
 static void HandleMoveSwitching(void);
+static void HandleInputChooseAction(void);
+static void PlayerHandleYesNoInput(void);
 static void SwitchIn_HandleSoundAndEnd(void);
 static void WaitForMonSelection(void);
 static void OpenBattleInfoFromActionMenu(void);
@@ -238,6 +240,24 @@ static void CompleteOnBankSpritePosX_0(void)
 {
     if (gSprites[gBattlerSpriteIds[gActiveBattler]].x2 == 0)
         PlayerBufferExecCompleted();
+}
+
+// Battle speed: a frame ends when one of these handlers is up, so the menus run at 1x.
+// They count calls for the L+R combo, held D-pads and blinking.
+bool32 PlayerControllerWantsInput(void)
+{
+    u32 i;
+
+    for (i = 0; i < gBattlersCount; i++)
+    {
+        void (*func)(void) = gBattlerControllerFuncs[i];
+
+        if (func == HandleInputChooseAction || func == HandleInputChooseTarget
+         || func == HandleInputChooseMove || func == HandleMoveSwitching
+         || func == PlayerHandleYesNoInput)
+            return TRUE;
+    }
+    return FALSE;
 }
 
 static void HandleInputChooseAction(void)

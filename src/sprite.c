@@ -810,6 +810,11 @@ void RequestSpriteFrameImageCopy(u16 index, u16 tileNum, const struct SpriteFram
     }
 }
 
+bool32 AreSpriteCopyRequestsPending(void)
+{
+    return sSpriteCopyRequestCount != 0;
+}
+
 void RequestSpriteCopy(const u8 *src, u8 *dest, u16 size)
 {
     if (sSpriteCopyRequestCount < MAX_SPRITE_COPY_REQUESTS)

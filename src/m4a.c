@@ -1785,3 +1785,22 @@ void SetPokemonCryPriority(u8 val)
 {
     gPokemonCrySong.priority = val;
 }
+
+// Battle speed: TRUE while a song or cry has been started and the sound engine has not run
+// since. Until it does, at VBlank, IsSEPlaying and IsPokemonCryPlaying say it isn't playing.
+bool32 IsSoundStartPending(void)
+{
+    u32 i;
+
+    for (i = 0; i < NUM_MUSIC_PLAYERS; i++)
+    {
+        if (gMPlayTable[i].info->status == 0)
+            return TRUE;
+    }
+    for (i = 0; i < MAX_POKEMON_CRIES; i++)
+    {
+        if (gPokemonCryMusicPlayers[i].status == 0)
+            return TRUE;
+    }
+    return FALSE;
+}

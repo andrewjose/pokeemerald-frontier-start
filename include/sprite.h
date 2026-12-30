@@ -316,6 +316,7 @@ void CopyToSprites(u8 *src);
 void CopyFromSprites(u8 *dest);
 u8 SpriteTileAllocBitmapOp(u16 bit, u8 op);
 void ClearSpriteCopyRequests(void);
+bool32 AreSpriteCopyRequestsPending(void);
 void ResetAffineAnimData(void);
 
 #endif //GUARD_SPRITE_H

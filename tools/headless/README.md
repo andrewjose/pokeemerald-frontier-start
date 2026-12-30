@@ -61,6 +61,9 @@ tools/headless/battle_speed.py pokeemerald_modern_stats.gba --out build/battle_s
 | `options` | the BATTLE SPEED row: choosing, wrapping around, a stray value of 3 (shown and saved as 1x), and that the setting survives saving and reloading; FRAME draws the same as after reopening OPTION |
 | `saves` | saves from v1.46 and v1.48 load with the setting at 1x, and a battle then runs at 1x |
 | `presets` | battle speed, animations and text speed after a new game with each preset |
+| `input` | one press moves one menu, however short; holding A or B does nothing new |
+| `screens` | the action menu, L+R info screen and damage preview are pixel-identical at every speed |
+| `others` | a battle outside the Frontier is frame-for-frame the same at the 1x and 3x settings |
 
 - **Parties** are text files in `parties/`, turned into party memory by `make_party.py` (its docstring has the format). Every Pokémon has one damaging move or a few in turn, so there is never more than one acceptable answer at a menu.
 - **`gDebugFrontierRules`** (debug menu builds only, nothing in the game sets it) makes a debug-menu battle behave like a Frontier battle: no random number drawn per video frame. Without it, two runs of different length can never end the same.

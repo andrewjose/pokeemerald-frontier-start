@@ -334,4 +334,6 @@ void SetControllerToLinkOpponent(void);
 // link partner
 void SetControllerToLinkPartner(void);
 
+bool32 PlayerControllerWantsInput(void);
+
 #endif // GUARD_BATTLE_CONTROLLERS_H

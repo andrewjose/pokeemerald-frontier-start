@@ -111,6 +111,18 @@ void TransferPlttBuffer(void)
     }
 }
 
+// Battle speed: whether UpdatePaletteFade may run again before the next VBlank.
+bool32 PaletteFade_CanStepWithoutVBlank(void)
+{
+    if (gPaletteFade.bufferTransferDisabled)
+        return FALSE;
+    // Only UpdateBlendRegisters, at VBlank, can finish a hardware fade. hardwareFadeFinishing is
+    // one bit that the update increments: another update before VBlank would turn it off again.
+    if (gPaletteFade.active && gPaletteFade.mode == HARDWARE_FADE && gPaletteFade.hardwareFadeFinishing)
+        return FALSE;
+    return TRUE;
+}
+
 u8 UpdatePaletteFade(void)
 {
     u8 result;

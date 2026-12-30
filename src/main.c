@@ -186,22 +186,26 @@ static void InitMainCallbacks(void)
     gPokemonStoragePtr = &gPokemonStorage.block;
 }
 
-static void CallCallbacks(void)
+static void RunCallbacksOnce(void)
 {
-#if BATTLE_SPEED_STATS == 1
-    u32 steps = BattleSpeed_BeginFrame();
-#endif
-
     if (gMain.callback1)
         gMain.callback1();
 
     if (gMain.callback2)
         gMain.callback2();
+}
 
-#if BATTLE_SPEED_STATS == 1
-    BattleSpeed_StepDone(--steps);
+static void CallCallbacks(void)
+{
+    u32 steps = BattleSpeed_BeginFrame(); // 1, except in a Frontier battle at 2x or 3x
+
+    RunCallbacksOnce();
+    while (BattleSpeed_StepDone(--steps))
+    {
+        BattleSpeed_PrepareNextStep();
+        RunCallbacksOnce();
+    }
     BattleSpeed_EndFrame();
-#endif
 }
 
 void SetMainCallback2(MainCallback callback)

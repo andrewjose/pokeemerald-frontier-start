@@ -294,7 +294,57 @@ def test_presets(bench, seeds):
         yield f'preset {args[0]}', lambda a=args: one(*a)
 
 
-TESTS = {'repeatable': test_repeatable, 'battles': test_battles, 'options': test_options, 'saves': test_old_saves, 'presets': test_presets}
+UNTIL_ACTION = 'tapuntil32 gBattlerControllerFuncs PlayerChooseAction A 6000\n'
+IS_ACTION, IS_MOVE = ('expect32 gBattlerControllerFuncs ' + f + '\n' for f in ('PlayerChooseAction', 'HandleInputChooseMove|1'))
+
+
+def test_input(bench, seeds):
+    """Buttons at each speed: one press acts once, and holding one does nothing new."""
+    def presses(speed):
+        script = debug_battle('single', speed) + UNTIL_ACTION + 'wait 30\n' + IS_ACTION
+        script += 'hold A 1\nwait 60\n' + IS_MOVE              # the shortest press: FIGHT, and no move chosen
+        script += 'tap B\nwait 60\n' + IS_ACTION
+        script += 'hold A 300\n' + IS_MOVE + 'wait 10\ntap B\nwait 60\n' + IS_ACTION + 'hold B 200\n' + IS_ACTION
+        bench.run(f'input-{speed + 1}x', script)
+        # A held from the send-out into the first menu chooses nothing ("would like to battle!" needs a press)
+        bench.run(f'input-held-{speed + 1}x', debug_battle('single', speed) + 'wait 600\ntap A\nwait 30\nhold A 1500\n' + IS_ACTION)
+        return [], []
+    for speed in SPEEDS:
+        yield f'buttons at {speed + 1}x', lambda s=speed: presses(s)
+
+
+def test_screens(bench, seeds):
+    """The L+R info screen and the damage preview look and act the same at each speed."""
+    def one():
+        files, wrong = ('action.ppm', 'info.ppm', 'preview.ppm', 'before.bin', 'after.bin'), []
+        seen = {}
+        for speed in SPEEDS:
+            script = debug_battle('single', speed) + UNTIL_ACTION + 'wait 41\nshot @OUT@/action.ppm\ndump gBattleMons 352 @OUT@/before.bin\n'
+            script += 'hold L+R 4\nwaitfor32 gMain+4 CB2_BattleInfo|1 200\nwait 60\nshot @OUT@/info.ppm\n'
+            script += 'tap B\nwaitfor32 gMain+4 BattleMainCB2|1 200\nwaitfor32 gBattlerControllerFuncs PlayerChooseAction 200\n'
+            script += 'dump gBattleMons 352 @OUT@/after.bin\nwait 40\ntap A\nwaitfor32 gBattlerControllerFuncs HandleInputChooseMove|1 100\n'
+            script += 'wait 71\nshot @OUT@/preview.ppm\n'
+            folder, _ = bench.run(f'screens-{speed + 1}x', script)
+            seen[speed] = {f: open(f'{folder}/{f}', 'rb').read() for f in files}
+            if seen[speed]['before.bin'] != seen[speed]['after.bin']:
+                wrong.append(f'the info screen changed gBattleMons at {speed + 1}x')
+            wrong += [f'{f[:-4]} looks different at {speed + 1}x' for f in files[:3] if seen[speed][f] != seen[0][f]]
+        return [], wrong
+    yield 'info screen and damage preview', one
+
+
+def test_other_battles(bench, seeds):
+    """A battle that isn't a Frontier battle runs exactly as at 1x whatever the setting."""
+    def one():
+        runs = [Battle(bench, *bench.run(f'other-{speed + 1}x', debug_battle('single', speed, frontier_rules=0) + play(bench)))
+                for speed in (0, 2)]
+        same = (runs[0].frames, runs[0].result) == (runs[1].frames, runs[1].result)
+        return [f'{runs[0].frames} frames'], [] if same else ['the setting changes a battle outside the Frontier']
+    yield 'battles outside the Frontier', one
+
+
+TESTS = {'repeatable': test_repeatable, 'battles': test_battles, 'options': test_options, 'saves': test_old_saves, 'presets': test_presets,
+         'input': test_input, 'screens': test_screens, 'others': test_other_battles}
 
 
 def main():

@@ -15,8 +15,11 @@ extern bool8 gDebugFrontierRules;
 #define DEBUG_FRONTIER_RULES FALSE
 #endif
 
+extern u8 gBattleSpeedSubStep;
+
 u32 BattleSpeed_BeginFrame(void);
 bool32 BattleSpeed_StepDone(u32 stepsLeft);
+void BattleSpeed_PrepareNextStep(void);
 void BattleSpeed_EndFrame(void);
 
 #if BATTLE_SPEED_STATS == 1
@@ -27,7 +30,7 @@ struct BattleSpeedStats
     /*0x04*/ u32 steps;
     /*0x08*/ u32 sumStepLines;   // step costs are in scanlines, 228 to a frame
     /*0x0C*/ u16 stepsHist[4];   // frames that took 1, 2 or 3 steps ([0] unused)
-    /*0x14*/ u16 stopReason[12]; // BATTLE_SPEED_STOP_*; [0]: took every step asked for
+    /*0x14*/ u16 stopReason[12]; // STOP_* in battle_speed.c; [0]: took every step asked for
     /*0x2C*/ u16 overruns;       // steps during which VBlank fired
     /*0x2E*/ u16 maxStepLines;
     /*0x30*/ u16 maxEndLine;     // the latest line at which a step ended in time

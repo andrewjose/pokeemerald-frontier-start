@@ -95,6 +95,12 @@ void ProcessDma3Requests(void)
     }
 }
 
+// Requests are taken in order from the cursor, so its slot is in use whenever anything is queued.
+bool32 IsDma3RequestPending(void)
+{
+    return sDma3Requests[sDma3RequestCursor].size != 0;
+}
+
 s16 RequestDma3Copy(const void *src, void *dest, u16 size, u8 mode)
 {
     int cursor;

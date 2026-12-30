@@ -51,5 +51,6 @@ void ProcessDma3Requests(void);
 s16 RequestDma3Copy(const void *src, void *dest, u16 size, u8 mode);
 s16 RequestDma3Fill(s32 value, void *dest, u16 size, u8 mode);
 s16 CheckForSpaceForDma3Request(s16 index);
+bool32 IsDma3RequestPending(void);
 
 #endif // GUARD_DMA3_H
