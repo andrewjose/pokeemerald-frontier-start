@@ -58,7 +58,7 @@ static EWRAM_DATA u32 sFrameVBlank = 0;
 EWRAM_DATA struct BattleSpeedStats gBattleSpeedStats = {0};
 static EWRAM_DATA u8 sSteps = 0;
 
-static void CountStep(u32 cost, bool32 frameOver, u32 line)
+static void CountStep(u32 cost, u32 vblanks, u32 line)
 {
     u32 bucket = cost / 16;
 
@@ -71,7 +71,7 @@ static void CountStep(u32 cost, bool32 frameOver, u32 line)
     if (bucket >= ARRAY_COUNT(gBattleSpeedStats.costHist))
         bucket = ARRAY_COUNT(gBattleSpeedStats.costHist) - 1;
     gBattleSpeedStats.costHist[bucket]++;
-    if (frameOver)
+    if (vblanks != 0)
         gBattleSpeedStats.overruns++;
     else if (line > gBattleSpeedStats.maxEndLine)
         gBattleSpeedStats.maxEndLine = line;
@@ -127,7 +127,7 @@ u32 BattleSpeed_BeginFrame(void)
     return speed + 1;
 }
 
-static u32 GetStopReason(u32 now, bool32 frameOver)
+static u32 GetStopReason(u32 now, u32 vblanks)
 {
     if (!IsBattleMainLoopRunning())
         return STOP_NOT_IN_BATTLE;
@@ -143,7 +143,7 @@ static u32 GetStopReason(u32 now, bool32 frameOver)
         return STOP_HARDWARE_FADE;
     if (IsSoundStartPending())
         return STOP_SOUND_START;
-    if (frameOver)
+    if (vblanks != 0)
         return STOP_VBLANK;
     if (now + sWorstStep + BUDGET_MARGIN > LINES_PER_FRAME)
         return STOP_TIME;
@@ -153,18 +153,19 @@ static u32 GetStopReason(u32 now, bool32 frameOver)
 // Called after every step. TRUE if another one may run in this frame.
 bool32 BattleSpeed_StepDone(u32 stepsLeft)
 {
-    u32 now, cost, stop;
-    bool32 frameOver;
+    u32 now, vblanks, cost, stop;
 
     if (!sTiming)
         return FALSE;
 
     now = LinesSinceVBlank();
-    frameOver = (ReadVBlankCounter() != sFrameVBlank || now < sLastLine);
-    cost = frameOver ? now + LINES_PER_FRAME - sLastLine : now - sLastLine;
+    vblanks = ReadVBlankCounter() - sFrameVBlank;
+    if (vblanks == 0 && now < sLastLine) // it has begun, but its interrupt hasn't run yet
+        vblanks = 1;
+    cost = vblanks * LINES_PER_FRAME + now - sLastLine;
     sLastLine = now;
 #if BATTLE_SPEED_STATS == 1
-    CountStep(cost, frameOver, now);
+    CountStep(cost, vblanks, now);
 #endif
     // The last step counts too: the next frames must know about a heavy one
     if (cost > 255)
@@ -172,7 +173,7 @@ bool32 BattleSpeed_StepDone(u32 stepsLeft)
     if (cost > sWorstStep)
         sWorstStep = cost;
 
-    stop = (stepsLeft != 0) ? GetStopReason(now, frameOver) : STOP_NONE;
+    stop = (stepsLeft != 0) ? GetStopReason(now, vblanks) : STOP_NONE;
 #if BATTLE_SPEED_STATS == 1
     if (stop != STOP_NONE || stepsLeft == 0)
         gBattleSpeedStats.stopReason[stop]++;
@@ -197,8 +198,7 @@ void BattleSpeed_EndFrame(void)
     if (sTiming)
     {
         gBattleSpeedStats.stepsHist[sSteps & 3]++;
-        if (ReadVBlankCounter() != sFrameVBlank)
-            gBattleSpeedStats.lostFrames++;
+        gBattleSpeedStats.lostFrames += ReadVBlankCounter() - sFrameVBlank;
     }
 #endif
     FlushDeferredTextWindowCopies();

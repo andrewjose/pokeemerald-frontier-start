@@ -38,7 +38,7 @@ struct BattleSpeedStats
     /*0x34*/ u16 costHist[24];   // step cost in units of 16 lines, the last one for anything longer
     /*0x64*/ u16 soundStarts;
     /*0x66*/ u16 lostStarts;     // a sound replaced before the sound engine ran it
-    /*0x68*/ u16 lostFrames;     // main loop passes that took more than one VBlank: dropped frames
+    /*0x68*/ u16 lostFrames;     // dropped frames: VBlanks that fired before the main loop was ready for them
 };
 extern struct BattleSpeedStats gBattleSpeedStats;
 #endif

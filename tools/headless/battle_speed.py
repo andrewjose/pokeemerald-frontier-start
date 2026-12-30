@@ -355,6 +355,79 @@ def test_screens(bench, seeds):
     yield 'info screen and damage preview', one
 
 
+def walk(*moves):
+    return ''.join(f'hold {key} 14\nwait 10\n' * count for key, count in moves)
+
+
+def walk_to(key, x, y):
+    return f'tapuntil32 *gSaveBlock1Ptr 0x{y:04X}{x:04X} {key} 600\nwait 24\n'  # struct Coords16 pos
+
+
+def debug_warp(group, number, warp):
+    """R + START, Utilities, Warp to map warp; each number is typed digit by digit, the ones first."""
+    script = 'hold R 2\nhold R+START 4\nwait 40\ntap A\nwait 20\ntap DOWN\ntap DOWN\ntap A\nwait 20\n'
+    for value in (group, number, warp):
+        script += ''.join('tap UP\n' * int(digit) + 'tap RIGHT\n' for digit in reversed(f'{value:03}')) + 'tap A\nwait 20\n'
+    return script + 'wait 240\n'
+
+
+def tower_battle(kind):
+    """From the overworld, on foot from the Tower's door, to a challenge's first battle, saved as a state."""
+    counter, picks = {'single': (('LEFT', 6), 3), 'multi': (('RIGHT', 2), 2)}[kind]
+    count = make_party.party(f'{HERE}/parties/player_tower.txt')[1]
+    script = FROM_OVERWORLD + debug_warp(26, 5, 0) + walk(('UP', 3), counter, ('UP', 1))
+    script += f'load @TOP@/player_tower.bin gPlayerParty\npoke8 gPlayerPartyCount {count}\n'
+    # The attendant: every default answer, up to the Pokemon to enter
+    script += 'tapuntil32 gMain+4 CB2_UpdatePartyMenu|1 A 6000\nwait 60\n'
+    script += 'tap DOWN\n'.join(['tap A\nwait 30\ntap A\nwait 30\n'] * picks) + 'tap A\nwait 60\n'
+    if kind == 'multi':
+        # Into the partner room; the trainer standing at (10, 11) always looks up. YES is above the default NO,
+        # and the game walks both to the battle room.
+        script += 'tapuntil32 *gSaveBlock1Ptr+4 0x00FF0F1A A 4000\nwait 300\n' + 'tap B\nwait 20\n' * 20  # map 26, 15
+        script += walk_to('DOWN', 10, 10) + 'tap DOWN\nwait 10\n'
+        script += 'tapuntiltask Task_HandleMultichoiceInput A 2000\nwait 10\ntap UP\nwait 10\ntap A\nwait 60\n'
+    return script + 'shot @OUT@/before.ppm\ntapuntil32 gMain+4 BattleMainCB2|1 A 6000\nstate_save @OUT@/battle.ss\n'
+
+
+def set_speed(speed):
+    return f'setbits8 {OPTIONS} 0xC0 {speed << 6}\n'
+
+
+def test_tower(bench, seeds):
+    """Real Frontier battles, from the counter: no debug switch, the game's own opponents and partner."""
+    def one(kind):
+        bench.run(f'tower-{kind}', tower_battle(kind))
+        runs, records = {}, set()
+        for speed in SPEEDS:
+            script = f'state_load @TOP@/tower-{kind}/battle.ss\n' + set_speed(speed) + 'mark start\n' + play(bench)
+            folder, marks = bench.run(f'tower-{kind}-{speed + 1}x', script + 'dump sBattleRecords 2656 @OUT@/record.bin\n')
+            runs[speed] = Battle(bench, folder, marks)
+            records.add(open(f'{folder}/record.bin', 'rb').read())
+        wrong = compare(runs) + (['the stored recordings differ'] if len(records) != 1 else [])
+        return [f'{s + 1}x {r.describe(runs[0])}' for s, r in runs.items()], wrong
+    for kind in 'single', 'multi':
+        yield f'Battle Tower {kind}', lambda k=kind: one(k)
+
+
+def test_playback(bench, seeds):
+    """Records a Tower battle at one speed and watches it at another, by calling the game's own functions."""
+    def one():
+        bench.run('playback', tower_battle('single'))
+        seen = {}
+        for recorded, watched in (0, 0), (2, 0), (2, 2):
+            tag = f'playback-{recorded + 1}x-{watched + 1}x'
+            script = 'state_load @TOP@/playback/battle.ss\n' + set_speed(recorded) + 'autobattle 60000\n'
+            script += 'waitfor32 gMain+4 CB2_Overworld|1 3000\nwait 5\npoke32 gMain 0\npoke32 gMain+4 MoveRecordedBattleToSaveData|1\nwait 90\n'
+            script += set_speed(watched) + 'poke32 gMain+4 PlayRecordedBattle|1\nwaitfor32 gMain+4 BattleMainCB2|1 1500\nmark start\n'
+            script += 'expect8 gBattleTypeFlags+3 0x01 0x01\n'  # BATTLE_TYPE_RECORDED
+            script += 'wait 1500\nshot @OUT@/later.ppm\nautobattle 60000\nmark end\ndump gRngValue 4 @OUT@/rng.bin\n'  # (it ignores A)
+            folder, marks = bench.run(tag, script)
+            seen[tag] = (marks['end'] - marks['start'], open(f'{folder}/rng.bin', 'rb').read(), open(f'{folder}/later.ppm', 'rb').read())
+        frames = [s[0] for s in seen.values()]
+        return [f'{frames[0]} frames'], [] if len(set(seen.values())) == 1 else [f'playback differs: {frames} frames']
+    yield 'recorded battles', one
+
+
 def test_other_battles(bench, seeds):
     """A battle that isn't a Frontier battle runs exactly as at 1x whatever the setting."""
     def one():
@@ -366,7 +439,7 @@ def test_other_battles(bench, seeds):
 
 
 TESTS = {'repeatable': test_repeatable, 'battles': test_battles, 'options': test_options, 'saves': test_old_saves, 'presets': test_presets,
-         'input': test_input, 'screens': test_screens, 'others': test_other_battles}
+         'input': test_input, 'screens': test_screens, 'tower': test_tower, 'playback': test_playback, 'others': test_other_battles}
 
 
 def main():

@@ -32,6 +32,7 @@ One per line; `#` starts a comment. Addresses and values can be numbers or, afte
 | `expect8 ADDR MASK VAL` | fail the run if the byte at ADDR, masked, isn't VAL |
 | `waitfor32 ADDR VAL MAX` | run until the word equals VAL; fail the run after MAX frames |
 | `tapuntil32 ADDR VAL KEYS MAX` | tap KEYS every 24 frames until the word equals VAL; fail the run after MAX frames |
+| `tapuntiltask FUNC KEYS MAX` | tap KEYS every 24 frames until a task with that function is active; fail the run after MAX frames (needs `symbols`) |
 | `autobattle MAX [FILE]` | play a battle with fixed choices until it ends, writing hashes to FILE: the palette and video memory at every menu, and the message window after every message that doesn't wait for a button; fail the run after MAX frames (needs `symbols`) |
 | `trace32 ADDR FILE`, `trace_off` | write the word at ADDR to FILE after every frame (up to 16 at once); stop all traces |
 | `dump ADDR LEN FILE`, `sav_out FILE` | raw memory / battery save to a file |
@@ -63,6 +64,8 @@ tools/headless/battle_speed.py pokeemerald_modern_stats.gba --out build/battle_s
 | `presets` | battle speed, animations and text speed after a new game with each preset |
 | `input` | one press moves one menu, however short; holding A or B does nothing new |
 | `screens` | the action menu, L+R info screen and damage preview are pixel-identical at every speed |
+| `tower` | real first battles from the Battle Tower counters, Singles and Multi with an NPC partner: as `battles`, and what the game stored for "record this battle" |
+| `playback` | a battle recorded at 3x plays back like one recorded at 1x, at 1x whatever the setting |
 | `others` | a battle outside the Frontier is frame-for-frame the same at the 1x and 3x settings |
 
 - **Parties** are text files in `parties/`, turned into party memory by `make_party.py` (its docstring has the format). Every Pokémon has one damaging move or a few in turn, so there is never more than one acceptable answer at a menu.
