@@ -282,12 +282,18 @@ def test_options(bench, seeds):
         script += f'setbits8 {OPTIONS} 0xC0 0xC0\ntap A\nwait 90\ntap B\nwait 120\nexpect8 {OPTIONS} 0xC0 0x00\n'
         # The end of the list, GUIDE, and another FRAME
         script += 'tap A\nwait 90\n' + menu('UP') + 'shot @OUT@/5_cancel.ppm\n' + menu('UP', 'A') + 'wait 200\nshot @OUT@/6_guide.ppm\n'
-        bench.run('option-row', script)
-        script = FROM_OVERWORLD + OPEN_OPTION + menu('DOWN*6', 'RIGHT*3') + 'wait 10\nshot @OUT@/frame.ppm\n'
-        script += 'tap B\nwait 120\ntap A\nwait 90\n' + menu('DOWN*6') + 'wait 10\nshot @OUT@/reopened.ppm\n'
+        folder, _ = bench.run('option-row', script)
+        pixels = open(f'{folder}/5_cancel.ppm', 'rb').read()[-240 * 3 * 160:]
+        label = [pixels[(y * 240 + x) * 3:][:3] for y in range(137, 151) for x in range(24, 72)]  # the last row's name
+        if len(set(label)) < 2:
+            return [], ['the CANCEL row is blank']
+        script = FROM_OVERWORLD + OPEN_OPTION + menu('DOWN*7', 'RIGHT*3') + 'wait 10\nshot @OUT@/frame.ppm\n'
+        script += 'tap B\nwait 120\ntap A\nwait 90\n' + menu('DOWN*7') + 'wait 10\nshot @OUT@/reopened.ppm\n'
         folder, _ = bench.run('option-frame', script)
-        size = 240 * 3 * 150  # all but the scroll arrow bouncing at the bottom
-        same = open(f'{folder}/frame.ppm', 'rb').read(size) == open(f'{folder}/reopened.ppm', 'rb').read(size)
+        def picture(name):  # without the column of the bouncing scroll arrows (x 112-127)
+            pixels = open(f'{folder}/{name}.ppm', 'rb').read()[-240 * 3 * 160:]
+            return b''.join(pixels[y:y + 112 * 3] + pixels[y + 128 * 3:y + 240 * 3] for y in range(0, len(pixels), 240 * 3))
+        same = picture('frame') == picture('reopened')
         return [], [] if same else ['the FRAME row looks different after reopening OPTION']
 
     def survives():
@@ -299,6 +305,47 @@ def test_options(bench, seeds):
         return [], []
     yield 'option row', row
     yield 'setting survives save and reload', survives
+
+
+BOOST = '*gSaveBlock2Ptr+0x16'    # bit 0: R BOOST, 0 = 3x, 1 = 2x
+PROMPT = '0x0600C4EA'             # BG0 tilemap, row 19 column 21: the "HOLD R" prompt's first tile
+PLAIN = 0x0F                      # the message box's own border
+
+
+def test_boost(bench, seeds):
+    """Holding R: its OPTION row, the speed it gives and the prompt that offers it."""
+    def row():
+        to_row = menu('DOWN*3')
+        script = FROM_OVERWORLD + OPEN_OPTION + to_row + 'shot @OUT@/3x.ppm\n' + menu('RIGHT') + 'shot @OUT@/2x.ppm\n'
+        script += f'tap B\nwait 120\nexpect8 {BOOST} 0x01 0x01\n'
+        script += 'tap A\nwait 90\n' + to_row + menu('RIGHT') + f'tap B\nwait 120\nexpect8 {BOOST} 0x01 0x00\n'
+        bench.run('boost-row', script)
+        return [], []
+
+    def prompt(speed, boost2x, idle):
+        script = debug_battle('single', speed) + f'setbits8 {BOOST} 0x01 {boost2x}\nwait 200\n'
+        held = PLAIN if idle == PLAIN else idle + 7
+        script += f'shot @OUT@/idle.ppm\nexpect8 {PROMPT} 0xFF {idle}\nhold R 20\nshot @OUT@/held.ppm\n'
+        script += f'expect8 {PROMPT} 0xFF {held}\nwait 4\nexpect8 {PROMPT} 0xFF {idle}\n'
+        script += UNTIL_ACTION + f'wait 30\nexpect8 {PROMPT} 0xFF {PLAIN}\nhold R 30\nexpect8 {PROMPT} 0xFF {PLAIN}\n'
+        bench.run(f'boost-prompt-{speed}-{boost2x}', script)
+        return [], []
+
+    def faster():
+        # The same battle with R held at 1x ends the same, and sooner
+        runs = []
+        for tag, hold in ('plain', ''), ('held', 'keys R\n'):
+            runs.append(Battle(bench, *bench.run(f'boost-{tag}', debug_battle('single', 0) + hold + play(bench))))
+        a, b = runs
+        wrong = [] if a.result == b.result else ['holding R changes the result']
+        if b.frames >= a.frames * MAX_RATIO[2]:
+            wrong.append(f'holding R saves too little: {b.frames} against {a.frames} frames')
+        return [f'{a.frames} -> {b.frames} frames'], wrong
+
+    yield 'R BOOST row', row
+    for case in (0, 0, 0x6E), (0, 1, 0x60), (1, 0, 0x6E), (1, 1, PLAIN), (2, 0, PLAIN):
+        yield f'prompt at {case[0] + 1}x, boost {2 if case[1] else 3}x', lambda c=case: prompt(*c)
+    yield 'holding R in a battle', faster
 
 
 def test_old_saves(bench, seeds):
@@ -321,7 +368,7 @@ def test_old_saves(bench, seeds):
 def test_presets(bench, seeds):
     """The settings presets of a new game."""
     def one(name, key, want):
-        bench.run(f'preset-{name}', new_game(key) + f'wait 60\nexpect8 {OPTIONS} 0xC4 {want}\nexpect8 *gSaveBlock2Ptr+0x14 0x07 {3 if name == "MODERN" else 2 if name == "VANILLA+" else 1}\n')
+        bench.run(f'preset-{name}', new_game(key) + f'wait 60\nexpect8 {OPTIONS} 0xC4 {want}\nexpect8 *gSaveBlock2Ptr+0x14 0x07 {3 if name == "MODERN" else 2 if name == "VANILLA+" else 1}\nexpect8 {BOOST} 0x01 0x00\n')
         return [], []
     for args in ('VANILLA', 'UP', 0x00), ('VANILLA+', '', 0x00), ('MODERN', 'DOWN', 0x40):
         yield f'preset {args[0]}', lambda a=args: one(*a)
@@ -454,7 +501,7 @@ def test_other_battles(bench, seeds):
     yield 'battles outside the Frontier', one
 
 
-TESTS = {'repeatable': test_repeatable, 'battles': test_battles, 'instant': test_instant, 'options': test_options, 'saves': test_old_saves, 'presets': test_presets,
+TESTS = {'repeatable': test_repeatable, 'battles': test_battles, 'instant': test_instant, 'options': test_options, 'boost': test_boost, 'saves': test_old_saves, 'presets': test_presets,
          'input': test_input, 'screens': test_screens, 'facilities': test_facilities, 'playback': test_playback, 'others': test_other_battles}
 
 

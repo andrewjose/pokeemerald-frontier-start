@@ -17,10 +17,12 @@ extern bool8 gDebugFrontierRules;
 
 extern u8 gBattleSpeedSubStep;
 
+u32 BattleSpeed_BoostAvailable(void); // 2 or 3, else 0
 u32 BattleSpeed_BeginFrame(void);
 bool32 BattleSpeed_StepDone(u32 stepsLeft);
 void BattleSpeed_PrepareNextStep(void);
 void BattleSpeed_EndFrame(void);
+void BattleSpeed_LoadBoostPromptGfx(void);
 
 #if BATTLE_SPEED_STATS == 1
 // tools/headless/battle_speed.py reads this by offset

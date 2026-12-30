@@ -31,6 +31,7 @@
 #define tInfoStartYours data[8]
 #define tArrowTaskId data[9]
 #define tBattleSpeed data[15]
+// data[] is full, so R BOOST lives in sBoost2x
 #define tFlagOptions(i) data[10 + (i)] // v1.39: the flag options, as left (0) / right (1)
 
 enum
@@ -38,6 +39,7 @@ enum
     MENUITEM_TEXTSPEED,
     MENUITEM_BATTLESCENE,
     MENUITEM_BATTLESPEED,
+    MENUITEM_BOOST,
     MENUITEM_BATTLESTYLE,
     MENUITEM_SOUND,
     MENUITEM_BUTTONMODE,
@@ -59,11 +61,13 @@ enum
     WIN_HEADER,
     WIN_OPTIONS,
     WIN_GUIDE, // v1.41: the Frontier Start overview, over the bottom of the list
+    WIN_CANCEL, // its own window: text is placed with a u8 y, and row 16 would be at 257
 };
 
 #define YPOS_TEXTSPEED    (MENUITEM_TEXTSPEED * 16)
 #define YPOS_BATTLESCENE  (MENUITEM_BATTLESCENE * 16)
 #define YPOS_BATTLESPEED  (MENUITEM_BATTLESPEED * 16)
+#define YPOS_BOOST        (MENUITEM_BOOST * 16)
 #define YPOS_BATTLESTYLE  (MENUITEM_BATTLESTYLE * 16)
 #define YPOS_SOUND        (MENUITEM_SOUND * 16)
 #define YPOS_BUTTONMODE   (MENUITEM_BUTTONMODE * 16)
@@ -76,9 +80,10 @@ enum
 #define LIST_TOP_Y        40
 #define SCROLL_ARROW_TAG  0x1100
 
-// The frame tiles, moved past the taller options window
-#define FRAME_TILES       0x378
-#define GUIDE_TILES       0x388
+// The list is taller than 256px, so BG0 is 256x512 and has a character block to
+// itself; the header, frame and guide tiles are BG1's, in block 0
+#define FRAME_TILES       0x40
+#define GUIDE_TILES       0x50
 #define GUIDE_TOP         15 // tile row; the panel covers rows 15-18 of the list
 
 static void Task_OptionMenuFadeIn(u8 taskId);
@@ -92,6 +97,7 @@ static u8 BattleScene_ProcessInput(u8 selection);
 static void BattleScene_DrawChoices(u8 selection);
 static u8 BattleSpeed_ProcessInput(u8 selection);
 static void BattleSpeed_DrawChoices(u8 selection);
+static void Boost_DrawChoices(u8 selection);
 static u8 BattleStyle_ProcessInput(u8 selection);
 static void BattleStyle_DrawChoices(u8 selection);
 static u8 Sound_ProcessInput(u8 selection);
@@ -115,9 +121,11 @@ static void DrawBgWindowFrames(void);
 
 EWRAM_DATA static bool8 sArrowPressed = FALSE;
 EWRAM_DATA static u16 sScrollTop = 0;
+EWRAM_DATA static u8 sBoost2x = 0;
 
 static const u8 sText_DamagePreview[] = _("DMG PREVIEW");
 static const u8 sText_BattleSpeed[] = _("BATTLE SPEED");
+static const u8 sText_Boost[] = _("R BOOST");
 static const u8 sText_Speed1x[] = _("{COLOR GREEN}{SHADOW LIGHT_GREEN}1x");
 static const u8 sText_Speed2x[] = _("{COLOR GREEN}{SHADOW LIGHT_GREEN}2x");
 static const u8 sText_Speed3x[] = _("{COLOR GREEN}{SHADOW LIGHT_GREEN}3x");
@@ -163,6 +171,8 @@ const u8 gText_FrontierGuide[] = _(
     "and off in OPTION.\p"
     "Press R + START on the map for\n"
     "the debug menu.\p"
+    "Hold R in a Frontier battle to\n"
+    "speed it up (OPTION: R BOOST).\p"
     "To read this again, choose GUIDE\n"
     "in OPTION.");
 
@@ -193,6 +203,7 @@ static const u8 *const sOptionMenuItemsNames[MENUITEM_COUNT] =
     [MENUITEM_TEXTSPEED]   = gText_TextSpeed,
     [MENUITEM_BATTLESCENE] = gText_BattleScene,
     [MENUITEM_BATTLESPEED] = sText_BattleSpeed,
+    [MENUITEM_BOOST]       = sText_Boost,
     [MENUITEM_BATTLESTYLE] = gText_BattleStyle,
     [MENUITEM_SOUND]       = gText_Sound,
     [MENUITEM_BUTTONMODE]  = gText_ButtonMode,
@@ -224,7 +235,7 @@ static const struct WindowTemplate sOptionMenuWinTemplates[] =
         .tilemapLeft = 2,
         .tilemapTop = 0, // v1.39: the list is taller than the screen; BG0 is scrolled to place it
         .width = 26,
-        .height = MENUITEM_COUNT * 2,
+        .height = MENUITEM_CANCEL * 2,
         .paletteNum = 1,
         .baseBlock = 0x36
     },
@@ -237,6 +248,15 @@ static const struct WindowTemplate sOptionMenuWinTemplates[] =
         .paletteNum = 1,
         .baseBlock = GUIDE_TILES
     },
+    [WIN_CANCEL] = {
+        .bg = 0,
+        .tilemapLeft = 2,
+        .tilemapTop = MENUITEM_CANCEL * 2,
+        .width = 26,
+        .height = 2,
+        .paletteNum = 1,
+        .baseBlock = 0x36 + 26 * MENUITEM_CANCEL * 2
+    },
     DUMMY_WIN_TEMPLATE
 };
 
@@ -244,7 +264,7 @@ static const struct BgTemplate sOptionMenuBgTemplates[] =
 {
     {
         .bg = 1,
-        .charBaseIndex = 1,
+        .charBaseIndex = 0,
         .mapBaseIndex = 30,
         .screenSize = 0,
         .paletteMode = 0,
@@ -254,8 +274,8 @@ static const struct BgTemplate sOptionMenuBgTemplates[] =
     {
         .bg = 0,
         .charBaseIndex = 1,
-        .mapBaseIndex = 31,
-        .screenSize = 0,
+        .mapBaseIndex = 28, // and 29
+        .screenSize = 2,
         .paletteMode = 0,
         .priority = 1,
         .baseTile = 0
@@ -376,6 +396,8 @@ void CB2_InitOptionMenu(void)
         TextSpeed_DrawChoices(gTasks[taskId].tTextSpeed);
         BattleScene_DrawChoices(gTasks[taskId].tBattleSceneOff);
         BattleSpeed_DrawChoices(gTasks[taskId].tBattleSpeed);
+        sBoost2x = gSaveBlock2Ptr->optionsBoost2x;
+        Boost_DrawChoices(sBoost2x);
         BattleStyle_DrawChoices(gTasks[taskId].tBattleStyle);
         Sound_DrawChoices(gTasks[taskId].tSound);
         ButtonMode_DrawChoices(gTasks[taskId].tButtonMode);
@@ -477,6 +499,13 @@ static void Task_OptionMenuProcessInput(u8 taskId)
             if (previousOption != gTasks[taskId].tBattleSpeed)
                 BattleSpeed_DrawChoices(gTasks[taskId].tBattleSpeed);
             break;
+        case MENUITEM_BOOST:
+            previousOption = sBoost2x;
+            sBoost2x = OnOff_ProcessInput(sBoost2x);
+
+            if (previousOption != sBoost2x)
+                Boost_DrawChoices(sBoost2x);
+            break;
         case MENUITEM_BATTLESTYLE:
             previousOption = gTasks[taskId].tBattleStyle;
             gTasks[taskId].tBattleStyle = BattleStyle_ProcessInput(gTasks[taskId].tBattleStyle);
@@ -556,6 +585,7 @@ static void Task_OptionMenuSave(u8 taskId)
     gSaveBlock2Ptr->optionsTextSpeed = gTasks[taskId].tTextSpeed;
     gSaveBlock2Ptr->optionsBattleSceneOff = gTasks[taskId].tBattleSceneOff;
     gSaveBlock2Ptr->optionsBattleSpeed = gTasks[taskId].tBattleSpeed;
+    gSaveBlock2Ptr->optionsBoost2x = sBoost2x;
     gSaveBlock2Ptr->optionsBattleStyle = gTasks[taskId].tBattleStyle;
     gSaveBlock2Ptr->optionsSound = gTasks[taskId].tSound;
     gSaveBlock2Ptr->optionsButtonMode = gTasks[taskId].tButtonMode;
@@ -597,7 +627,7 @@ static void UpdateScroll(u8 selection)
     else if (selection >= sScrollTop + VISIBLE_ITEMS)
         sScrollTop = selection - (VISIBLE_ITEMS - 1);
     // The window starts at the top of BG0's tilemap; scroll it down to the list area
-    ChangeBgY(0, ((sScrollTop * 16 - LIST_TOP_Y) & 0xFF) << 8, BG_COORD_SET);
+    ChangeBgY(0, ((sScrollTop * 16 - LIST_TOP_Y) & 0x1FF) << 8, BG_COORD_SET);
 }
 
 static void HighlightOptionMenuItem(u8 index)
@@ -729,6 +759,13 @@ static void BattleSpeed_DrawChoices(u8 selection)
     DrawOptionMenuChoice(sText_Speed1x, 104, YPOS_BATTLESPEED, selection == OPTIONS_BATTLE_SPEED_1X);
     DrawOptionMenuChoice(sText_Speed2x, mid, YPOS_BATTLESPEED, selection == OPTIONS_BATTLE_SPEED_2X);
     DrawOptionMenuChoice(sText_Speed3x, right, YPOS_BATTLESPEED, selection == OPTIONS_BATTLE_SPEED_3X);
+}
+
+// selection is optionsBoost2x, so 2x (on the left) is 1
+static void Boost_DrawChoices(u8 selection)
+{
+    DrawOptionMenuChoice(sText_Speed2x, 104, YPOS_BOOST, selection != 0);
+    DrawOptionMenuChoice(sText_Speed3x, GetStringRightAlignXOffset(FONT_NORMAL, sText_Speed3x, 198), YPOS_BOOST, selection == 0);
 }
 
 static u8 BattleStyle_ProcessInput(u8 selection)
@@ -939,9 +976,13 @@ static void DrawOptionMenuTexts(void)
     u8 i;
 
     FillWindowPixelBuffer(WIN_OPTIONS, PIXEL_FILL(1));
-    for (i = 0; i < MENUITEM_COUNT; i++)
+    for (i = 0; i < MENUITEM_CANCEL; i++)
         AddTextPrinterParameterized(WIN_OPTIONS, FONT_NORMAL, sOptionMenuItemsNames[i], 8, (i * 16) + 1, TEXT_SKIP_DRAW, NULL);
     CopyWindowToVram(WIN_OPTIONS, COPYWIN_FULL);
+    FillWindowPixelBuffer(WIN_CANCEL, PIXEL_FILL(1));
+    AddTextPrinterParameterized(WIN_CANCEL, FONT_NORMAL, sOptionMenuItemsNames[MENUITEM_CANCEL], 8, 1, TEXT_SKIP_DRAW, NULL);
+    PutWindowTilemap(WIN_CANCEL);
+    CopyWindowToVram(WIN_CANCEL, COPYWIN_FULL);
 }
 
 #define TILE_TOP_CORNER_L (FRAME_TILES + 0)
@@ -1116,6 +1157,7 @@ void ApplySettingsPreset(void)
     gSaveBlock2Ptr->optionsSound = preset->sound;
     gSaveBlock2Ptr->optionsBattleStyle = preset->battleStyle;
     gSaveBlock2Ptr->optionsBattleSpeed = preset->battleSpeed;
+    gSaveBlock2Ptr->optionsBoost2x = FALSE;
     gSaveBlock2Ptr->optionsBattleSceneOff = preset->battleSceneOff;
     gSaveBlock2Ptr->optionsButtonMode = OPTIONS_BUTTON_MODE_NORMAL;
     gSaveBlock2Ptr->optionsDamagePreviewOff = preset->damagePreviewOff;

@@ -100,6 +100,7 @@ static void SetDefaultOptions(void)
     gSaveBlock2Ptr->optionsBattleStyle = OPTIONS_BATTLE_STYLE_SHIFT;
     gSaveBlock2Ptr->optionsBattleSceneOff = FALSE;
     gSaveBlock2Ptr->optionsBattleSpeed = OPTIONS_BATTLE_SPEED_1X;
+    gSaveBlock2Ptr->optionsBoost2x = FALSE;
     gSaveBlock2Ptr->optionsButtonMode = OPTIONS_BUTTON_MODE_NORMAL; // v1.34: was L=A
     gSaveBlock2Ptr->regionMapZoom = FALSE;
 }
@@ -277,6 +278,7 @@ void NewGameInitData(void)
     gSaveBlock2Ptr->optionsWindowFrameType  = 1;
     gSaveBlock2Ptr->optionsSound            = OPTIONS_SOUND_STEREO;
     gSaveBlock2Ptr->optionsBattleSpeed      = OPTIONS_BATTLE_SPEED_1X;
+    gSaveBlock2Ptr->optionsBoost2x          = FALSE;
     gSaveBlock2Ptr->optionsButtonMode       = OPTIONS_BUTTON_MODE_NORMAL; // v1.34: was L=A
     // Warp to the Battle Frontier OutsideWest plaza.
     // x=26, y=40 places the player in the central open area between facilities.

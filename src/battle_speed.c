@@ -3,6 +3,7 @@
 #include "battle_controllers.h"
 #include "battle_main.h"
 #include "battle_speed.h"
+#include "bg.h"
 #include "dma3.h"
 #include "m4a.h"
 #include "main.h"
@@ -98,6 +99,26 @@ static bool32 IsBattleKindEligible(void)
     return (gBattleTypeFlags & BATTLE_TYPE_FRONTIER) || DEBUG_FRONTIER_RULES;
 }
 
+static u32 BaseSpeed(void)
+{
+    u32 speed = gSaveBlock2Ptr->optionsBattleSpeed;
+
+    return speed > OPTIONS_BATTLE_SPEED_3X ? OPTIONS_BATTLE_SPEED_1X : speed;
+}
+
+static u32 BoostSpeed(void)
+{
+    return gSaveBlock2Ptr->optionsBoost2x ? OPTIONS_BATTLE_SPEED_2X : OPTIONS_BATTLE_SPEED_3X;
+}
+
+// The speed holding R would give this battle, or 0 if holding it changes nothing
+u32 BattleSpeed_BoostAvailable(void)
+{
+    if (!IsBattleKindEligible() || BoostSpeed() <= BaseSpeed())
+        return 0;
+    return BoostSpeed() + 1;
+}
+
 // How many steps this frame may take.
 u32 BattleSpeed_BeginFrame(void)
 {
@@ -108,9 +129,10 @@ u32 BattleSpeed_BeginFrame(void)
     if (!gMain.inBattle || !IsBattleMainLoopRunning() || !IsBattleKindEligible())
         return 1;
 
-    speed = gSaveBlock2Ptr->optionsBattleSpeed;
-    if (speed > OPTIONS_BATTLE_SPEED_3X)
-        speed = OPTIONS_BATTLE_SPEED_1X;
+    speed = BaseSpeed();
+    // Read every frame, so pressing or letting go of R takes effect at once. It never slows a battle down.
+    if ((gMain.heldKeysRaw & R_BUTTON) && BoostSpeed() > speed)
+        speed = BoostSpeed();
     if (speed == OPTIONS_BATTLE_SPEED_1X && !BATTLE_SPEED_STATS)
         return 1;
 
@@ -191,9 +213,60 @@ void BattleSpeed_PrepareNextStep(void)
     PaletteFade_ReleaseVBlankGate();
 }
 
+// "HOLD R >> 3x", in the bottom border of the message box. The menus are drawn on other pages
+// of BG0, so it scrolls away with the box. Its tiles are drawn with the box's palette.
+#define PROMPT_TILE     0x60 // free between the Arena's referee box (0x30) and the message window (0x90)
+#define PROMPT_WIDTH    7
+#define PROMPT_LEFT     21
+#define PROMPT_TOP      19
+#define TILE_BOX_BOTTOM 0x0F // the message box's plain bottom border
+
+static const u32 sBoostPromptGfx[] = INCGFX_U32("graphics/battle_interface/boost_prompt.png", ".4bpp"); // 2x, 2x held, 3x, 3x held
+
+void BattleSpeed_LoadBoostPromptGfx(void)
+{
+    LoadBgTiles(0, sBoostPromptGfx, sizeof(sBoostPromptGfx), PROMPT_TILE);
+}
+
+// The tilemap itself remembers what is shown, so whatever redraws the box also resets this.
+static void UpdateBoostPrompt(void)
+{
+    u32 i, boost, shown, tile = TILE_BOX_BOTTOM;
+    u16 *buffer;
+    vu16 *vram;
+
+    // The end-of-battle fade frees BG0's buffer (with gBattleResources) but leaves the pointer
+    if (!gMain.inBattle || !IsBattleMainLoopRunning() || gBattleResources == NULL)
+        return;
+    buffer = GetBgTilemapBuffer(0);
+    if (buffer == NULL)
+        return;
+    buffer += PROMPT_TOP * 32 + PROMPT_LEFT;
+    shown = buffer[0];
+    // Something else is drawn there: the Arena's referee box
+    if (shown != TILE_BOX_BOTTOM && (shown < PROMPT_TILE || shown >= PROMPT_TILE + 4 * PROMPT_WIDTH))
+        return;
+
+    boost = BattleSpeed_BoostAvailable();
+    if (boost != 0 && !PlayerControllerWantsInput())
+    {
+        tile = PROMPT_TILE + (boost - 2) * 2 * PROMPT_WIDTH;
+        if (gMain.heldKeysRaw & R_BUTTON)
+            tile += PROMPT_WIDTH;
+    }
+    if (shown == tile)
+        return;
+
+    // Straight to VRAM as well: a queued copy would keep the next step waiting for VBlank
+    vram = (vu16 *)BG_SCREEN_ADDR(24) + PROMPT_TOP * 32 + PROMPT_LEFT;
+    for (i = 0; i < PROMPT_WIDTH; i++)
+        vram[i] = buffer[i] = (tile == TILE_BOX_BOTTOM) ? TILE_BOX_BOTTOM : tile + i;
+}
+
 void BattleSpeed_EndFrame(void)
 {
     gBattleSpeedSubStep = 0;
+    UpdateBoostPrompt();
 #if BATTLE_SPEED_STATS == 1
     if (sTiming)
     {

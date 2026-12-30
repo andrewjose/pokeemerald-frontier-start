@@ -64,6 +64,8 @@ tap A
 wait 90
 tap A
 wait 90
+tap A # the guide's R BOOST page
+wait 90
 shot @OUT@/04_preset.ppm
 tap A
 wait 90

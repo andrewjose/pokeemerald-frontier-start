@@ -34,6 +34,7 @@ Every Pokémon in the PC has you as its original trainer, so it obeys you and co
 - **L+R** opens an info screen showing every Pokémon on both sides: IVs, EVs, nature, stats, stat changes, ability, held item, HP, status and moves. Press A to switch to a damage view: for each of your moves, the range of damage it would do to the opponent you pick (SELECT picks another target). B goes back to the battle. Nothing about the battle changes while you look.
 - **Damage preview:** when you highlight a move, the target's HP bar flickers between its current HP and what it would have left after the hit. The empty part is damage the move always does; the pale part depends on the random damage roll.
 - **Battle speed:** OPTION > BATTLE SPEED plays Battle Frontier battles at 2x or 3x. You still see every animation and message, just sooner. The battle itself is the same: the same moves hit, miss and crit as at 1x.
+- **Hold R to speed up:** hold R during a Frontier battle to speed it up just while you hold it, and let go to return to your usual speed. OPTION > R BOOST picks 2x or 3x (3x unless you change it). A small HOLD R tab in the bottom corner of the message box shows the speed you'll get, and turns red while R is down. It's hidden at menus and whenever R wouldn't make the battle faster. With BUTTON MODE L=A, let go of R before choosing with L, because R held plus L opens the battle info screen.
   - Menus stay at normal speed, so picking a move feels the same. So do music, cries and other sounds, and the game still waits for a cry to finish. A battle at 2x takes a bit under two thirds of the time, and at 3x about half.
   - A move that repeats a sound, like Magnitude, repeats it faster, in time with the animation. A long sound may be cut off at its end, because the game waits only so long for it once the animation is over. The slide-in at the start of a battle and a few screen-bending effects run at 1x.
   - Expect a little more stutter than at 1x, mostly at 3x: a few frames per battle are held for 1/60 of a second longer.
@@ -56,6 +57,7 @@ Every change the hack makes to how the game plays can be switched back:
 |---|---|
 | TEXT SPEED | Adds INSTANT (whole text box at once) |
 | BATTLE SPEED | Battle Frontier battles at 1x (the original), 2x or 3x |
+| R BOOST | The speed while R is held in a Frontier battle: 2x or 3x |
 | DMG PREVIEW | Damage preview on the HP bars |
 | INFO START | Whether the L+R screen opens on the foe's side or yours |
 | L+R INFO | The L+R info screen itself |

@@ -4,6 +4,7 @@
 #include "battle_main.h"
 #include "battle_message.h"
 #include "battle_setup.h"
+#include "battle_speed.h"
 #include "bg.h"
 #include "data.h"
 #include "decompress.h"
@@ -746,6 +747,7 @@ void LoadBattleMenuWindowGfx(void)
     LoadUserWindowBorderGfx(2, 0x12, BG_PLTT_ID(1));
     LoadUserWindowBorderGfx(2, 0x22, BG_PLTT_ID(1));
     LoadCompressedPalette(gBattleWindowTextPalette, BG_PLTT_ID(5), PLTT_SIZE_4BPP);
+    BattleSpeed_LoadBoostPromptGfx();
 
     if (gBattleTypeFlags & BATTLE_TYPE_ARENA)
     {

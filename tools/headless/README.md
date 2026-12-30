@@ -20,6 +20,7 @@ One per line; `#` starts a comment. Addresses and values can be numbers or, afte
 | `save FILE` | start with this 128 KB battery save; must come before the first command that runs the game |
 | `wait N` | run N frames with no keys |
 | `hold KEYS N` | hold keys (`A`, `R+START`, `DOWN`...) for N frames |
+| `keys [KEYS]` | hold these from now on, on top of what other commands press; alone, let go |
 | `tap KEYS` / `taps KEYS N` | 4 frames down, 8 up (N times) |
 | `shot FILE.ppm` | save the current frame |
 | `mark NAME` | print the frame number with a name |
@@ -62,6 +63,7 @@ tools/headless/battle_speed.py pokeemerald_modern_stats.gba --out build/battle_s
 | `battles` | debug-menu Single, Double and Multi battles, and one with many cries and long sounds: the random number state, both parties, `gBattleMons` and the outcome are the same at every speed, no cry is lost, no long sound effect is stopped sooner, and the palette and video memory are the same at every battle menu and the message window after every message that doesn't wait for a button |
 | `instant` | the same with INSTANT text, as in the MODERN preset |
 | `options` | the BATTLE SPEED row: choosing, wrapping around, a stray value of 3 (shown and saved as 1x), and that the setting survives saving and reloading; FRAME draws the same as after reopening OPTION |
+| `boost` | the R BOOST row; holding R in a 1x battle ends it the same and sooner; the HOLD R prompt shows the boost speed, turns red while held, and is absent at menus and when R wouldn't help |
 | `saves` | saves from v1.46 and v1.48 load with the setting at 1x, and a battle then runs at 1x |
 | `presets` | battle speed, animations and text speed after a new game with each preset |
 | `input` | one press moves one menu, however short; holding A or B does nothing new |

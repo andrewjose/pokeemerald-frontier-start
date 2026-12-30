@@ -83,8 +83,9 @@ static int insertsave(const char *file) {
 // --- Traces ----------------------------------------------------------------
 static struct { uint32_t addr; FILE *f; } traces[16]; static int numTraces;
 
+static unsigned alsoHeld; // the `keys` command: held on top of whatever a command presses
 static void step(unsigned keys) { // one frame, then the traces
-    run(keys, 1);
+    run(keys | alsoHeld, 1);
     for (int i = 0; i < numTraces; i++) fprintf(traces[i].f, "%08x\n", core->busRead32(core, traces[i].addr));
 }
 static void steps(unsigned keys, int n) { while (n-- > 0) step(keys); }
@@ -119,6 +120,19 @@ static void drawframes(int on) { // mGBA draws 1 frame in 10 when off; the game'
 static uint32_t hashmem(uint32_t addr, uint32_t size) { // FNV-1a
     uint32_t h = 0x811C9DC5; for (uint32_t i = 0; i < size; i += 4) h = (h ^ core->busRead32(core, addr + i)) * 0x01000193; return h;
 }
+// All of video memory, with the 7 tilemap cells of the "HOLD R" prompt read as plain border. They
+// are on BG0's message page, which is off screen at a menu, and are reset only once the frame the
+// menu opened in is over: in a multi battle the AI can make that frame 20 video frames long.
+static uint32_t hashvram(void) {
+    uint32_t h = 0x811C9DC5;
+    for (uint32_t a = 0x06000000; a < 0x06018000; a += 4) {
+        uint32_t w = core->busRead32(core, a);
+        for (int half = 0; half < 2; half++)
+            if (a + 2 * half >= 0x0600C4EA && a + 2 * half <= 0x0600C4F6) w = (w & ~(0xFFFFu << 16 * half)) | 0x0Fu << 16 * half;
+        h = (h ^ w) * 0x01000193;
+    }
+    return h;
+}
 static int autobattle(int max, FILE *menus) {
     static const struct { unsigned key; int down, up; } party[] = {{128,4,26},{1,4,26},{1,4,90},{2,4,26},{2,4,56}};
     uint32_t inBattle = ev("gMain+0x439"), cb2 = ev("gMain+4"), battle = ev("BattleMainCB2|1"), menu = ev("CB2_UpdatePartyMenu|1");
@@ -144,7 +158,7 @@ static int autobattle(int max, FILE *menus) {
             if (func != last || battler != lastBattler) { up = 0; idle = 0; last = func; lastBattler = battler; }
             if (func) {
                 up++;
-                if (up == 20 && menus) fprintf(menus, "%s palette %08x vram %08x\n", isfunc(&action, func) ? "action" : isfunc(&move, func) ? "move" : "target", hashmem(0x05000000, 0x400), hashmem(0x06000000, 0x18000));
+                if (up == 20 && menus) fprintf(menus, "%s palette %08x vram %08x\n", isfunc(&action, func) ? "action" : isfunc(&move, func) ? "move" : "target", hashmem(0x05000000, 0x400), hashvram());
                 if (up == 20 && isfunc(&move, func)) {
                     int moves = 0;
                     for (int i = 0; i < 4; i++) if (core->busRead16(core, mons + 88 * battler + 12 + 2 * i)) moves++;
@@ -192,6 +206,7 @@ int main(int argc, char **argv) {
         else if (!strcmp(cmd, "hold")) steps(keymask(a), atoi(b));
         else if (!strcmp(cmd, "tap")) { steps(keymask(a), 4); steps(0, 8); }
         else if (!strcmp(cmd, "taps")) { for (int i = 0; i < atoi(b); i++) { steps(keymask(a), 4); steps(0, 8); } }
+        else if (!strcmp(cmd, "keys")) alsoHeld = *a ? keymask(a) : 0;
         else if (!strcmp(cmd, "shot")) { shot(a); printf("[%ld] shot %s\n", frame, a); }
         else if (!strcmp(cmd, "mark")) printf("[%ld] mark %s\n", frame, a);
         else if (!strcmp(cmd, "state_save")) { struct VFile *vf = VFileOpen(a, O_CREAT|O_TRUNC|O_RDWR); mCoreSaveStateNamed(core, vf, SAVESTATE_SAVEDATA|SAVESTATE_RTC); vf->close(vf); printf("[%ld] state_save %s\n", frame, a); }

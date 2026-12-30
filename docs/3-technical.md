@@ -159,6 +159,10 @@ Two more edits:
 
 A repeated step draws straight into video memory (HP bars, sprite sheets, palettes at the start of a fade) while the screen is being shown, so one frame can be split between old and new more often than at 1x.
 
+**R boost** (`optionsBoost2x`, byte 0x16 bit 0; 0 = 3x). `BeginFrame` takes `max(optionsBattleSpeed, boost)` while `gMain.heldKeysRaw & R_BUTTON`; `heldKeysRaw`, so L=A remapping doesn't matter. In L=A mode, holding R and then pressing L at the action menu is the L+R combo and opens the info screen.
+
+**Prompt** (`UpdateBoostPrompt`, called from `BattleSpeed_EndFrame`, once per video frame). 7 tiles at BG0 row 19, columns 21-27, from `graphics/battle_interface/boost_prompt.png` (rows: 2x, 2x held, 3x, 3x held) loaded at BG0 tiles 0x60-0x7B by `LoadBattleMenuWindowGfx`, between the Arena referee's box (0x30) and `B_WIN_MSG` (0x90). Palette 0, indices 1, 9, 13, 15. The cell at column 21 is the state: 0x0F (plain border) or one of our tiles may be rewritten; anything else is left alone. Writes go to the tilemap buffer and straight to VRAM, because `CopyBgTilemapBufferToVram` would queue DMA3 and end a boosted frame. It is cleared while `PlayerControllerWantsInput()`. In a multi battle the AI can make the frame that opens the action menu about 20 video frames long, so the cells are reset that much later; they are off screen, and `gbarun`'s VRAM hash skips them.
+
 Stays at 1x: recorded playback, the intro slide and every other scanline effect, menus. Not designed for: link battles.
 
 To add something that counts frames in a battle and must stay in real time, test `gBattleSpeedSubStep == 0`. To add something that finishes at VBlank and that the next step relies on, add a stop. After either, run `tools/headless/battle_speed.py`.
@@ -194,7 +198,7 @@ Personality-derived fields (nature, gender, shiny) are changed in place. `FindPe
 | `optionsDamagePreviewOff:1` | v1.37 |
 | `optionsInfoStartYours:1` | v1.37 |
 | `optionsBattleSpeed:2` | `OPTIONS_BATTLE_SPEED_1X/2X/3X`; 3 reads as 1x. The last two bits of the word (0xC0 of the byte at 0x15) |
-| | no padding left in this word; the 2 bytes at 0x16 are still free |
+| `optionsBoost2x:1` (byte 0x16) | R BOOST: 0 = 3x, so older saves get 3x; 1 = 2x. The other 15 bits of 0x16-0x17 are free |
 
 Event flags (`include/constants/flags.h`), clear = Frontier Start behavior, so pre-v1.39 saves need no migration:
 
@@ -206,7 +210,7 @@ Event flags (`include/constants/flags.h`), clear = Frontier Start behavior, so p
 | `FLAG_UNUSED_0x02A` | `FLAG_OPT_FACTORY_IV_VANILLA` | vanilla Factory IV bug |
 | `FLAG_UNUSED_0x02B` | `FLAG_OPT_KEEP_STREAK` | keep streaks on quit-without-save |
 
-`option_menu.c`: rows `TEXTSPEED, BATTLESCENE, BATTLESPEED, BATTLESTYLE, SOUND, BUTTONMODE, FRAMETYPE, INFOSCREEN, INFOSTART, DMGPREVIEW, EDITMENU, FREETUTORS, FACTORYIVS, KEEPSTREAK, GUIDE, CANCEL`. The list is taller than the screen: 7 visible rows with scroll arrows, the window starts at the top of BG0 and BG0 is scrolled. 16 rows is the most this fits: the window is 32 tile rows, BG0's tilemap height, and its tiles end at 0x376, before `FRAME_TILES` (0x378) and `GUIDE_TILES` (0x388, ending at 0x3F0 of 0x400). GUIDE draws `gText_FrontierGuide` in a panel over the bottom of the list.
+`option_menu.c`: rows `TEXTSPEED, BATTLESCENE, BATTLESPEED, BOOST, BATTLESTYLE, SOUND, BUTTONMODE, FRAMETYPE, INFOSCREEN, INFOSTART, DMGPREVIEW, EDITMENU, FREETUTORS, FACTORYIVS, KEEPSTREAK, GUIDE, CANCEL`. The list is taller than the screen: 7 visible rows with scroll arrows. BG0 is 256x512 (`screenSize` 2, maps 28-29) with character block 1 to itself and is scrolled; BG1's header, frame and guide tiles are in block 0 (`FRAME_TILES` 0x40, `GUIDE_TILES` 0x50). Text is placed with a `u8` y, so CANCEL (row 16, y 257) has its own window, `WIN_CANCEL`, straight after `WIN_OPTIONS` in the tilemap and tile memory. GUIDE draws `gText_FrontierGuide` in a panel over the bottom of the list.
 
 `ApplySettingsPreset` (`VAR_0x8004`, out of range → VANILLA+) writes from `sSettingsPresets[]`:
 
