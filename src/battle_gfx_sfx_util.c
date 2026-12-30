@@ -5,6 +5,7 @@
 #include "battle_anim.h"
 #include "constants/battle_anim.h"
 #include "battle_interface.h"
+#include "battle_speed.h"
 #include "main.h"
 #include "dma3.h"
 #include "malloc.h"
@@ -550,14 +551,15 @@ bool8 IsMoveWithoutAnimation(u16 move, u8 animationTurn)
     return FALSE;
 }
 
-// Check if SE has finished or 30 calls, whichever comes first
+// Check if SE has finished or 30 frames, whichever comes first
 bool8 IsBattleSEPlaying(u8 battler)
 {
     u8 zero = 0;
 
     if (IsSEPlaying())
     {
-        gBattleSpritesDataPtr->healthBoxesData[battler].soundTimer++;
+        if (gBattleSpeedSubStep == 0) // count frames, not steps
+            gBattleSpritesDataPtr->healthBoxesData[battler].soundTimer++;
         if (gBattleSpritesDataPtr->healthBoxesData[gActiveBattler].soundTimer < 30)
             return TRUE;
 

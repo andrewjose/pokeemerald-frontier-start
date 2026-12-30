@@ -118,6 +118,9 @@ def debug_battle(kind, speed=None, seed=SEEDS[0], frontier_rules=1, start=FROM_O
 
 TRACES = ''.join(f'trace32 gPokemonCryMusicPlayers+{0x40 * i + 4} @OUT@/cry_status{i}.txt\n'
                  f'trace32 gPokemonCryTracks+{2 * 0x50 * i + 0x20} @OUT@/cry_chan{i}.txt\n' for i in (0, 1))
+# The counters that stop a long sound effect: a move's after 90 frames, others after 30
+TRACES += 'trace32 sSoundAnimFramesToWait @OUT@/limit_move.txt\ndef healthBoxesDataPtr *gBattleSpritesDataPtr+4\n'
+TRACES += ''.join(f'trace32 *healthBoxesDataPtr+{12 * i + 8} @OUT@/limit_battler{i}.txt\n' for i in range(4))  # soundTimer
 DUMPS = ''.join(f'dump {name} {size} @OUT@/{file}.bin\n' for name, size, file in (
     ('gRngValue', 4, 'rng'),  # first, and on the frame the battle ends: the overworld draws numbers too
     ('gBattleOutcome', 1, 'outcome'), ('gPlayerParty', 600, 'player'), ('gEnemyParty', 600, 'enemy'), ('gBattleMons', 352, 'mons')))
@@ -152,6 +155,18 @@ class Battle:
             self.cries += sum(1 for a, b in zip(chan, chan[1:]) if b and not a)
             # A started cry (status 0) must get a channel from the sound engine
             self.lost_cries += sum(1 for f, s in enumerate(status) if s == 0 and not any(chan[f:f + 4]) and f + 4 < len(chan))
+        self.cut, self.cut_early = 0, 0  # sounds stopped by a limit, and those that got less time than they should
+        for name, last in [('move', 90)] + [(f'battler{i}', 29) for i in range(4)]:
+            run = longest = 0
+            for line in open(f'{folder}/limit_{name}.txt'):
+                value = int(line, 16) & 0xFF
+                if value:
+                    run, longest = run + 1, max(longest, value)
+                    continue
+                if longest >= last:
+                    self.cut += 1
+                    self.cut_early += run < last - 1
+                run = longest = 0
         self.menus = open(f'{folder}/menus.txt').read().splitlines()
         self.stats = None
         if bench.stats:
@@ -162,7 +177,7 @@ class Battle:
                               longest=words[17], dropped=words[46])
 
     def describe(self, base):
-        text = f'{self.frames:6} frames  {self.frames / base.frames:4.2f}  outcome {self.outcome}  cries {self.cries}'
+        text = f'{self.frames:6} frames  {self.frames / base.frames:4.2f}  outcome {self.outcome}  cries {self.cries}  sounds cut {self.cut}'
         if self.stats:
             s = self.stats
             text += (f'  steps/frame {s["steps"] / max(s["frames"], 1):4.2f}  step {s["average"]:4.1f} lines (longest {s["longest"]})'
@@ -181,6 +196,9 @@ def compare(runs, thresholds=True):
             wrong.append(f'{name} lost {run.lost_cries} cries')
         if run.cries != base.cries:
             wrong.append(f'{name} played {run.cries} cries, 1x {base.cries}')
+        # Faster animations leave more of a long sound for after them, so the count may grow
+        if run.cut_early:
+            wrong.append(f'{name} stopped {run.cut_early} of {run.cut} long sounds too early')
         if run.menus != base.menus:
             differ = [i for i, (a, b) in enumerate(zip(run.menus, base.menus)) if a != b]
             wrong.append(f'{name} shows something else at {len(differ)} of {len(base.menus)} menus, first at {(differ or ["the end"])[0]}')

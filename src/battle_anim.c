@@ -3,6 +3,7 @@
 #include "battle_anim.h"
 #include "battle_controllers.h"
 #include "battle_interface.h"
+#include "battle_speed.h"
 #include "bg.h"
 #include "contest.h"
 #include "decompress.h"
@@ -490,7 +491,9 @@ static void Cmd_end(void)
     // Finish the sound effects.
     if (IsSEPlaying())
     {
-        if (++sSoundAnimFramesToWait <= 90) // Wait 90 frames, then halt the sound effect.
+        if (gBattleSpeedSubStep == 0) // count frames, not steps
+            sSoundAnimFramesToWait++;
+        if (sSoundAnimFramesToWait <= 90) // Wait 90 frames, then halt the sound effect.
         {
             sAnimFramesToWait = 1;
             return;
@@ -1641,7 +1644,9 @@ static void Cmd_waitsound(void)
     }
     else if (IsSEPlaying())
     {
-        if (++sSoundAnimFramesToWait > 90)
+        if (gBattleSpeedSubStep == 0) // count frames, not steps
+            sSoundAnimFramesToWait++;
+        if (sSoundAnimFramesToWait > 90)
         {
             m4aMPlayStop(&gMPlayInfo_SE1);
             m4aMPlayStop(&gMPlayInfo_SE2);

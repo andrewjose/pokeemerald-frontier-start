@@ -57,7 +57,7 @@ tools/headless/battle_speed.py pokeemerald_modern_stats.gba --out build/battle_s
 | Test | What it checks |
 |---|---|
 | `repeatable` | the harness: three runs of one battle are identical, and the fixture parties reach the battle |
-| `battles` | debug-menu Single, Double and Multi battles, and one with many cries and long sounds: the random number state, both parties, `gBattleMons` and the outcome are the same at every speed, no cry is lost, and the palette and video memory are the same at every battle menu |
+| `battles` | debug-menu Single, Double and Multi battles, and one with many cries and long sounds: the random number state, both parties, `gBattleMons` and the outcome are the same at every speed, no cry is lost, no long sound effect is stopped sooner, and the palette and video memory are the same at every battle menu |
 | `options` | the BATTLE SPEED row: choosing, wrapping around, a stray value of 3 (shown and saved as 1x), and that the setting survives saving and reloading; FRAME draws the same as after reopening OPTION |
 | `saves` | saves from v1.46 and v1.48 load with the setting at 1x, and a battle then runs at 1x |
 | `presets` | battle speed, animations and text speed after a new game with each preset |
