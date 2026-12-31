@@ -1,0 +1,12 @@
+diff --git a/data/maps/BattleFrontier_BattleArenaLobby/scripts.inc b/data/maps/BattleFrontier_BattleArenaLobby/scripts.inc
+index 22b959f84..8452f4a05 100644
+--- a/data/maps/BattleFrontier_BattleArenaLobby/scripts.inc
++++ b/data/maps/BattleFrontier_BattleArenaLobby/scripts.inc
+@@ -48,7 +48,6 @@ BattleFrontier_BattleArenaLobby_EventScript_DefeatedTycoon::
+ 	msgbox BattleFrontier_BattleArenaLobby_Text_CongratsOnDefeatingTycoon, MSGBOX_DEFAULT
+ BattleFrontier_BattleArenaLobby_EventScript_GiveBattlePoints::
+ 	msgbox BattleFrontier_BattleArenaLobby_Text_PleaseAcceptBattlePoints, MSGBOX_DEFAULT
+-	frontier_givepoints
+ 	msgbox BattleFrontier_Text_ObtainedXBattlePoints, MSGBOX_GETPOINTS
+ 	message BattleFrontier_BattleArenaLobby_Text_RecordAchievement
+ 	waitmessage

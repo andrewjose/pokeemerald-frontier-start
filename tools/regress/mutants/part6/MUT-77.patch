@@ -1,0 +1,12 @@
+diff --git a/data/maps/BattleFrontier_BattleDomeLobby/scripts.inc b/data/maps/BattleFrontier_BattleDomeLobby/scripts.inc
+index cebf23775..9b9d15b7f 100644
+--- a/data/maps/BattleFrontier_BattleDomeLobby/scripts.inc
++++ b/data/maps/BattleFrontier_BattleDomeLobby/scripts.inc
+@@ -55,7 +55,6 @@ BattleFrontier_BattleDomeLobby_EventScript_DefeatedAce::
+ 	msgbox BattleFrontier_BattleDomeLobby_Text_CongratsDefeatedTucker, MSGBOX_DEFAULT
+ BattleFrontier_BattleDomeLobby_EventScript_GiveBattlePoints::
+ 	msgbox BattleFrontier_BattleDomeLobby_Text_AwardTheseBattlePoints, MSGBOX_DEFAULT
+-	frontier_givepoints
+ 	msgbox BattleFrontier_Text_ObtainedXBattlePoints, MSGBOX_GETPOINTS
+ 	message BattleFrontier_BattleDomeLobby_Text_RecordWillBeSaved
+ 	waitmessage

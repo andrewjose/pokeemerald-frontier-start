@@ -1,0 +1,12 @@
+diff --git a/data/maps/BattleFrontier_BattlePalaceLobby/scripts.inc b/data/maps/BattleFrontier_BattlePalaceLobby/scripts.inc
+index 96365f708..a01826d47 100644
+--- a/data/maps/BattleFrontier_BattlePalaceLobby/scripts.inc
++++ b/data/maps/BattleFrontier_BattlePalaceLobby/scripts.inc
+@@ -48,7 +48,6 @@ BattleFrontier_BattlePalaceLobby_EventScript_DefeatedMaven::
+ 	msgbox BattleFrontier_BattlePalaceLobby_Text_ToDefeatMavenAnd7Trainers, MSGBOX_DEFAULT
+ BattleFrontier_BattlePalaceLobby_EventScript_GiveBattlePoints::
+ 	msgbox BattleFrontier_BattlePalaceLobby_Text_PresentYouWithBattlePoints, MSGBOX_DEFAULT
+-	frontier_givepoints
+ 	msgbox BattleFrontier_Text_ObtainedXBattlePoints, MSGBOX_GETPOINTS
+ 	message BattleFrontier_BattlePalaceLobby_Text_FeatWillBeRecorded
+ 	waitmessage

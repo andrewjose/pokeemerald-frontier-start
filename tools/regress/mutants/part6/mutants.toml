@@ -1,0 +1,20 @@
+# The lobby script forgets the Battle Points of a won round
+[[mutant]]
+id = "MUT-76"
+patch = "MUT-76.patch"
+must_fail = ["TWR-01", "TWR-02"]
+
+[[mutant]]
+id = "MUT-77"
+patch = "MUT-77.patch"
+must_fail = ["DOM-01"]
+
+[[mutant]]
+id = "MUT-78"
+patch = "MUT-78.patch"
+must_fail = ["PAL-01"]
+
+[[mutant]]
+id = "MUT-79"
+patch = "MUT-79.patch"
+must_fail = ["ARE-01"]
