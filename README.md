@@ -39,7 +39,7 @@ Current version: **v1.49**. Download the patch from [Releases](../../releases).
 2. Download `pokeemerald-frontier-start-v1.49.bps` from [Releases](../../releases).
 3. Apply it with [Rom Patcher JS](https://www.marcrobledo.com/RomPatcher.js/) (in your browser) or [Flips](https://github.com/Alcaro/Flips).
 4. Check the result: MD5 `62613d70fad927470c7f0282bc0b03f0`
-5. Play in any GBA emulator (mGBA recommended) or on a flash cart. Start a **new game**: an old Emerald save won't get the Frontier start. Since v1.47 the ROM is built with a different compiler; saves from v1.46 and earlier haven't been tested with it yet, so keep a backup of your `.sav` before loading one.
+5. Play in any GBA emulator (mGBA recommended) or on a flash cart. Start a **new game**: an old Emerald save won't get the Frontier start. Since v1.47 the ROM is built with a different compiler; saves from the released v1.46 and earlier ROMs haven't been tested with it, so keep a backup of your `.sav` before loading one.
 
 ## Building from source
 

@@ -36,9 +36,9 @@ Every Pokémon in the PC has you as its original trainer, so it obeys you and co
 - **Battle speed:** OPTION > BATTLE SPEED plays Battle Frontier battles at 2x or 3x. That includes the screen wipe into the battle (and the Frontier Brains' face-off) and the background sliding in. You still see every animation and message, just sooner. The battle itself is the same: the same moves hit, miss and crit as at 1x.
 - **Hold R to speed up:** hold R during a Frontier battle to speed it up just while you hold it, and let go to return to your usual speed. OPTION > R BOOST picks 2x or 3x (3x unless you change it). A small HOLD R tab in the bottom corner of the message box shows the speed you'll get, and turns red while R is down. It's hidden at menus and whenever R wouldn't make the battle faster. With BUTTON MODE L=A, let go of R before choosing with L, because R held plus L opens the battle info screen.
   - Menus stay at normal speed, so picking a move feels the same. So do music, cries and other sounds, and the game still waits for a cry to finish. A battle at 2x takes a bit under two thirds of the time, and at 3x about half.
-  - A move that repeats a sound, like Magnitude, repeats it faster, in time with the animation. A long sound may be cut off at its end, because the game waits only so long for it once the animation is over. The slide-in at the start of a battle and a few screen-bending effects run at 1x.
+  - A move that repeats a sound, like Magnitude, repeats it faster, in time with the animation. A long sound may be cut off at its end, because the game waits only so long for it once the animation is over. A few screen-bending effects run at 1x.
   - Expect a little more stutter than at 1x, mostly at 3x: a few frames per battle are held for 1/60 of a second longer.
-  - Recorded battles always play back at 1x.
+  - Recorded battles and link battles always run at 1x.
 - At the **Battle Factory**, L+R also works on the screens where you rent and swap Pokémon.
 
 L+R doesn't work in link battles or recorded battles.
