@@ -102,7 +102,7 @@ def built_parts():
 PREFIX_PARTS = {'HAR': 0, 'TTL': 1, 'NG': 1, 'PRE': 1, 'STY': 1, 'MNU': 1, 'OPT': 2, 'TXT': 2, 'TUT': 2, 'BOX': 3, 'EDT': 3, 'INF': 4,
                 'CALC': 4, 'PRV': 4, 'SPD': 0, 'SPX': 5, 'TWR': 6, 'DOM': 6, 'PAL': 6, 'ARE': 6, 'FAC': 7, 'PIK': 7, 'PYR': 7, 'KS': 8,
                 'BRN': 8, 'XFC': 8, 'SAV': 9, 'PKD': 10, 'CAN': 11}
-XF_PARTS = {'XF-01': 3, 'XF-02': 3, 'XF-03': 1, 'XF-04': 4, 'XF-05': 1, 'XF-06': 7}
+XF_PARTS = {'XF-01': 3, 'XF-02': 3, 'XF-03': 1, 'XF-04': 4, 'XF-05': 1, 'XF-06': 7, 'XF-07': 3, 'XF-08': 4}
 
 
 def part_of(id):

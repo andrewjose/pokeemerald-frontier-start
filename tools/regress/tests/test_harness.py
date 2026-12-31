@@ -331,7 +331,7 @@ def resumes(t, _):
 def registry_matches(t, _):
     built = registry.built_parts()
     rows = registry.spec_rows()
-    t.check(len(rows) == 284, f'{len(rows)} rows in the tables of sections 8 and 9 (278 + 6)')
+    t.check(len(rows) == 286, f'{len(rows)} rows in the tables of sections 8 and 9 (278 + 8)')
     tests = registry.load()
     for id, (name, priority, tier, cases) in rows.items():
         mine = tests.get(id)

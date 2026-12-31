@@ -1,4 +1,4 @@
-"""INF: the battle info screen that L + R opens at the action and the move menu (section 8.5)."""
+"""INF: the battle info screen that L + R opens at the action and the move menu (section 8.5), and XF-08."""
 import fcntl
 import hashlib
 import json
@@ -10,6 +10,7 @@ import text
 from drivers import calculator as calc
 from drivers.calculator import MOVE, battler
 from drive import party_bytes
+from errors import Stuck
 from mon import NATURES, STATS, Dex, Mon
 from private import Struct
 from registry import test
@@ -210,9 +211,11 @@ def header_names(t, kind):
 
 # --- It changes nothing -----------------------------------------------------
 
-@test('INF-07', 'Opening changes nothing in the battle', 'P0', 'R/q')
-def changes_nothing(t, _):
-    g = t.game('action:double')
+KNOWN_CHANGED = ('gLastUsedAbility',)  # BUG-08: only XF-08 looks at it, until the bug is decided
+
+
+def look_around(g):
+    """From an action menu: the unchanged set before, after the whole tour, and after as many frames without it."""
     g.run(60)
     g.snap()
     start, before = g.frames(), g.unchanged_set()
@@ -222,11 +225,30 @@ def changes_nothing(t, _):
     after, frames = g.unchanged_set(), g.frames() - start
     g.back()
     g.run(frames)
-    control = g.unchanged_set()
-    t.check(len(before) == 31, f'{len(before)} pieces of memory compared')
-    for name in before:
+    return before, after, g.unchanged_set()
+
+
+def check_unchanged(t, g):
+    """INF-07's steps and check, in any battle that is at its action menu (XFC-02 too)."""
+    before, after, control = look_around(g)
+    compared = [name for name in before if name not in KNOWN_CHANGED]
+    t.equal((len(before), len(compared)), (31, 30), 'pieces of memory in the unchanged set, and those compared')
+    for name in compared:
         t.equal(after[name], before[name], f'{name} after the screen, against before')
         t.equal(after[name], control[name], f'{name} after the screen, against as many frames without it')
+
+
+@test('INF-07', 'Opening changes nothing in the battle', 'P0', 'R/q')
+def changes_nothing(t, _):
+    check_unchanged(t, t.game('action:double'))
+
+
+@test('XF-08', 'Looking at a benched Pokemon leaves the last used ability alone', 'P2', 'R/f', xfail='BUG-08')
+def last_used_ability(t, _):
+    before, after, control = (seen['gLastUsedAbility'] for seen in look_around(t.game('action:double')))
+    if control != before:  # a FAIL here must come from the screen alone
+        raise Stuck('gLastUsedAbility changes at the menu without the screen')
+    t.equal(after, before, 'gLastUsedAbility after the screen, against before')
 
 
 @test('INF-08', 'A whole battle is the same with the screen opened every turn', 'P0', 'R/q')
