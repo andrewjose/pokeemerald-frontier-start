@@ -496,3 +496,22 @@ def forfeit(t, name, kind):
     g.wait_until(lambda: hand.now() == hand.action, 120, check=f'{name}: one A says NO, and the action menu is back')
     g.run(60)
     t.equal((hand.now(), g.r8('gActionSelectionCursor'), g.rd('gRngValue', 4), hand.over()), (hand.action, 3, seed, False), f'{name}: and it does nothing more')
+
+
+@test('XF-09', 'The "switch?" question is a menu like the others', 'P2', 'T/f', xfail='BUG-09')
+def switch_question(t, _):
+    g = at(t, 'spx-start:moves', speed=2)
+    g.set_bits8('*gSaveBlock2Ptr+0x15', 0x02, 0)
+    hand = ByHand(t, g, '3x')
+    while not script_asks(g):
+        hand.to_menu()
+        if hand.over():
+            raise Stuck('the game never asked')
+        if not script_asks(g):
+            g.run(20)
+            hand.take()
+    before = steps_hist(g)
+    g.run(20)
+    counted = [b - a for a, b in zip(before, steps_hist(g))][1:]
+    t.check(counted in ([20, 0, 0], [0, 0, 20]), f'20 frames of "switch?" at 3x, all with one step or all with three: {counted} took 1, 2, 3')
+    t.known_bug(counted == [20, 0, 0] and g.r16(PROMPT, 7) == PLAIN, f'"switch?" at 3x: {counted} frames took 1, 2, 3 steps, want [20, 0, 0], and no HOLD R tab')

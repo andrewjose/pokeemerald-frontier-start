@@ -13,7 +13,7 @@ bash tools/regress/setup.sh      # once, with network: packages, vendored libmgb
 bash tools/regress/run.sh        # every time, offline: runs the suite and prints a summary
 ```
 
-**How many tests.** 278 test IDs that expand to 670 cases: 99 are P0 (a release must not ship with one failing), 143 are P1 and 36 are P2. The 50 existing battle speed cases are among them, unchanged. Eight more tests are expected to fail today, because they describe suspected bugs: six found while reading the source, two by the suite itself. They are reported in their own list and do not make the run fail.
+**How many tests.** 278 test IDs that expand to 670 cases: 99 are P0 (a release must not ship with one failing), 143 are P1 and 36 are P2. The 50 existing battle speed cases are among them, unchanged. Nine more tests are expected to fail today, because they describe suspected bugs: six found while reading the source, three by the suite itself. They are reported in their own list and do not make the run fail.
 
 **How long.** Estimates, to be replaced by measured times after the first real run: the quick tier (all P0 and the cheap P1 and P2 rows: 154 IDs, 240 cases) about 15 minutes on 8 cores, the full tier about an hour, the mutation run (which rebuilds the ROM 100 times) two to four hours. A run that is interrupted picks up where it stopped.
 
@@ -161,7 +161,7 @@ Output, in `<work>/out/<run id>/`:
 | `junit.xml` | The same, for CI viewers. |
 | `<ID>/<case>/` | For every test: the driver log and the command transcript. On FAIL or ERROR also a savestate, a screenshot, `cb2`, the active tasks, the map and position, and `gRngValue`. |
 
-Expected totals on a complete setup at this commit: 680 cases (670 plus the 10 cases of the eight expected-failure tests), of which 5 need optional inputs (the v1.46 release fixture, the rebuilt v1.48 ROM, the patched v1.46 ROM). A run of a tier compares the cases that reported, row by row, with the tables of sections 8 and 9, and a mismatch in a part that is marked built is an ERROR (a test that silently did not run must not look like a pass). HAR-13 checks the total stated here.
+Expected totals on a complete setup at this commit: 681 cases (670 plus the 11 cases of the nine expected-failure tests), of which 5 need optional inputs (the v1.46 release fixture, the rebuilt v1.48 ROM, the patched v1.46 ROM). A run of a tier compares the cases that reported, row by row, with the tables of sections 8 and 9, and a mismatch in a part that is marked built is an ERROR (a test that silently did not run must not look like a pass). HAR-13 checks the total stated here.
 
 ### 3.4 Offline proof
 
@@ -509,7 +509,7 @@ Totals (counted from the tables below by script; HAR-13 keeps them honest):
 | 11 canaries | CAN | 8 | 8 | 8 (8) | 0 (0) | 0 (0) |
 | **All** | | **278** | **670** | **99 (162)** | **143 (333)** | **36 (175)** |
 
-Section 9 adds 8 expected-failure IDs (10 cases), all P2, which are not in these totals. The Part column groups tests; the SPD mapping itself is built in part 0 (section 13).
+Section 9 adds 9 expected-failure IDs (11 cases), all P2, which are not in these totals. The Part column groups tests; the SPD mapping itself is built in part 0 (section 13).
 
 ### 8.1 Part 0: harness (HAR)
 
@@ -868,7 +868,7 @@ Each canary runs one existing test against an input that was broken on purpose a
 
 ## 9. Suspected bugs (expected failures)
 
-BUG-01 to BUG-06 were found by reading the source, BUG-07 and BUG-08 by the suite's first runs (EDT-06 and INF-07 failed on them). All but BUG-06 are reproduced in the running game by their own tests. BUG-06 is confirmed in the source as it is compiled; what the game then reads was not looked at. Each test states what a player would expect in one check (`t.known_bug`), which is expected to fail today; its other checks, that the setup is right and that the wrong result is the one described here, must hold. It then reports XFAIL with its bug ID, in a separate list. A pass (XPASS) fails the run, so a fix or a wrong test gets looked at. When Andrew decides (fix, document, or "works as intended"), the test moves into the normal tables or is deleted. These are recommendations, not decisions.
+BUG-01 to BUG-06 were found by reading the source, BUG-07 to BUG-09 while the suite was built (EDT-06, INF-07 and SPX-14 ran into them). All but BUG-06 are reproduced in the running game by their own tests. BUG-06 is confirmed in the source as it is compiled; what the game then reads was not looked at. Each test states what a player would expect in one check (`t.known_bug`), which is expected to fail today; its other checks, that the setup is right and that the wrong result is the one described here, must hold. It then reports XFAIL with its bug ID, in a separate list. A pass (XPASS) fails the run, so a fix or a wrong test gets looked at. When Andrew decides (fix, document, or "works as intended"), the test moves into the normal tables or is deleted. These are recommendations, not decisions.
 
 | ID | Bug | Name | Setup and steps | Check that is expected to fail | Why (source) | Pri | Tier | Cases |
 |---|---|---|---|---|---|---|---|---|
@@ -880,6 +880,7 @@ BUG-01 to BUG-06 were found by reading the source, BUG-07 and BUG-08 by the suit
 | XF-06 | BUG-06 | Factory IV lookup stays inside its table | source | The comparison that is compiled at `src/battle_factory.c:750` is `>=` | With `BUGFIX` undefined the test is `>`, so at a Factory streak of 56 to 62 the lookup reads one row past `sFixedIVTable`. Vanilla has this for rentals; since the v1.28 fix the opponents' IVs use the Factory streak and reach it too. The value read depends on link order, so no run-time value is asserted. | P2 | S/q | |
 | XF-07 | BUG-07 | R on Friend gives the most friendship | Editor (as EDT-06): A on Friend, L (0), A; A, R, A | Friendship is 255 | `GetNumberSpec` gives EVs an R value of 252, because 255 wastes three points. Its test `cell >= CELL_EV1` (`src/pokemon_editor.c:1482`) also takes `CELL_FRIEND`, which is numbered after the EVs, so R stops at 252. The file's own header says R goes to the maximum. UP still reaches 255. Reproduced. This is the one check that EDT-06[friendship] leaves to this row. | P2 | R/f | |
 | XF-08 | BUG-08 | Looking at a benched Pokemon leaves the last used ability alone | INF-07's steps | `gLastUsedAbility` is as before | `GetAbilityBySpecies` (`src/pokemon.c:4566`) stores its answer in `gLastUsedAbility`. The screen calls it for every Pokemon that is not in battle, in `GatherPageData` (`src/battle_info_screen.c:1682`) and in `DamageCalc_InitMon` (`src/battle_info_damage.c:115`), both outside the calculator's save and restore. The screen's header says nothing in the battle state is modified. Reproduced, but no effect on play was found: other values written to it at every action menu changed none of 7 debug battles. This is the one piece that INF-07 leaves to this row. | P2 | R/f | |
+| XF-09 | BUG-09 | The "switch?" question is a menu like the others | Statistics ROM, SPX-14's battle at 3x with style SHIFT, up to "Will you change POKeMON?"; 20 frames | Every frame takes one step, and the HOLD R tab is hidden. Must hold today: all 20 take one step or all take three. | `PlayerControllerWantsInput` (`src/battle_controller_player.c:247`), which `src/battle_speed.c:178` and `:275` ask, looks only at the controllers. This question is a box of the battle script (`Cmd_yesnobox`), so it runs at battle speed and the tab stays. `docs/1-overview.md` and `docs/3-technical.md` promise otherwise. Reproduced. One press still answers once (SPX-14), so only the look differs. | P2 | T/f | |
 
 ## 10. Coverage matrix
 
@@ -1109,7 +1110,7 @@ Part 0 is built first, up to its gate 0a. Parts 1 to 7 and 10 can then be built 
 | 2 options | OPT, TXT, TUT | `tests/test_options.py`, `tests/test_tutors.py`, `parties/tutor_*.txt`, `mutants/part2/` | 0a | rows pass; MUT-14 to MUT-19, MUT-29, MUT-42, MUT-43, MUT-84, MUT-85, MUT-95 killed | medium |
 | 3 boxes, editor | BOX, EDT; XF-01, XF-02, XF-07 | `drivers/pc.py` (the PC and the party menu's action list), `tests/test_boxes.py`, `tests/test_editor.py`, `parties/edit_*.txt`, `mutants/part3/` | 0a | rows pass; MUT-22 to MUT-26, MUT-39 to MUT-41, MUT-89 to MUT-91, MUT-94, MUT-99 killed (MUT-40's PIK-05 once part 7 is built) | large |
 | 4 battle tools | INF, CALC, PRV; XF-04, XF-08 | `tests/test_info.py`, `tests/test_calc.py`, `tests/test_preview.py`, `parties/calc_*.txt`, `fixtures/pixel_hashes.json`, `mutants/part4/` | 0a | rows pass; MUT-30 to MUT-38, MUT-47, MUT-86, MUT-96 to MUT-98 killed | large |
-| 5 speed | SPX | `tests/test_speed.py`, `parties/spx_*.txt`, `mutants/part5/` | 0a | rows pass on both ROMs; MUT-44 to MUT-46, MUT-48 to MUT-53, MUT-88 killed | medium |
+| 5 speed | SPX; XF-09 | `tests/test_speed.py`, `parties/spx_*.txt`, `mutants/part5/` | 0a | rows pass on both ROMs; MUT-44 to MUT-46, MUT-48 to MUT-53, MUT-88 killed | medium |
 | 6 facilities A | TWR, DOM, PAL, ARE and their `lobby:` and `first:` states | `drivers/{lobby,tower,dome,palace,arena}.py`, `tests/test_fac_a.py`, `parties/fac_*.txt`, `mutants/part6/` | 0a | rows pass; each driver exposes `enter(mode, level)`, `next_battle()`, `finish_round()`, `rest()`; MUT-76 to MUT-79 killed | large |
 | 7 facilities B | FAC, PIK, PYR and their states; XF-06 | `drivers/{factory,pike,pyramid}.py`, `tests/test_fac_b.py`, `mutants/part7/` (no party files: `lobby.py` takes the items off part 6's party for the Pyramid) | 0a (uses `drivers/lobby.py` read-only once part 6 has it; until then its own copy of the lobby steps inside its drivers) | rows pass; same driver interface; MUT-62 to MUT-68, MUT-80 to MUT-83 killed | large (the Pyramid run is the riskiest driver, the swap screen second) |
 | 8 rules | KS, BRN, XFC | `tests/test_rules.py`, `mutants/part8/` | 6, 7 | rows pass; MUT-54 to MUT-61, MUT-92, MUT-93 killed | medium |
@@ -1197,7 +1198,7 @@ Found while reading for this spec. The tests follow the code. Each line is a rec
 | 18 | Comments: `include/preset_parties.h` ("fills all 8 PC boxes"); the comment above `GetFactoryMonFixedIV` in `src/battle_factory.c` (describes the Tower-streak mistake as current) | 14 boxes; the hack fixed that mistake in `src/battle_tower.c:1841` | Update the comments |
 | 19 | `README.md:76`, `docs/1-overview.md:36`: openings are faster, "Brain face-offs too" | There is no Brain-only opening. `GetSpecialBattleTransition` (`src/battle_setup.c:919`) has no Brain case, so the Brain gets one of the same 12 Frontier transitions, which are sped up (BRN-02) | Drop the clause or say "Brain battles too" |
 | 20 | `README.md` v1.2 entry: "Two-page fighting-style menu" | The menu is now one list of 8 (`src/data/script_menu.h:779`) | None needed: it describes that version |
-| 21 | `docs/3-technical.md:170` and the comment at `src/battle_speed.c:23`: menus stay at one step per frame; `docs/1-overview.md:37`: the HOLD R tab is hidden at menus | Not at "Will you change POKeMON?" (style SHIFT). It is a box of the battle script (`Cmd_yesnobox`), and `PlayerControllerWantsInput` (`src/battle_controller_player.c:247`) looks only at the controllers: at 3x each of its frames takes three steps, and the tab stays on the screen [seen live]. Nothing in it counts frames, so one press still answers once | Name the exception, or let `STOP_MENU` and the tab know the box |
+| 21 | `docs/3-technical.md:170` and the comment at `src/battle_speed.c:23`: menus stay at one step per frame; `docs/1-overview.md:37`: the HOLD R tab is hidden at menus | Not at "Will you change POKeMON?" (style SHIFT). It is a box of the battle script (`Cmd_yesnobox`), and `PlayerControllerWantsInput` (`src/battle_controller_player.c:247`) looks only at the controllers: at 3x each of its frames takes three steps, and the tab stays on the screen [seen live]. Nothing in it counts frames, so one press still answers once (BUG-09, XF-09) | Name the exception, or let `STOP_MENU` and the tab know the box |
 
 ## Appendix B. Questions for Andrew
 
@@ -1206,7 +1207,7 @@ The build can start without answers. Each has a default.
 | # | Question | Default if no answer |
 |---|---|---|
 | 1 | Will you make the v1.46 release save once on your PC (section 8.10: two commands, needs your clean ROM)? | Yes, whenever convenient. Until then SAV-04 is SKIP and the README's "not tested yet" note stays. |
-| 2 | The eight suspected bugs (section 9): fix, document, or leave? | Leave the code alone; keep them as XFAIL so each run reminds you. Recommended order to look at: BUG-01 and BUG-02 (about one new game in 240 gets at least one box Pokemon that should be shiny and is not), BUG-04, BUG-03, BUG-05, BUG-07 (one condition), BUG-06, BUG-08 (no effect found). |
+| 2 | The nine suspected bugs (section 9): fix, document, or leave? | Leave the code alone; keep them as XFAIL so each run reminds you. Recommended order to look at: BUG-01 and BUG-02 (about one new game in 240 gets at least one box Pokemon that should be shiny and is not), BUG-04, BUG-03, BUG-05, BUG-07 (one condition), BUG-09, BUG-06, BUG-08 (no effect found). |
 | 3 | Is a 7 MB tarball of mGBA source in the repo's history acceptable? | Yes. The alternative is a download in `setup.sh` with a pinned checksum, which is smaller but makes setup depend on GitHub staying reachable. |
 | 4 | Which mismatches of Appendix A should become doc fixes in the next release? | Numbers 1, 4, 7 and 13, because players can run into them. |
 | 5 | Should the suite replace the three test steps in CI after it has been green for a while, or run next to them? | Next to them for one release, then replace. |
