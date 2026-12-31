@@ -23,7 +23,7 @@ bash tools/regress/run.sh        # every time, offline: runs the suite and print
 
 **Proof that it can fail.** Section 11 lists 118 deliberate small breaks, at least one for every feature group and every facility. The mutation run applies each one in a scratch copy and requires the named tests to go red. Eight cheaper breaks that need no rebuild run inside every normal run as canaries.
 
-**State.** 2026-12-31, v1.50 with FACTORY GLITCH (arm-none-eabi-gcc 13.2.1): the ROM has MD5 `4b3a67f990d80573959cb825a0d5a3e8`, the statistics ROM `f4e82e17f0978ce097c9e664714f4838`. On this ROM the affected tests ran (`--only HAR-13,HAR-02,OPT,PRE,NG-11,NG-13,SAV,FAC --force`): 92 pass, none fail, 3 are skipped (they need the v1.46 release, section 8.10). The full suite and the 118 mutants have not been run since this change. The last full run was before it, on the ROM with MD5 `dfaa99a1b312fcfce906f3e8ebdc6cb4`: 675 pass, none fail, 5 skipped (the three above and the two pictures of INF-16, which nobody has approved yet), 30 minutes on 2 cores, and all 112 mutants of that time were killed. Two reviewers who had not written any of it looked for tests that could not fail at that time; what they found is fixed. It has not run on WSL yet, only on Ubuntu 24.04. Claims are labeled by how they are known (section 2.1), and section 15 has what the build confirmed.
+**State.** 2026-12-31, v1.50 with FACTORY GLITCH (arm-none-eabi-gcc 13.2.1): the ROM has MD5 `4b3a67f990d80573959cb825a0d5a3e8`, the statistics ROM `f4e82e17f0978ce097c9e664714f4838`. The full suite ran on this ROM (`--force`): 681 pass, none fail, 5 are skipped: three need the v1.46 release (section 8.10), and nobody has approved the two pictures of INF-16 yet. It took 30 minutes on 2 cores. All 118 mutants are killed. FAC-13[VANILLA] also passes on the v1.48 ROM, which has the original read past the table, and FAC-13[FIXED] fails there, as it should. Two reviewers who had not written any of it looked for tests that could not fail before FACTORY GLITCH was added; what they found is fixed. It has not run on WSL yet, only on Ubuntu 24.04. Claims are labeled by how they are known (section 2.1), and section 15 has what the build confirmed.
 
 ## 2. Conventions
 
@@ -370,7 +370,7 @@ Nature = personality % 25. Shiny = `(otHi ^ otLo ^ pHi ^ pLo) < 8`. Gender from 
 | Money | 3000 |
 | Guide and menus | The guide needs 14 presses and the preset text 5 (count the page breaks in `gText_FrontierGuide` in `src/option_menu.c` and in `data/scripts/ArchetypeSelect.inc`; derive, don't hard-code). Preset menu id 116, 3 items, no wrap, cursor starts on 1. Style menu id 114, 8 items, wraps, starts on 0. B at either menu asks again. |
 
-Presets (`sSettingsPresets`, `src/option_menu.c:1085`), compared with mask `0xF7FF` on the u16 (map zoom is not a preset field):
+Presets (`sSettingsPresets`, `src/option_menu.c:1098`), compared with mask `0xF7FF` on the u16 (map zoom is not a preset field):
 
 | Preset (index) | `SB2+0x13` | u16 at 0x14 | 0x16 bit 0 | `SB1+0x1274` & 0x80 | `SB1+0x1275` & 0x1F |
 |---|---|---|---|---|---|
@@ -984,15 +984,15 @@ Line numbers are for `bd0047a87`; MUT-101 and up are for v1.50 and name the func
 | MUT-08 | `data/scripts/ArchetypeSelect.inc:28` | Default 1 becomes 0 | NG-12 |
 | MUT-09 | `data/scripts/ArchetypeSelect.inc:43` | 50 becomes 100 | STY-02 (RECOMMENDED always copies the L50 slots, so STY-01 stays green) |
 | MUT-10 | `src/overworld.c:1544` | Delete the script setup | NG-01 |
-| MUT-11 | `src/option_menu.c:1100` | VANILLA's `.tutorsCostBP` becomes FALSE | PRE-01 |
-| MUT-12 | `src/option_menu.c:1128` | MODERN's speed becomes 1X | PRE-03, SPD-40 |
-| MUT-13 | `src/option_menu.c:1169` | Delete the KEEP STREAK line of the preset | PRE-03 |
-| MUT-14 | `src/option_menu.c:602` | `==` becomes `!=` | OPT-01 |
-| MUT-15 | `src/option_menu.c:194` | KEEP STREAK's `TRUE` becomes `FALSE` | OPT-01[KEEP STREAK] |
-| MUT-16 | `src/option_menu.c:594` | Writes `optionsDamagePreviewOff` instead of `optionsInfoStartYours` | OPT-01[INFO START] |
-| MUT-17 | `src/option_menu.c:587` | Delete the line | OPT-01[BATTLE SPEED], SPD-26, SPD-27 |
-| MUT-18 | `src/option_menu.c:827` | `FRAME_TILES` becomes `0x1A2` (the old bug) | OPT-06 |
-| MUT-19 | `src/option_menu.c:984` | Delete `PutWindowTilemap(WIN_BOTTOM)` | OPT-07 |
+| MUT-11 | `src/option_menu.c:1113` | VANILLA's `.tutorsCostBP` becomes FALSE | PRE-01 |
+| MUT-12 | `src/option_menu.c:1143` | MODERN's speed becomes 1X | PRE-03, SPD-40 |
+| MUT-13 | `src/option_menu.c:1186` | Delete the KEEP STREAK line of the preset | PRE-03 |
+| MUT-14 | `src/option_menu.c:611` | `==` becomes `!=` | OPT-01 |
+| MUT-15 | `src/option_menu.c:197` | KEEP STREAK's `TRUE` becomes `FALSE` | OPT-01[KEEP STREAK] |
+| MUT-16 | `src/option_menu.c:603` | Writes `optionsDamagePreviewOff` instead of `optionsInfoStartYours` | OPT-01[INFO START] |
+| MUT-17 | `src/option_menu.c:596` | Delete the line | OPT-01[BATTLE SPEED], SPD-26, SPD-27 |
+| MUT-18 | `src/option_menu.c:836` | `FRAME_TILES` becomes `0x1A2` (the old bug) | OPT-06 |
+| MUT-19 | `src/option_menu.c:996` | Delete `PutWindowTilemap(WIN_BOTTOM)` | OPT-07 |
 | MUT-20 | `src/preset_parties.c:761` | `ARCHETYPE_STALL` becomes `ARCHETYPE_BALANCED` | STY-02[STALL] |
 | MUT-21 | `src/preset_parties.c:787` | Slot 2 becomes 3 | STY-01 |
 | MUT-22 | `src/preset_parties.c:852` | `otId` becomes `BAKED_OT_ID` | BOX-03 |
@@ -1054,7 +1054,7 @@ Line numbers are for `bd0047a87`; MUT-101 and up are for v1.50 and name the func
 | MUT-84 | `data/maps/BattleFrontier_Lounge7/scripts.inc:508` | Delete `special TeachMoveRelearnerMove` | TUT-05 |
 | MUT-85 | `data/maps/BattleFrontier_Lounge7/scripts.inc:584` | Delete `special MoveDeleterForgetMove` | TUT-06[two moves] |
 | MUT-86 | `src/battle_info_screen.c:445` | The two-opponents test never holds | INF-06[multi] |
-| MUT-87 | `src/option_menu.c:588` | Delete the line (R BOOST is never stored) | SPD-28, OPT-01[R BOOST] |
+| MUT-87 | `src/option_menu.c:597` | Delete the line (R BOOST is never stored) | SPD-28, OPT-01[R BOOST] |
 | MUT-88 | `src/battle_speed.c:156` | The R test never holds | SPD-34, SPX-04 |
 | MUT-89 | `src/pokemon_editor.c:1380` | `MON_DATA_POKEBALL` becomes `MON_DATA_HELD_ITEM` | EDT-15[BALL] |
 | MUT-90 | `src/pokemon_editor.c:2718` | The gender argument becomes `GetMonGender(mon)` (no change) | EDT-04 |
