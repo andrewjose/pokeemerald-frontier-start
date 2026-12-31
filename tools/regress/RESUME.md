@@ -50,6 +50,7 @@ Gate 0a and gate 0b are met.
 | 1.2 tests/test_newgame.py: every row of section 8.2, XF-03, XF-05 | done | this | `run.sh --only TTL,NG,PRE,STY,MNU,XF-03,XF-05 --force` | 44 PASS, 3 XFAIL |  |
 | 1.3 mutants | done | this | `run.sh --mutants part1 --jobs 3 --force` | 17 of 17 killed, 350 s | each by every test its row names, SPD-40 included. |
 | 1.4 spec corrections, built: yes | done | this | `run.sh --only HAR-13,HAR-02,TTL,NG,PRE,STY,MNU,XF-03,XF-05 --force` | 46 PASS, 3 XFAIL | nothing left |
+| v1.50: NG-19, NG-20 (were XF-03, XF-05) | done | this | `run.sh --only HAR-13,HAR-02,BOX,EDT-06,INF-07,NG-15,NG-19,NG-20,SAV,CALC-10,CALC-11,FAC-12,PYR-04,SPX-14,SPX-15,XFC-02 --force`; `run.sh --mutants MUT-103,MUT-105` | all PASS; 2 of 2 killed | BUG-03 and BUG-05 fixed. |
 
 Section 15: 1 START menu offsets right. 2 rule D3: `call` draws first at once with the Frontier's rules, second on the field, third in another battle. 5 equal but for the nickname's
 bytes after its terminator. 7 NG-02 takes 29 of 300 frames. 17 FLY opens the fly map. BUG-03 and BUG-05 happen in the running game.
@@ -76,6 +77,7 @@ bytes after its terminator. 7 NG-02 takes 29 of 300 frames. 17 FLY opens the fly
 | 3.2 EDT | done | this | `bash tools/regress/run.sh --only EDT --no-build --jobs 2 --force` | 138 PASS, 1 FAIL | EDT-06[friendship] fails on a real bug: R on Friendship jumps to 252, not 255 (`src/pokemon_editor.c:1482`: the EV rule also takes `CELL_FRIEND`, which is numbered after the EVs). Now XF-07 (step 3.5). |
 | 3.3 mutants | done | this | `bash tools/regress/run.sh --mutants part3 --jobs 3` | 13 of 13 killed | MUT-40 with PIK-05 too since part 7 has it (rerun in 3.5). CONTINUE still works with MUT-94. |
 | 3.5 XF-07, built: yes | done | this | `run.sh --only part3 --force`, `run.sh --mutants MUT-40,MUT-41` | 151 PASS, 4 XFAIL; 2 of 2 killed | The owner's default for suspected bugs (Appendix B, 2): R on Friend moved to section 9 as BUG-07. EDT-06[friendship] now reaches 255 with R and three times UP and keeps its other checks. |
+| v1.50: BOX-10, BOX-11 (were XF-01, XF-02); XF-07 folded into EDT-06[friendship] | done | this | `run.sh --only HAR-13,HAR-02,BOX,EDT-06,INF-07,NG-15,NG-19,NG-20,SAV,CALC-10,CALC-11,FAC-12,PYR-04,SPX-14,SPX-15,XFC-02 --force`; `run.sh --mutants MUT-101,MUT-102,MUT-108` | all PASS; 3 of 3 killed | BUG-01, 02 and 07 fixed. |
 
 Nothing is left.
 
@@ -94,6 +96,7 @@ Drivers: `drivers/calculator.py` asks the damage calculator and plays the same m
 | 4.5 mutants | done | this | `run.sh --mutants part4` | 14 of 14 killed, each by every test its row names | |
 | 4.6 INF-07, XF-08 | done | this | `run.sh --only INF,XF-08 --force` | 29 PASS, 1 XFAIL, INF-16 SKIP | The owner's default for suspected bugs (Appendix B, 2): `gLastUsedAbility` moved to section 9 as BUG-08; INF-07 compares the 30 other pieces. `check_unchanged(t, g)` and `KNOWN_CHANGED` in `tests/test_info.py` are for XFC-02 too. |
 | INF-16 | blocked | | `run.sh --only INF-16` | SKIP | a person looks at the two pictures, then `run.sh --only INF-16 --bless` and commit `fixtures/pixel_hashes.json` |
+| v1.50: CALC-11 (was XF-04); XF-08 folded into INF-07 | done | this | `run.sh --only HAR-13,HAR-02,BOX,EDT-06,INF-07,NG-15,NG-19,NG-20,SAV,CALC-10,CALC-11,FAC-12,PYR-04,SPX-14,SPX-15,XFC-02 --force`; `run.sh --mutants MUT-47,MUT-104,MUT-109,MUT-110` | all PASS; 4 of 4 killed | BUG-04 and 08 fixed. MUT-47 made again for `IsPlayerChoosing`. |
 
 Section 15: 6 `read_window` reads the screen's text reliably (O and 0 are drawn alike). 8 the picture after closing equals the one before. 2 not needed here: `runto` stops at the very command that draws. 12 MUT-47 is killed by INF-13[f].
 
@@ -109,6 +112,7 @@ Section 15: 6 `read_window` reads the screen's text reliably (O and 0 are drawn 
 | 5.4 mutants | done | this | `bash tools/regress/run.sh --mutants part5` | 10 of 10 killed | MUT-51: every double, multi and sound battle notices, no single one does. MUT-52 hangs every debug battle at 2x. Nothing left to do. |
 | 5.5 SPX-03, SPX-06, SPX-14 made stricter | done | this | `run.sh --only SPX --force`; `run.sh --mutants MUT-45,MUT-46,MUT-47,MUT-53` | PASS; 4 of 4 killed | After two reviews. SPX-14 counts the steps of the menus on the statistics ROM and asks "forfeit?" in the Tower; SPX-06 plays with L. Without `gMain.newKeys = 0` nothing but the time a letter appears was seen to change (section 11.3). Appendix A, 21: "switch?" is not kept at 1x. |
 | 5.6 XF-09 | done | this | `run.sh --only XF-09,HAR-13 --force` | 1 XFAIL, 1 PASS | the "switch?" question runs at battle speed and keeps the HOLD R tab: BUG-09 in section 9 (Appendix B, 2: suspected bugs stay as expected failures) |
+| v1.50: SPX-15 (was XF-09); SPX-14 checks the "switch?" box | done | this | `run.sh --only HAR-13,HAR-02,BOX,EDT-06,INF-07,NG-15,NG-19,NG-20,SAV,CALC-10,CALC-11,FAC-12,PYR-04,SPX-14,SPX-15,XFC-02 --force`; `run.sh --mutants MUT-50,MUT-111` | all PASS; 2 of 2 killed | BUG-09 fixed. MUT-50 made again. |
 
 ---
 
@@ -139,6 +143,7 @@ For parts 8 and 9: `quit()` was tried in all four facilities with KEEP STREAK on
 | 7.4 mutants | done | this | `run.sh --mutants part7` | 11 of 11 killed | MUT-62 to 68, 80 to 83, each by every test its row names |
 | 7.5 all of it on the merged tree, built: yes | done | this | `run.sh --only part7 --force`, `run.sh --only HAR-13,HAR-02 --force` | 37 PASS, 1 XFAIL (77 s with 3 jobs); 2 PASS | nothing is left. For part 8: `quit()`, a Brain round and the next challenge after it were tried by hand with `Factory`, `Pike` (both 14: streak 21 and 28, 14 and 11 Battle Points) and a Brain round with `Pyramid` (21, 16 points). |
 | 7.6 FAC-06, PIK-04, PYR-01, PYR-03, PYR-07 made stricter | done | this | `run.sh --only FAC,PIK,PYR --force`; `run.sh --mutants MUT-64,MUT-65,MUT-66,MUT-67,MUT-68,MUT-80,MUT-81,MUT-83` | 37 PASS; 8 of 8 killed | After two reviews: another light is written before each exit, and FAC-06 compares the whole party on the foe's side too. Both were seen to fail on scratch breaks (no light set on a new floor; the swap written to another slot). |
+| v1.50: FAC-12 (was XF-06), now at run time; PYR-04 stays inside the floor | done | this | `run.sh --only HAR-13,HAR-02,BOX,EDT-06,INF-07,NG-15,NG-19,NG-20,SAV,CALC-10,CALC-11,FAC-12,PYR-04,SPX-14,SPX-15,XFC-02 --force`; `run.sh --mutants MUT-107` | all PASS; 1 of 1 killed | BUG-06 fixed. PYR-04 could pick a spot in the map border. |
 
 ---
 
@@ -161,6 +166,7 @@ For parts 8 and 9: `quit()` was tried in all four facilities with KEEP STREAK on
 | 9.3 SAV-07, SAV-09, SAV-10 | done | this | `run.sh --only SAV --force` | 14 PASS, 3 SKIP | with part 6's Tower driver and part 2's OPTION driver. A playback clears gBattleOutcome at its end, so SAV-10 compares gBattleResults with v1.48's. |
 | 9.4 MUT-69 to MUT-71 | done | this | `run.sh --mutants part9` | 3 of 3 killed, by every test their rows name | Left: Andrew makes `fixtures/v1.46-rel-save.gz` (section 8.10); then `run.sh --only SAV --force` runs SAV-04, SAV-05[v1.46-rel] and SAV-12. |
 | 9.5 SAV-06, SAV-09, SAV-11, SAV-12 made stricter, MUT-100 | done | this | `run.sh --only SAV --force`; `run.sh --mutants part9` | 14 PASS, 3 SKIP; 4 of 4 killed | After two reviews. SAV-09 puts marker bytes in the sectors with ids 3 and 4; the other three compare all 64 game statistics, SAV-12 the battle speed bits too. SAV-12 is a SKIP here: its logic was tried in a scratch run with the v1.48 ROM in place of v1.46's (passes) and with three broken ROMs (fails on each). MUT-100 first named PYR-07 too, which it can't break: that REST is a full save. |
+| v1.50: SAV expects the heal location to be filled in at CONTINUE | done | this | `run.sh --only HAR-13,HAR-02,BOX,EDT-06,INF-07,NG-15,NG-19,NG-20,SAV,CALC-10,CALC-11,FAC-12,PYR-04,SPX-14,SPX-15,XFC-02 --force`; `run.sh --mutants MUT-106` | SAV-04, SAV-05[v1.46-rel], SAV-12 SKIP, the rest PASS; 1 of 1 killed | BUG-05. |
 
 ---
 
