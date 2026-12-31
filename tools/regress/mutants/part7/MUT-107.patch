@@ -1,0 +1,13 @@
+diff --git a/src/battle_factory.c b/src/battle_factory.c
+index d0043f9..d04d06e 100644
+--- a/src/battle_factory.c
++++ b/src/battle_factory.c
+@@ -745,7 +745,7 @@ u8 GetFactoryMonFixedIV(u8 challengeNum, bool8 isLastBattle)
+ // or the "elevated" rentals from round 8 (challengeNum+1==8)
+ // This happens to land on a number higher than 31, which is interpreted as "random IVs"
+ // v1.50: always the fix. Those rounds use the table's last row (31 for every IV).
+-    if (challengeNum >= ARRAY_COUNT(sFixedIVTable))
++    if (challengeNum > ARRAY_COUNT(sFixedIVTable))
+         ivSet = ARRAY_COUNT(sFixedIVTable) - 1;
+     else
+         ivSet = challengeNum;

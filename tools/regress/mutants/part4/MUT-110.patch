@@ -1,0 +1,13 @@
+diff --git a/src/battle_info_damage.c b/src/battle_info_damage.c
+index b385206..dbe511e 100644
+--- a/src/battle_info_damage.c
++++ b/src/battle_info_damage.c
+@@ -112,7 +112,7 @@ void DamageCalc_InitMon(struct DamageCalcMon *calcMon, struct Pokemon *party, u8
+     bmon->spAttackIV = GetMonData(mon, MON_DATA_SPATK_IV);
+     bmon->spDefenseIV = GetMonData(mon, MON_DATA_SPDEF_IV);
+     bmon->abilityNum = GetMonData(mon, MON_DATA_ABILITY_NUM);
+-    bmon->ability = gSpeciesInfo[bmon->species].abilities[bmon->abilityNum]; // GetAbilityBySpecies writes gLastUsedAbility
++    bmon->ability = GetAbilityBySpecies(bmon->species, bmon->abilityNum); // GetAbilityBySpecies writes gLastUsedAbility
+     bmon->types[0] = gSpeciesInfo[bmon->species].types[0];
+     bmon->types[1] = gSpeciesInfo[bmon->species].types[1];
+     bmon->personality = GetMonData(mon, MON_DATA_PERSONALITY);

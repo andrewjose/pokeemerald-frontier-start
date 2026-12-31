@@ -55,3 +55,8 @@ must_fail = ["PYR-03"]
 id = "MUT-68"
 patch = "MUT-68.patch"
 must_fail = ["PYR-01", "PYR-02"]
+
+[[mutant]]  # the end of the IV table
+id = "MUT-107"
+patch = "MUT-107.patch"
+must_fail = ["FAC-12"]

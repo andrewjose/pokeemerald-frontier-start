@@ -53,3 +53,9 @@ id = "MUT-88"
 patch = "MUT-88.patch"
 must_fail = ["SPD-34", "SPX-04"]
 stats = true
+
+[[mutant]]  # the YES/NO box of the battle script
+id = "MUT-111"
+patch = "MUT-111.patch"
+must_fail = ["SPX-14", "SPX-15"]
+stats = true

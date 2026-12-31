@@ -1,4 +1,4 @@
-"""BOX: the 225 preset Pokemon in the PC, from the baked data to the save file (section 8.4); XF-01 and XF-02 (section 9)."""
+"""BOX: the 225 preset Pokemon in the PC, from the baked data to the save file (section 8.4)."""
 import re
 import struct
 import subprocess
@@ -300,7 +300,7 @@ def quick_fill(t, _):
     t.check(took < 600, f'{took} frames from the choice to walking')
 
 
-# --- Suspected bugs (section 9) ----------------------------------------------
+# --- Re-keying, for every trainer ID (BUG-01, BUG-02) ------------------------
 
 REKEY = re.compile(r'^static u32 GetShinyPersonalityForOtId\(u32 oldPersonality, u32 otId\)\n\{.*?^\}', re.S | re.M)
 REKEYED = re.compile(r'if \(IsShinyOtIdPersonality\(BAKED_OT_ID, personality\)\)\s+personality = GetShinyPersonalityForOtId\(personality, otId\);\s+'
@@ -314,7 +314,7 @@ int main(void) {
     for (u32 id = 0; id < 0x10000; id++) // only the XOR of an ID's halves counts
         for (u32 i = 0; i < sizeof olds / sizeof *olds; i++) {
             u32 new = GetShinyPersonalityForOtId(olds[i], id);
-            if ((new >> 16 ^ (new & 0xFFFF) ^ id) >= 8) { printf("0x%%04x\\n", id); break; }
+            if ((new >> 16 ^ (new & 0xFFFF) ^ id) >= 8 || new %% 25 != olds[i] %% 25 || (new & 0xFF) != (olds[i] & 0xFF)) { printf("0x%%04x\\n", id); break; }
         }
     return 0;
 }
@@ -322,8 +322,8 @@ int main(void) {
 
 
 def losing_ids(t):
-    """Of the 65536 values that the XOR of a trainer ID's halves can have, those that leave a shiny Pokemon not shiny. It runs the
-    game's own function, compiled for this machine, so a change to it counts; one that no longer fits in here is an error."""
+    """Of the 65536 values that the XOR of a trainer ID's halves can have, those that leave a shiny Pokemon not shiny,
+    or with another nature or low byte (its gender). It runs the game's own function, compiled for this machine, so a change to it counts; one that no longer fits in here is an error."""
     source = t.read(FILLERS)
     function = REKEY.search(source)
     if not function or not REKEYED.search(source):
@@ -335,18 +335,14 @@ def losing_ids(t):
     return subprocess.run([t.path('every_id')], check=True, capture_output=True, text=True).stdout.split()
 
 
-@test('XF-01', 'Shiny box Pokemon stay shiny for every trainer ID', 'P2', 'R/f', cases=['all trainer IDs', '0xFFFE0000'], xfail='BUG-01', files=[FILLERS])
+@test('BOX-10', 'Shiny box Pokemon stay shiny for every trainer ID', 'P1', 'R/f', cases=['all trainer IDs', '0xFFFE0000'], files=[FILLERS])
 def always_shiny(t, case):
     if case == 'all trainer IDs':
-        lost = losing_ids(t)
-        t.check(len(lost) in (0, 277), f'as many IDs as section 9 says, or none: {len(lost)}')
-        t.known_bug(not lost, f'of 65536 IDs, {len(lost)} lose a shiny Pokemon, want 0')
+        t.equal(losing_ids(t), [], 'IDs, of 65536, that lose a shiny Pokemon, its nature or its gender')
         return
-    g = after_new_game(t, int(case, 0), max=20000)  # every search runs to its end, which takes its time
-    before, after = shiny_ones(t, g)
-    kept = sum(m.shiny for m in after)
-    t.check(kept in (0, 83), f'this ID loses all of them or none: {kept} are shiny')
-    t.known_bug(kept == 83, f'shiny Pokemon in the PC: got {kept}, want 83')
+    g = after_new_game(t, int(case, 0), max=600)  # up to v1.49 this one took 9,677 frames and lost all 83
+    check_boxes(t, g, same_gender=True)
+    t.equal(sum(m.shiny for m in shiny_ones(t, g)[1]), 83, 'shiny Pokemon in the PC')
 
 
 def shiny_ones(t, g):
@@ -360,14 +356,6 @@ def shiny_ones(t, g):
     return before, after
 
 
-OTHER_GENDER = [(10, 11), (10, 16), (10, 28), (13, 11), (13, 16), (13, 28)]  # box, slot: three of FIGHTERS, and the same three of FIGHT100
-
-
-@test('XF-02', 'Re-keyed shiny Pokemon keep their gender', 'P2', 'R/f', xfail='BUG-02')
+@test('BOX-11', 'Re-keyed shiny Pokemon keep their gender', 'P1', 'R/f')
 def same_gender(t, _):
-    g = after_new_game(t, 0x00003F43)
-    dex, (before, after) = mon.Dex(g.rom), shiny_ones(t, g)
-    t.check(all(m.shiny for m in after), 'all are still shiny')
-    changed = [place for place, m in zip(before, after) if dex.gender(m) != dex.gender(before[place])]
-    t.check(changed in ([], OTHER_GENDER), f'the six that section 9 names have the other gender, or none has: {changed}')
-    t.known_bug(not changed, f'{len(changed)} shiny Pokemon have the other gender: {changed}')
+    check_boxes(t, after_new_game(t, 0x00003F43), same_gender=True)  # up to v1.49 this one changed six genders

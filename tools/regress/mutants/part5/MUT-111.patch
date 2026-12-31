@@ -1,0 +1,13 @@
+diff --git a/src/battle_speed.c b/src/battle_speed.c
+index bfe975b..de70357 100644
+--- a/src/battle_speed.c
++++ b/src/battle_speed.c
+@@ -127,7 +127,7 @@ static bool32 IsPlayerChoosing(void)
+ {
+     if (PlayerControllerWantsInput())
+         return TRUE;
+-    return gBattlescriptCurrInstr != NULL && *gBattlescriptCurrInstr == B_SCR_OP_YESNOBOX && gBattleCommunication[0] == 1;
++    return gBattlescriptCurrInstr != NULL && *gBattlescriptCurrInstr == B_SCR_OP_YESNOBOX && gBattleCommunication[0] == 2;
+ }
+ 
+ static u32 BaseSpeed(void)

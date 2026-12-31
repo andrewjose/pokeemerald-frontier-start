@@ -1,0 +1,13 @@
+diff --git a/src/pokemon_editor.c b/src/pokemon_editor.c
+index 9677da4..a5334c2 100644
+--- a/src/pokemon_editor.c
++++ b/src/pokemon_editor.c
+@@ -1479,7 +1479,7 @@ static void GetNumberSpec(u8 cell, struct NumberSpec *spec)
+         spec->large = 10;
+     }
+     spec->rValue = spec->max;
+-    if (cell >= CELL_EV1 && cell <= CELL_EV6 && spec->rValue >= 252)
++    if (cell >= CELL_EV1 && spec->rValue >= 252)
+         spec->rValue = 252; // 255 wastes 3 EVs
+ }
+ 

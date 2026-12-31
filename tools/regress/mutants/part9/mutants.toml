@@ -17,3 +17,8 @@ must_fail = ["SAV-07", "OPT-03", "SPD-26"]
 id = "MUT-100"
 patch = "MUT-100.patch"
 must_fail = ["SAV-09", "TWR-06", "DOM-03", "PAL-03", "ARE-03", "FAC-11", "PIK-04"]
+
+[[mutant]]  # the heal location of an old save
+id = "MUT-106"
+patch = "MUT-106.patch"
+must_fail = ["SAV-02", "SAV-03", "SAV-06"]

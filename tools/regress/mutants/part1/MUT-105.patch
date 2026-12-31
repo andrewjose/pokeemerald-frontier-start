@@ -1,0 +1,12 @@
+diff --git a/src/new_game.c b/src/new_game.c
+index 17d67e5..c79762c 100644
+--- a/src/new_game.c
++++ b/src/new_game.c
+@@ -282,7 +282,6 @@ void NewGameInitData(void)
+     gSaveBlock2Ptr->optionsBoost2x          = FALSE;
+     gSaveBlock2Ptr->optionsButtonMode       = OPTIONS_BUTTON_MODE_NORMAL; // v1.34: was L=A
+     // v1.50: the skipped truck script set this. White-out and Teleport go there.
+-    SetLastHealLocationWarp(HEAL_LOCATION_BATTLE_FRONTIER_OUTSIDE_EAST);
+     // Warp to the Battle Frontier OutsideWest plaza.
+     // x=26, y=40 places the player in the central open area between facilities.
+     SetWarpDestination(MAP_GROUP(MAP_BATTLE_FRONTIER_OUTSIDE_WEST),

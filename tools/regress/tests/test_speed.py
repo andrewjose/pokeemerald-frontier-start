@@ -452,8 +452,8 @@ def by_hand(t, name, speed, kind='R'):
         hand.to_menu()
         if hand.over():
             break
-        if script_asks(g):  # the script's own box, which takes as many steps as the battle does (Appendix A, 21)
-            g.run(20)
+        if script_asks(g):  # the script's own box
+            hand.one_step('the "switch?" box')
             asked += 1
             where = g.r32('gBattlescriptCurrInstr')
             hand.tap('B')
@@ -498,11 +498,12 @@ def forfeit(t, name, kind):
     t.equal((hand.now(), g.r8('gActionSelectionCursor'), g.rd('gRngValue', 4), hand.over()), (hand.action, 3, seed, False), f'{name}: and it does nothing more')
 
 
-@test('XF-09', 'The "switch?" question is a menu like the others', 'P2', 'T/f', xfail='BUG-09')
-def switch_question(t, _):
-    g = at(t, 'spx-start:moves', speed=2)
+@test('SPX-15', 'The "switch?" question is a menu like the others', 'P1', 'T/f', cases=[('3x', (2, '')), ('1x, R held', (0, 'R'))])
+def switch_question(t, case):
+    speed, held = case
+    g = at(t, 'spx-start:moves', speed=speed)
     g.set_bits8('*gSaveBlock2Ptr+0x15', 0x02, 0)
-    hand = ByHand(t, g, '3x')
+    hand = ByHand(t, g, 'by hand')
     while not script_asks(g):
         hand.to_menu()
         if hand.over():
@@ -510,8 +511,11 @@ def switch_question(t, _):
         if not script_asks(g):
             g.run(20)
             hand.take()
+    g.run(1)
     before = steps_hist(g)
-    g.run(20)
-    counted = [b - a for a, b in zip(before, steps_hist(g))][1:]
-    t.check(counted in ([20, 0, 0], [0, 0, 20]), f'20 frames of "switch?" at 3x, all with one step or all with three: {counted} took 1, 2, 3')
-    t.known_bug(counted == [20, 0, 0] and g.r16(PROMPT, 7) == PLAIN, f'"switch?" at 3x: {counted} frames took 1, 2, 3 steps, want [20, 0, 0], and no HOLD R tab')
+    g.run(20, held)
+    t.equal([b - a for a, b in zip(before, steps_hist(g))][1:], [20, 0, 0], '20 frames of "switch?", by their steps: 1, 2, 3')
+    t.equal(g.r16(PROMPT, 7), PLAIN, 'no HOLD R tab at the question')
+    g.run(1, 'B')
+    if not speed:  # with 3x as the speed, R gives nothing and there is no tab at all
+        g.wait_until(lambda: g.r16(PROMPT, 7) != PLAIN, 120, check='the tab is back after the answer')

@@ -68,3 +68,18 @@ must_fail = ["INF-18[after SELECT]"]
 id = "MUT-98"
 patch = "MUT-98.patch"
 must_fail = ["INF-04"]
+
+[[mutant]]  # Brick Break in the calculator
+id = "MUT-104"
+patch = "MUT-104.patch"
+must_fail = ["CALC-11"]
+
+[[mutant]]  # gLastUsedAbility, by the stats view
+id = "MUT-109"
+patch = "MUT-109.patch"
+must_fail = ["INF-07"]
+
+[[mutant]]  # gLastUsedAbility, by the damage view
+id = "MUT-110"
+patch = "MUT-110.patch"
+must_fail = ["INF-07"]

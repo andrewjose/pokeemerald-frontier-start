@@ -1,0 +1,13 @@
+diff --git a/src/battle_info_damage.c b/src/battle_info_damage.c
+index b385206..01962ee 100644
+--- a/src/battle_info_damage.c
++++ b/src/battle_info_damage.c
+@@ -224,7 +224,7 @@ static s32 BaseDamage(const struct DamageCalcMon *attacker, const struct DamageC
+ 
+     // Cmd_removelightscreenreflect: Brick Break breaks the screens on the side facing the user before the damage is worked out
+     if (gBattleMoves[move].effect == EFFECT_BRICK_BREAK && GetBattlerSide(attacker->battler) != GetBattlerSide(defender->battler))
+-        sideStatus &= ~(SIDE_STATUS_REFLECT | SIDE_STATUS_LIGHTSCREEN);
++        sideStatus &= ~SIDE_STATUS_LIGHTSCREEN;
+ 
+     gCritMultiplier = critMultiplier;
+     damage = CalculateBaseDamage(&atk, &def, move, sideStatus,

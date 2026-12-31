@@ -1,7 +1,6 @@
-"""Battle Factory, Pike and Pyramid (section 8.8 of the spec), and the Factory's IV lookup (XF-06)."""
+"""Battle Factory, Pike and Pyramid (section 8.8 of the spec)."""
 import random
 import re
-import subprocess
 
 import mon
 import text
@@ -537,7 +536,8 @@ def beaten_trainer(t, _):
         t.check(not p.in_battle(), 'only words from a beaten trainer')
         x, y = g.position()
         grid = g.grid()
-        spots = [(a, b) for a in range(x - 4, x + 5) for b in range(y - 4, y + 5) if abs(a - x) + abs(b - y) == 4 and grid.path((x, y), [(a, b)])]
+        spots = [(a, b) for a in range(x - 4, x + 5) for b in range(y - 4, y + 5) if abs(a - x) + abs(b - y) == 4
+                 and 0 <= a < 32 and 0 <= b < 32 and grid.path((x, y), [(a, b)])]
         t.require(p.go([min(spots, key=lambda s: len(grid.path((x, y), [s])))]), 'walking past')
     t.equal(met.count(first), 1, 'battles with trainer 1')
     t.equal(bin(p.trainer_flags()).count('1'), len(set(met)), 'bits set, one for each trainer fought')
@@ -655,17 +655,12 @@ def pyramid_no_edit(t, _):
     t.check(p.g.task('DebugTask_HandleMenuInput_Main'), 'R + START opens the debug menu')
 
 
-SOURCE = 'src/battle_factory.c'
+IV_TABLE = [(3, 6), (6, 9), (9, 12), (12, 15), (15, 18), (21, 31), (31, 31), (31, 31)]  # sFixedIVTable: (battles 1 to 6, battle 7)
 
 
-@test('XF-06', 'Factory IV lookup stays inside its table', 'P2', 'S/q', xfail='BUG-06', files=[SOURCE, 'include/config.h', 'Makefile'])
+@test('FAC-12', 'Factory IV lookup stays inside its table', 'P1', 'R/q')
 def iv_lookup(t, _):
-    """What the preprocessor leaves of GetFactoryMonFixedIV, with the build's own switches."""
-    body = re.search(r'^u8 GetFactoryMonFixedIV\(.*?^}', t.read(SOURCE), re.S | re.M)[0]
-    switches = re.findall(r'-D\w*BUGFIX\S*', t.read('Makefile'))
-    compiled = subprocess.run(['arm-none-eabi-cpp', '-P', '-DMODERN=1', *switches, '-'], input=t.read('include/config.h') + body, check=True,
-                              capture_output=True, text=True).stdout
-    found = re.findall(r'if \(challengeNum (>=?) ARRAY_COUNT\(sFixedIVTable\)\)', compiled)
-    if len(found) != 1:
-        raise ValueError(f'{len(found)} range checks found: the function was rewritten')
-    t.known_bug(found[0] == '>=', f'comparison of the row with the number of rows: got {found[0]!r}, want \'>=\'')
+    g = t.game('overworld:vanilla+')
+    for challenge in (*range(12), 255):
+        want = IV_TABLE[min(challenge, 7)]
+        t.equal(tuple(g.call('GetFactoryMonFixedIV', challenge, last) for last in (0, 1)), want, f'IVs after {challenge} challenges won, before and in the last battle')

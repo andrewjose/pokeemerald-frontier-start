@@ -13,17 +13,17 @@ bash tools/regress/setup.sh      # once, with network: packages, vendored libmgb
 bash tools/regress/run.sh        # every time, offline: runs the suite and prints a summary
 ```
 
-**How many tests.** 278 test IDs that expand to 670 cases: 99 are P0 (a release must not ship with one failing), 143 are P1 and 36 are P2. The 50 existing battle speed cases are among them, unchanged. Nine more tests are expected to fail today, because they describe suspected bugs: six found while reading the source, three by the suite itself. They are reported in their own list and do not make the run fail.
+**How many tests.** 285 test IDs that expand to 680 cases: 99 are P0 (a release must not ship with one failing), 150 are P1 and 36 are P2. The 50 existing battle speed cases are among them, unchanged. A test of a known bug can be marked as expected to fail (section 9); at v1.50 there is none.
 
-**How long.** Measured on 4 cores, nothing cached: the quick tier (all P0 and the cheap P1 and P2 rows, 242 cases with the expected failures) 6 and a half minutes, everything (681 cases) 15 minutes. A second run with nothing changed takes 15 seconds. The mutation run builds the ROM 100 times and needs about 40 minutes of work. A run that is interrupted picks up where it stopped.
+**How long.** Measured on 4 cores, nothing cached: the quick tier (all P0 and the cheap P1 and P2 rows, 242 cases with the expected failures) 6 and a half minutes, everything (680 cases) 15 minutes. A second run with nothing changed takes 15 seconds. The mutation run builds the ROM 111 times and needs about 40 minutes of work. A run that is interrupted picks up where it stopped.
 
 **What a green run tells you.** The features in the README work as the code says, in the emulator, for the inputs tested. Old saves from v1.48 and from v1.46 built with GCC load with every field intact.
 
 **What it can't tell you.** How anything looks or sounds (the banner, colors, flicker at 2x and 3x, cut-off sounds), real hardware timing, link play, and PokeDaisy itself. Section 12 lists these with a 15 minute manual checklist. A save from the released v1.46 ROM is tested only after you make that save once on your PC (section 8.10); until then those tests show as SKIP, not PASS.
 
-**Proof that it can fail.** Section 11 lists 100 deliberate small breaks, at least one for every feature group and every facility. The mutation run applies each one in a scratch copy and requires the named tests to go red. Eight cheaper breaks that need no rebuild run inside every normal run as canaries.
+**Proof that it can fail.** Section 11 lists 111 deliberate small breaks, at least one for every feature group and every facility. The mutation run applies each one in a scratch copy and requires the named tests to go red. Eight cheaper breaks that need no rebuild run inside every normal run as canaries.
 
-**State.** Built and run on 2026-12-31 against the source of `bd0047a87`: 665 pass, none fail, 11 fail as expected (section 9), 5 are skipped: three need the v1.46 release (section 8.10), and nobody has approved the two pictures of INF-16 yet. All 100 mutants are killed. Two reviewers who had not written any of it looked for tests that could not fail; what they found is fixed. The ROM of that source has MD5 `62613d70fad927470c7f0282bc0b03f0`, the statistics ROM `45e85c78a6925aea9a400267936aa32a` (arm-none-eabi-gcc 13.2.1). It has not run on WSL yet, only on Ubuntu 24.04. Claims are labeled by how they are known (section 2.1), and section 15 has what the build confirmed.
+**State.** Built and run on 2026-12-31 against the source of `bd0047a87`: 665 pass, none fail, 11 fail as expected (section 9), 5 are skipped: three need the v1.46 release (section 8.10), and nobody has approved the two pictures of INF-16 yet. All 100 mutants of that time are killed. Two reviewers who had not written any of it looked for tests that could not fail; what they found is fixed. The ROM of that source has MD5 `62613d70fad927470c7f0282bc0b03f0`, the statistics ROM `45e85c78a6925aea9a400267936aa32a` (arm-none-eabi-gcc 13.2.1). It has not run on WSL yet, only on Ubuntu 24.04. Claims are labeled by how they are known (section 2.1), and section 15 has what the build confirmed.
 
 ## 2. Conventions
 
@@ -161,7 +161,7 @@ Output, in `<work>/out/<run id>/`:
 | `junit.xml` | The same, for CI viewers. |
 | `<ID>/<case>/` | For every test: the driver log and the command transcript. On FAIL or ERROR also a savestate, a screenshot, `cb2`, the active tasks, the map and position, and `gRngValue`. |
 
-Expected totals on a complete setup at this commit: 681 cases (670 plus the 11 cases of the nine expected-failure tests), of which 5 need optional inputs (the v1.46 release fixture, the rebuilt v1.48 ROM, the patched v1.46 ROM). A run of a tier compares the cases that reported, row by row, with the tables of sections 8 and 9, and a mismatch in a part that is marked built is an ERROR (a test that silently did not run must not look like a pass). HAR-13 checks the total stated here.
+Expected totals on a complete setup at this commit: 680 cases, of which 5 need optional inputs (the v1.46 release fixture, the rebuilt v1.48 ROM, the patched v1.46 ROM). A run of a tier compares the cases that reported, row by row, with the tables of sections 8 and 9, and a mismatch in a part that is marked built is an ERROR (a test that silently did not run must not look like a pass). HAR-13 checks the total stated here.
 
 ### 3.4 Offline proof
 
@@ -496,20 +496,20 @@ Totals (counted from the tables below by script; HAR-13 keeps them honest):
 | Part | Prefixes | IDs | Cases | P0 IDs (cases) | P1 IDs (cases) | P2 IDs (cases) |
 |---|---|---|---|---|---|---|
 | 0 harness | HAR | 14 | 18 | 9 (12) | 5 (6) | 0 (0) |
-| 1 new game | TTL, NG, PRE, STY, MNU | 33 | 44 | 10 (10) | 15 (25) | 8 (9) |
+| 1 new game | TTL, NG, PRE, STY, MNU | 35 | 47 | 10 (10) | 17 (28) | 8 (9) |
 | 2 options | OPT, TXT, TUT | 20 | 80 | 5 (22) | 11 (33) | 4 (25) |
-| 3 boxes, editor | BOX, EDT | 24 | 151 | 5 (11) | 15 (36) | 4 (104) |
-| 4 battle tools | INF, CALC, PRV | 37 | 129 | 9 (13) | 23 (101) | 5 (15) |
-| 5 speed | SPD, SPX | 64 | 89 | 23 (25) | 39 (62) | 2 (2) |
+| 3 boxes, editor | BOX, EDT | 26 | 154 | 5 (11) | 17 (39) | 4 (104) |
+| 4 battle tools | INF, CALC, PRV | 38 | 130 | 9 (13) | 24 (102) | 5 (15) |
+| 5 speed | SPD, SPX | 65 | 91 | 23 (25) | 40 (64) | 2 (2) |
 | 6 facilities A | TWR, DOM, PAL, ARE | 19 | 20 | 7 (7) | 8 (9) | 4 (4) |
-| 7 facilities B | FAC, PIK, PYR | 25 | 37 | 10 (20) | 13 (15) | 2 (2) |
+| 7 facilities B | FAC, PIK, PYR | 26 | 38 | 10 (20) | 14 (16) | 2 (2) |
 | 8 rules | KS, BRN, XFC | 11 | 66 | 3 (21) | 5 (35) | 3 (10) |
 | 9 saves | SAV | 13 | 17 | 6 (8) | 5 (7) | 2 (2) |
 | 10 table | PKD | 10 | 11 | 4 (5) | 4 (4) | 2 (2) |
 | 11 canaries | CAN | 8 | 8 | 8 (8) | 0 (0) | 0 (0) |
-| **All** | | **278** | **670** | **99 (162)** | **143 (333)** | **36 (175)** |
+| **All** | | **285** | **680** | **99 (162)** | **150 (343)** | **36 (175)** |
 
-Section 9 adds 9 expected-failure IDs (11 cases), all P2, which are not in these totals. The Part column groups tests; the SPD mapping itself is built in part 0 (section 13).
+Section 9 adds no expected-failure IDs at v1.50. The Part column groups tests; the SPD mapping itself is built in part 0 (section 13).
 
 ### 8.1 Part 0: harness (HAR)
 
@@ -557,6 +557,8 @@ Section 9 adds 9 expected-failure IDs (11 cases), all P2, which are not in these
 | NG-16 | HMs work in the field (v1.46) | `overworld:vanilla+`; Fly (move 19) written into party slot 0 with `mon.py` | Party menu, slot 0, choose the FLY entry (an action value at or above `MENU_FIELD_MOVES`) | `cb2` reaches `CB2_OpenFlyMap`, not the missing-badge message | P1 | R/f | |
 | NG-17 | All seven facility doors lead to their lobbies | source | Read the warp events in `data/maps/BattleFrontier_OutsideWest/map.json` and `BattleFrontier_OutsideEast/map.json`, and warp 0 of each lobby's `map.json` | West: Pike at (42, 27), Dome (19, 17), Factory (11, 38). East: Tower (16, 14), Arena (39, 29), Palace (45, 56), Pyramid (58, 14). Each goes to its lobby's warp 0, and that warp leads back to the same door. | P1 | S/q | |
 | NG-18 | A facility door opens from the start position | `overworld:vanilla+` | `walk_to(11, 39)` with `route.py` on map (26, 4), then one step UP into the Factory door | `SB1+4` == `0x00001F1A` (map 26, 31, entered by warp 0) and the position is (9, 11); no script or person stopped the walk (`sLockFieldControls` stayed 0 on the way) | P1 | R/f | |
+| NG-19 | Mew and Deoxys from the PC obey | Debug single battle, `gDebugFrontierRules` 0; party slot 0 is box 8 slot 5 (Mew), then slot 21 (Deoxys), copied in with a stub call of `BoxMonToMon` before the battle starts | At the action menu write `gBattlerAttacker` = 0; `call IsMonDisobedient` | r0 == 0 (BUG-03: it was 1 up to v1.49) | P1 | R/f | 2 |
+| NG-20 | A new game has a heal location at the Frontier | `overworld:vanilla+` | none | `SB1+0x1C` (8 bytes) is map 26.14, warp -1, (3, 52): before the Frontier's Pokemon Center (BUG-05). Old saves: SAV-02, SAV-03, SAV-06 | P1 | R/q | |
 | PRE-01 | Preset VANILLA, every field | `preset-menu` | Write the opposite of the expected row to all fields (u16 `0x670A`, 0x13 = 2, 0x16 = 1, flag bytes inverted); UP, A | Preset table row 0 holds exactly | P0 | R/q | |
 | PRE-02 | Preset VANILLA+, every field | `preset-menu` | Write u16 `0x7601`, 0x13 = 2, 0x16 = 1, `SB1+0x1274` \|= 0x80, `SB1+0x1275` \|= 0x0F; A | Row 1 holds exactly. (The pokes matter: a new game already has these values, so without them the test passes even if the menu did nothing.) | P0 | R/q | |
 | PRE-03 | Preset MODERN, every field | `preset-menu` | Write u16 `0x3401`, 0x13 = 2, 0x16 = 1, flag bytes inverted; DOWN, A | Row 2 holds exactly | P0 | R/q | |
@@ -612,12 +614,14 @@ Driver: START, move to OPTION by reading `sStartMenuCursorPos`, A, wait for `Tas
 | BOX-07 | PC screen works on the boxes | `overworld:vanilla+` | Debug menu, Access PC: deposit party slot 5, withdraw box 0 slot 0 | `cb2` reaches `CB2_PokeStorage`; the 80 bytes move unchanged; no slot has the bad egg bit | P1 | R/f | |
 | BOX-08 | Boxes survive save and reload | `overworld:vanilla+` | SAVE, `sav_out`, `reset`, CONTINUE | The 33744 storage bytes are equal in RAM before and after, and equal to what `sav.py` reads from sectors 5 to 13 | P0 | R/q | |
 | BOX-09 | Boxes fill without a wait (v1.38) | `style-menu:vanilla+` | A; count frames to free roam | Under 600 frames (the old path took about 20 seconds; now 33 frames for an ordinary trainer ID) | P1 | R/q | |
+| BOX-10 | Shiny box Pokemon stay shiny for every trainer ID | (a) source; (b) `style-menu:vanilla+` | (a) Take `GetShinyPersonalityForOtId` out of `src/preset_parties.c`, compile it for the PC, run it for all 65,536 values of `otHi ^ otLo` over the 83 shiny baked personalities. (b) BOX-05's steps with trainer ID `0xFFFE0000`, free roam within 600 frames | (a) Every result is shiny and has the nature and the low byte (the gender) of the baked one. (b) As BOX-05, all 83 shiny (BUG-01: up to v1.49 this ID lost all 83 and took 9,677 frames) | P1 | R/f | 2 |
+| BOX-11 | Re-keyed shiny Pokemon keep their gender | `style-menu:vanilla+` | BOX-05's steps with trainer ID `0x00003F43` | As BOX-05 (BUG-02: this ID changed six genders up to v1.49) | P1 | R/f | |
 | EDT-01 | EDIT opens from the party menu and B leaves | `overworld:vanilla+` | START, POKEMON, A on slot 0, find EDIT in the action list, A; then B | The action list holds `MENU_EDIT`; `cb2` == `CB2_Editor`; `sEd` not NULL, `cursor` == 1; after B the party's 600 bytes are unchanged, `sEd` is NULL and the heap's free total is as before | P0 | R/q | |
 | EDT-02 | EDIT from the PC | `overworld:vanilla+` | Access PC, A on box 0 slot 0, EDIT; raise the level by 1; START | Task `Task_EditMon` ran; the box slot's experience is the new level's; other slots unchanged | P1 | R/f | |
 | EDT-03 | Save prompt | editor on party slot 0, level changed | B then A; B then SELECT; B then B; START | Saved; unchanged; still in the editor (`state` back to 0); saved | P1 | R/f | 4 |
 | EDT-04 | Nature, gender and shiny change only the personality | editor on three species: 50% female, 12.5% female, genderless | Change nature; toggle shiny; toggle gender where the species allows | All four decrypted substructs byte-equal to before; checksum valid; OT ID same; `personality % 25` is the chosen nature; shiny formula true or false as chosen; a toggled gender is the other one; the two traits not changed keep their value; stats words equal the Python formula. A fixed gender is refused (bytes unchanged). Cases: each of the three species x [nature and shiny], [gender]. | P0 | R/q | 6 |
 | EDT-05 | Every nature with shiny and gender | as EDT-04 | All 25 natures x shiny on/off x 2 genders on the 12.5% species | Same checks. A silent failure to find a personality is a FAIL. | P2 | R/f | 100 |
-| EDT-06 | Number fields keep their limits | editor | IV to 0 and 31 and past; all EVs to 0, HP to 255, Attack to 200, then Defense raised past its end; level 1 and 100; friendship 0 and 255. Each limit is reached with L and R, which jump to it (R on an EV stops at 252), then pushed with the D-pad. Friendship reaches 255 with R and three times UP: that R alone stops at 252 there too is BUG-07 (XF-07) | IV in 0..31; Defense stops at 55 with the total at 510 (255 + 255 alone never meets the cap); experience equals the growth table's value for the level; stats equal the Python formula | P1 | R/f | 4 |
+| EDT-06 | Number fields keep their limits | editor | IV to 0 and 31 and past; all EVs to 0, HP to 255, Attack to 200, then Defense raised past its end; level 1 and 100; friendship 0 and 255. Each limit is reached with L and R, which jump to it (R on an EV stops at 252), then pushed with the D-pad. Friendship reaches 255 with R alone (BUG-07: it stopped at 252 up to v1.49) | IV in 0..31; Defense stops at 55 with the total at 510 (255 + 255 alone never meets the cap); experience equals the growth table's value for the level; stats equal the Python formula | P1 | R/f | 4 |
 | EDT-07 | Species change | editor, a Pokemon with a default name and one with a custom name | Pick another species from the list | Level kept, experience from the new growth curve, default nickname follows, custom nickname stays | P1 | R/f | 2 |
 | EDT-08 | Moves | editor; the first move's base PP differs from that of the move picked | Pick a move from the learnable list; choose `-`; choose a move already known | New move with PP = base + base * 20 * ups / 100 (integer) for that slot's PP Ups, which stay (`src/pokemon_editor.c:873`); cleared and packed, and `-` is not offered for the last move; slots swap and PP and PP Ups travel with the move | P1 | R/f | 3 |
 | EDT-09 | Max IVs and Hidden Power type | editor | MAX IV; then each of 4 Hidden Power types | All IVs 31; then the type computed from the IVs is the chosen one and every IV is 30 or 31 | P1 | R/f | 5 |
@@ -642,7 +646,7 @@ The existing `info screen and damage preview` case compares pictures between spe
 | INF-04 | Controls | `action:double`, screen open | D-pad through one side and past the end; L; R; SELECT; A; SELECT; START | `cursor[side]` cycles with wrap over `count[side]`; L, R and SELECT flip `side`; A sets `damageView`; SELECT in the damage view moves `cursor[side ^ 1]`; in the stats view `targetIconId` is 64, in the damage view it is a sprite whose image pointer (`gSprites` +0x0C) is `gMonIconTable[species]` of the target, and after SELECT that of the next target (v1.34, `src/battle_info_screen.c:1438`); START closes | P1 | R/f | |
 | INF-05 | The view is remembered | `action:single` | Open, A, close, open | `damageView` 1 on the second opening | P2 | R/f | |
 | INF-06 | Header names (v1.35) | debug single, debug multi (two opponents), Tower singles first battle (script `facility_battle('Tower single')`) | Open; read `titles` and decode. In the debug battles write two trainers of `gTrainers` to `gTrainerBattleOpponent_A` and `_B` first: the debug menu's have no names | `titles[1]` is the player's name; `titles[0]` is the trainer's class and name, or both names joined with `&` for two opponents | P1 | R/f | 3 |
-| INF-07 | Opening changes nothing in the battle | `action:double`, wait 60 frames | Dump the unchanged set; open, both sides, both views, three targets, close; wait for the controller; dump again. Control run: the same frames with no keys. | The two dumps are equal, and equal to the control run's, for 30 of the 31 pieces. `gLastUsedAbility` is left out here: it is BUG-08 (XF-08) | P0 | R/q | |
+| INF-07 | Opening changes nothing in the battle | `action:double`, wait 60 frames | Dump the unchanged set; open, both sides, both views, three targets, close; wait for the controller; dump again. Control run: the same frames with no keys. | The two dumps are equal, and equal to the control run's, for all 31 pieces, `gLastUsedAbility` among them (BUG-08) | P0 | R/q | |
 | INF-08 | A whole battle is the same with the screen opened every turn | debug single, seed `0x1234ABCD` | `autobattle` plain and `autobattle ... info` | Result hash, cries and `sBattleRecords` equal | P0 | R/q | |
 | INF-09 | No memory leak | `action:single` | Sum the free blocks of `gHeap`; open and close 20 times; sum again | Equal | P1 | R/f | |
 | INF-10 | The battle screen comes back intact | debug single, stopped where its first action menu takes over | Take a screenshot hash 40 frames after the controller is ready. Open and close once; `hashpal` and `hashvram` 40 frames after the controller returns. Open, close and hash again at the same offset. | The two hashes after closing are equal (`ReshowBattleScreen` zero-fills VRAM, `src/reshow_battle_screen.c:66`, so the state before the first opening is not comparable byte for byte); the screenshot after closing equals the one from before (confirmed) | P1 | R/f | |
@@ -665,6 +669,7 @@ The existing `info screen and damage preview` case compares pictures between spe
 | CALC-08 | Multi-hit moves | Fury Swipes; Double Kick; Twineedle; Triple Kick; Beat Up | calculator, then the real move | `minHits`, `maxHits` as the move's; R = 1 is written before every 0x04 (no critical hit). Fury Swipes, Double Kick, Twineedle: every real hit lies within [min / minHits, max / maxHits]. Triple Kick and Beat Up, whose hits differ: the sum of all hits. For all five, the fewest hits at R = 15 add up to `min` and the most hits at R = 0 to `max`. | P2 | R/f | 5 |
 | CALC-09 | Bench Pokemon and doubles | attacker on the bench; defender on the bench; a spread move with two foes and with one | calculator for the bench Pokemon, then switch it in for real and use the move | Equal after switching in; spread damage halved with two targets and full with one | P2 | R/f | 4 |
 | CALC-10 | The calculator leaves no trace | `action:single` | Write distinct legal values to the seven saved globals of section 7.10; stub-call the calculator for 12 moves, one of them into an absorbing ability (Thunderbolt into Volt Absorb), which sets `gLastUsedAbility` inside the calculator; read back | All seven as written; `gRngValue`, `gRng2Value` unchanged except per-frame draws (use `gDebugFrontierRules` 1 so there are none); `sRandCount` unchanged | P0 | R/q | |
+| CALC-11 | Brick Break through Reflect: predicted equals real | Foe side has Reflect | Brick Break; method of section 7.10 | Reflect is up, and the damage before the roll is the predicted maximum (BUG-04: half of it was predicted up to v1.49) | P1 | R/f | |
 | PRV-01 | Forecast numbers are the calculator's | `action:single`, A, cursor on a damaging move; the fixture gives px(hp - min) != px(hp - max) and at least 2 pixels of damage (smaller hits are widened, `src/battle_damage_preview.c:191`) | Wait for `sForecastDrawn` == 1; read `sBars[target]`; stub-call the calculator | `active` 1; `sMove` is the highlighted move; `afterMin` == px(hp - min), `afterMax` == px(hp - max), clipped at 0; `afterMax <= afterMin <= now` | P0 | R/q | |
 | PRV-02 | Forecast pixels | as PRV-01 | Read the bar's 6 tiles while `sForecastDrawn` is 1 and while it is 0 | Drawn: pixels [afterMax, afterMin) have the roll colors and [afterMin, now) the empty colors. Not drawn: tiles equal `saved`. The cycle is 40 frames drawn, 20 plain. | P1 | R/f | |
 | PRV-03 | Not shown when there is nothing to show | status move; immune target; a move that fails; Counter; HP numbers mode in a double | Highlight the move, wait 80 frames. HP numbers case: START (it swaps only your side's bars to numbers, `src/battle_interface.c:1384`), highlight Earthquake. | First four: `active` 0 for every bar and the bar tiles never change. HP numbers: `sBars[partner].active` is 0 and its tiles don't change, while both foes' bars are active. | P1 | R/f | 5 |
@@ -674,7 +679,7 @@ The existing `info screen and damage preview` case compares pictures between spe
 | PRV-07 | Clipping | False Swipe on a 1-hit target; an OHKO move; a move that does under one pixel | as PRV-01 | `afterMin` at least px(1); both ends 0; one pale pixel | P2 | R/f | 3 |
 | PRV-08 | Moving the cursor changes nothing in the battle | `action:single`, A | Move through all four moves twice | Unchanged set equal before and after | P1 | R/f | |
 
-Known differences between calculator and game that are **not** tests (they can't be known at the menu, [src]): Revenge doubling after being hit, Pursuit on a switch, Focus Band, Endure, Substitute, Beat Up's critical hits, and a bench attacker's entry effects (its own weather, Intimidate). Brick Break through Reflect is different: it can be known, and is XF-04.
+Known differences between calculator and game that are **not** tests (they can't be known at the menu, [src]): Revenge doubling after being hit, Pursuit on a switch, Focus Band, Endure, Substitute, Beat Up's critical hits, and a bench attacker's entry effects (its own weather, Intimidate). Brick Break through Reflect can be known: CALC-11.
 
 ### 8.6 Part 5: battle speed and hold R (SPD, SPX)
 
@@ -725,7 +730,8 @@ Setup, steps and checks are those in `tools/headless/battle_speed.py` and its RE
 | SPX-11 | Every Frontier transition works at speed | Tower lobby reached with the `facility_battle('Tower single')` script of `battle_speed.py`, stopped before the battle room | Stop at the first instruction of `GetSpecialBattleTransition` (`runto`) and write `gRngValue` there, so that each of the 12 entries of `sBattleTransitionTable_BattleFrontier` is chosen in turn (one draw: no VBlank falls between); enter the battle at 1x and at 3x, writing `gRngValue` again at `BattleMainCB2` | The first action menu is reached within budget; the transition takes fewer frames at 3x; palette and VRAM hash at the first menu equal 1x. The known one-frame flickers listed in `docs/3-technical.md` are not asserted. (Dome and Pyramid tables: XFC-03.) | P1 | R/f | 12 |
 | SPX-12 | Circles transition shows no half-drawn logo | one FRONTIER_CIRCLES transition at 3x | Screenshot every frame of the transition at 1x and at 3x | Every 3x frame equals some 1x frame, the whole picture (set inclusion, in memory, no stored image) | P2 | R/f | |
 | SPX-13 | A lost battle is the same at every speed | debug single with a party that loses | 1x, 2x, 3x | `gBattleOutcome` is "lost" and `compare()` finds nothing | P1 | R/f | |
-| SPX-14 | The yes/no and move-switch menus stay at 1x | debug single, SHIFT style, 3x, on both ROMs; the first Tower battle at 3x | Driver answers "switch?" with B; reorders moves with SELECT; in the Tower takes RUN, moves to YES and back and answers "forfeit?" with NO; every press lasts one frame | Same result as the same choices at 1x; one press answers once; on the stats ROM no frame of the action, move, move-switch and YES/NO menus takes a second step (`stepsHist` [2] and [3] don't rise). "switch?" is a box of the battle script, which `PlayerControllerWantsInput` doesn't know: its steps are not limited (Appendix A, 21), only its answer is checked | P2 | R+T/f | |
+| SPX-14 | The yes/no and move-switch menus stay at 1x | debug single, SHIFT style, 3x, on both ROMs; the first Tower battle at 3x | Driver answers "switch?" with B; reorders moves with SELECT; in the Tower takes RUN, moves to YES and back and answers "forfeit?" with NO; every press lasts one frame | Same result as the same choices at 1x; one press answers once; on the stats ROM no frame of the action, move, move-switch and YES/NO menus and of the "switch?" box, takes a second step (`stepsHist` [2] and [3] don't rise) | P2 | R+T/f | |
+| SPX-15 | The "switch?" question is a menu like the others | Statistics ROM, SPX-14's battle with style SHIFT at 3x; at 1x | Play to "Will you change POKeMON?"; 20 frames, at 1x with R held; B | Every frame takes one step, and the HOLD R tab is hidden; at 1x it is back after the answer (at 3x R gives nothing, so there is no tab) (BUG-09) | P1 | T/f | 2 |
 
 ### 8.7 Part 6: Tower, Dome, Palace, Arena (TWR, DOM, PAL, ARE)
 
@@ -770,6 +776,7 @@ Every round goes through the real lobby script from state `lobby:<facility>`: at
 | FAC-09 | Vanilla setting reads the LV 50 Tower streak at Open level | as FAC-08 (a) at OPEN LEVEL, Tower L50 streak 35, Tower Open streak 0, flag set | as FAC-08 | 21 | P2 | R/f | |
 | FAC-10 | Factory doubles round | `lobby:factory` | Doubles attendant, no swaps | `SB2+0xDE6` = 7, BP +4, active bit 24 | P1 | R/f | |
 | FAC-11 | Factory REST and continue | after battle 2 | as TWR-06 | as TWR-06, plus all six `rentalMons` equal | P1 | R/f | |
+| FAC-12 | Factory IV lookup stays inside its table | `overworld:vanilla+` | Stub-call `GetFactoryMonFixedIV` for 0 to 11 and 255 challenges won, for the last battle and the others | The rows of `sFixedIVTable`, and its last row (31, 31) from 7 on (BUG-06: 8 read past the table) | P1 | R/q | |
 | PIK-01 | Pike run, every room type | `lobby:pike` | 3 Pokemon; before each of the 7 doors write the hint byte and take the hinted door; walk each room (section 7.9). Case A: single, NPC, status, full heal, wild, part heal, double. Case B: hard, then single six times. | Round-end set: `SB2+0xE04` = 14, `SB2+0xE0C` = 1, BP +1, active bit 10; each room's map is the type's map; the wild room has a battle with the Pike flag in `gBattleTypeFlags`; the status room leaves a status on at least one Pokemon and the full-heal room, one door later, clears it and restores HP | P0 | R/q | 2 |
 | PIK-02 | Pike run, rooms as the game picks them | `lobby:pike`, `gRngValue` written in the corridor | Always the center door | The run ends (won or lost) with a consistent state: won gives the round-end set; lost gives status 0 and the active bit clear | P1 | R/f | |
 | PIK-03 | HP carries between rooms | inside PIK-01 case A | Take damage in room 1 | The party's HP in room 2 equals HP at the end of room 1 | P1 | R/f | |
@@ -799,7 +806,7 @@ Uses the drivers of parts 6 and 7. KEEP STREAK setup, per facility: in the lobby
 | BRN-01 | Frontier Brain as the last battle | no symbols; in the lobby write the streak and active bit: Tower 28, Dome 4, Palace 14, Arena 21, Factory 14, Pike 14, Pyramid 14 | Play the whole round (each streak brings the Brain, confirmed). Pyramid: at the top talk to the attendant, then walk to (17, 9). | At the last battle's start `gTrainerBattleOpponent_A` == 1022; after the round the facility's silver symbol flag is set, `SB2+0xD00` is not 0, the streak is 35, 5, 21, 28, 21, 28, 21, and BP rose by 15, 13, 15, 12, 14, 11, 16 (the table award + 10) | P2 | R/f | 7 |
 | BRN-02 | Entering the Brain battle at speed | Tower at streak 28 after six wins, stopped before the game draws the last battle's transition | As SPX-11, with the table's first entry | As SPX-11, with `gTrainerBattleOpponent_A` == 1022: the battle starts at both speeds, sooner at 3x. (There is no Brain-only transition: the Brain gets one of the same 12, `src/battle_setup.c:919`. Appendix A, 19.) | P2 | R/f | |
 | XFC-01 | Same battle at every speed, from the first battle frame | `first:` states: Tower doubles, Dome, Factory, Pike single room, Pike wild room, Pyramid trainer, Pyramid wild. (Tower singles and multi, Arena and Palace are SPD-45 to SPD-48.) | Load the state; set 1x, 2x, 3x, and 1x with R held; `autobattle` with traces | `compare()` of `battle_speed.py` finds nothing (result, cries, long sounds, menu hashes), with its length limits replaced by 0.85 for 2x and 0.80 for 3x and R [doc3: 0.59 to 0.67 and 0.47 to 0.64; these seven battles take 0.58 to 0.62 and 0.44 to 0.52]; `sBattleRecords` equal (all seven record) | P0 | R/q | 7 |
-| XFC-02 | L+R in each facility's first battle | `first:` states of Tower, Dome, Palace, Arena, Pike, Pyramid | INF-07's steps at the first action menu | INF-07's check, with the same piece left out | P1 | R/f | 6 |
+| XFC-02 | L+R in each facility's first battle | `first:` states of Tower, Dome, Palace, Arena, Pike, Pyramid | INF-07's steps at the first action menu | INF-07's check | P1 | R/f | 6 |
 | XFC-03 | Dome and Pyramid transitions at speed | The first trainer battle of a Dome and of a Pyramid challenge, stopped before the game draws its transition (wild Pyramid battles have transitions of their own) | As SPX-11 for the 4 Dome and 3 Pyramid table entries | As SPX-11 | P1 | R/f | 7 |
 | XFC-04 | Pyramid battles are eligible for speed | stats ROM, Pyramid trainer and wild `first:` states made on that ROM | 3x | `stepsHist[3]` > 0 and `frames` > 0 | P1 | T/f | 2 |
 
@@ -866,21 +873,23 @@ Each canary runs one existing test against an input that was broken on purpose a
 | CAN-07 | A damaged save is noticed | one byte flipped in the v1.48 fixture's SaveBlock1 data | SAV-01, SAV-02 | Both FAIL | P0 | R/q | |
 | CAN-08 | A dead damage preview is noticed | `DamagePreview_Update` returns at once | PRV-01 | FAIL (its wait for the forecast is a check, section 5.3) | P0 | R/q | |
 
-## 9. Suspected bugs (expected failures)
+## 9. Known bugs (expected failures)
 
-BUG-01 to BUG-06 were found by reading the source, BUG-07 to BUG-09 while the suite was built (EDT-06, INF-07 and SPX-14 ran into them). All but BUG-06 are reproduced in the running game by their own tests. BUG-06 is confirmed in the source as it is compiled; what the game then reads was not looked at. Each test states what a player would expect in one check (`t.known_bug`), which is expected to fail today; its other checks, that the setup is right and that the wrong result is the one described here, must hold. It then reports XFAIL with its bug ID, in a separate list. A pass (XPASS) fails the run, so a fix or a wrong test gets looked at. When Andrew decides (fix, document, or "works as intended"), the test moves into the normal tables or is deleted. These are recommendations, not decisions.
+A bug that is known and not fixed gets a row here, `XF-nn`, in a table with the columns of section 8 and one for its bug ID, and its part in `XF_PARTS` (`lib/registry.py`). Its test states what a player would expect in one check (`t.known_bug`), which is expected to fail; its other checks, that the setup is right and that the wrong result is the one described, must hold. It then reports XFAIL with its bug ID, in a separate list. A pass (XPASS) fails the run, so a fix or a wrong test gets looked at. After a fix the test moves into the tables of section 8.
 
-| ID | Bug | Name | Setup and steps | Check that is expected to fail | Why (source) | Pri | Tier | Cases |
-|---|---|---|---|---|---|---|---|---|
-| XF-01 | BUG-01 | Shiny box Pokemon stay shiny for every trainer ID | (a) Static: take `GetShinyPersonalityForOtId` out of `src/preset_parties.c:807`, compile it for the PC and run it for all 65,536 values of `otHi ^ otLo` over the 83 shiny baked personalities. (b) Live: BOX-05's steps with trainer ID `0xFFFE0000`. | (a) No value gives a personality that isn't shiny. (b) All 83 are shiny. Must hold today: (a) 277 values or none do; the function and its one use still look as the test expects (else ERROR); (b) none of the 83 or all are shiny, and each is in its place with the player's ID. | The search steps the low half by 0x100 and then by 2; for some IDs no candidate has the wanted nature, and line 826 returns the old, non-shiny personality. 277 of 65,536 values fail for at least one Pokemon; `0xFFFE` fails for all 83, the RECOMMENDED party included [sim, and seen live]. About 0.4 percent of new games. Each failed search also takes about 2 seconds: with `0xFFFE0000` the game stands still for 9,677 frames (2 min 40 s) after the style is chosen. | P2 | R/f | 2 |
-| XF-02 | BUG-02 | Re-keyed shiny Pokemon keep their gender | BOX-05's steps with trainer ID `0x00003F43`, which reaches the fallback loop, changes 6 genders and loses no shiny [sim] | Gender of each of the 83 equals the baked one. Must hold today: exactly slots 11, 16 and 28 of boxes 10 and 13 differ, or none; all 83 are shiny. | The fallback loop (line 820) keeps only bit 0 of the low byte, which holds the gender. 9,935 values reach the fallback for at least one Pokemon [sim]. The comment says "practically never reached", and `docs/2-engineering.md` promises the same gender. | P2 | R/f | |
-| XF-03 | BUG-03 | Mew and Deoxys from the PC obey | Debug single battle, `gDebugFrontierRules` 0; party slot 0 is box 8 slot 5 (Mew), then slot 21 (Deoxys), copied in with a stub call of `BoxMonToMon` before the battle starts; at the action menu write `gBattlerAttacker` = 0; `call IsMonDisobedient` | r0 == 0 | `IsBattlerModernFatefulEncounter` (`src/battle_util.c:3899`) needs the fateful-encounter bit for these two species; it is 0 in the baked data [sim: decoded], so badges and OT are never looked at and the obedience level stays 0. Outside the Frontier they never obey. `docs/1-overview.md` says every PC Pokemon obeys. Both are banned from the facilities, so it only shows elsewhere. Reproduced: r0 is 1 for both. | P2 | R/f | 2 |
-| XF-04 | BUG-04 | Brick Break through Reflect: predicted equals real | Foe side has Reflect; attacker uses Brick Break; method of section 7.10 | The damage before the roll is the predicted maximum. Must hold today: Reflect is up, and the real damage is the predicted or twice that. | The battle script removes the screens before the damage command (`data/battle_scripts_1.s:2418`); the calculator passes the live side status (`src/battle_info_damage.c:225`) and has no Brick Break case, so it shows about half (reproduced: 71 predicted, 140 real). | P2 | R/f | |
-| XF-05 | BUG-05 | A new game has a heal location at the Frontier | `overworld:vanilla+` | `SB1+0x1C` (8 bytes) is not all zero | The skipped truck script used to set it (`data/maps/InsideOfTruck/scripts.inc:25`). It stays zero, which is Petalburg City, until the player enters the Frontier's Pokemon Center (`data/maps/BattleFrontier_PokemonCenter_1F/scripts.inc:7`). A white-out or Teleport before that would go to Petalburg. Both fixtures show the zeros [fix]. Reproduced. | P2 | R/q | |
-| XF-06 | BUG-06 | Factory IV lookup stays inside its table | source | The comparison that is compiled at `src/battle_factory.c:750` is `>=` | With `BUGFIX` undefined the test is `>`, so at a Factory streak of 56 to 62 the lookup reads one row past `sFixedIVTable`. Vanilla has this for rentals; since the v1.28 fix the opponents' IVs use the Factory streak and reach it too. The value read depends on link order, so no run-time value is asserted. | P2 | S/q | |
-| XF-07 | BUG-07 | R on Friend gives the most friendship | Editor (as EDT-06): A on Friend, L (0), A; A, R, A | Friendship is 255 | `GetNumberSpec` gives EVs an R value of 252, because 255 wastes three points. Its test `cell >= CELL_EV1` (`src/pokemon_editor.c:1482`) also takes `CELL_FRIEND`, which is numbered after the EVs, so R stops at 252. The file's own header says R goes to the maximum. UP still reaches 255. Reproduced. This is the one check that EDT-06[friendship] leaves to this row. | P2 | R/f | |
-| XF-08 | BUG-08 | Looking at a benched Pokemon leaves the last used ability alone | INF-07's steps | `gLastUsedAbility` is as before | `GetAbilityBySpecies` (`src/pokemon.c:4566`) stores its answer in `gLastUsedAbility`. The screen calls it for every Pokemon that is not in battle, in `GatherPageData` (`src/battle_info_screen.c:1682`) and in `DamageCalc_InitMon` (`src/battle_info_damage.c:115`), both outside the calculator's save and restore. The screen's header says nothing in the battle state is modified. Reproduced, but no effect on play was found: other values written to it at every action menu changed none of 7 debug battles. This is the one piece that INF-07 leaves to this row. | P2 | R/f | |
-| XF-09 | BUG-09 | The "switch?" question is a menu like the others | Statistics ROM, SPX-14's battle at 3x with style SHIFT, up to "Will you change POKeMON?"; 20 frames | Every frame takes one step, and the HOLD R tab is hidden. Must hold today: all 20 take one step or all take three. | `PlayerControllerWantsInput` (`src/battle_controller_player.c:247`), which `src/battle_speed.c:178` and `:275` ask, looks only at the controllers. This question is a box of the battle script (`Cmd_yesnobox`), so it runs at battle speed and the tab stays. `docs/1-overview.md` and `docs/3-technical.md` promise otherwise. Reproduced. One press still answers once (SPX-14), so only the look differs. | P2 | T/f | |
+There is none at v1.50. Up to v1.49 there were nine. v1.50 fixed them (`docs/5-v150-bugfixes.md`), and these tests hold them:
+
+| Bug | What it was | Was | Now tested by |
+|---|---|---|---|
+| BUG-01 | Shiny box Pokemon were not shiny for 277 of 65,536 trainer IDs, and the game stood still for up to 2 min 40 s | XF-01 | BOX-10 |
+| BUG-02 | Some shiny box Pokemon changed gender, for 8,107 of 65,536 trainer IDs | XF-02 | BOX-11, BOX-10 |
+| BUG-03 | Mew and Deoxys from the PC did not obey outside the Frontier | XF-03 | NG-19 |
+| BUG-04 | The damage calculator counted the screens that Brick Break breaks | XF-04 | CALC-11 |
+| BUG-05 | A new game had no heal location: a white-out led to Petalburg City | XF-05 | NG-20; old saves: SAV-02, SAV-03, SAV-05, SAV-06, SAV-08 |
+| BUG-06 | From a Factory streak of 49 (rentals) or 56 (opponents) IVs were read past their table | XF-06 | FAC-12 |
+| BUG-07 | R on Friend stopped at 252 | XF-07 | EDT-06[friendship] |
+| BUG-08 | The L+R screen changed `gLastUsedAbility` | XF-08 | INF-07, XFC-02 |
+| BUG-09 | The "switch?" question ran at battle speed and kept the HOLD R tab | XF-09 | SPX-15, SPX-14 |
 
 ## 10. Coverage matrix
 
@@ -895,12 +904,12 @@ Every line of the README's "What's in it" and every changelog entry, mapped to t
 | INSTANT text speed (in battle too) | TXT-01 to TXT-04, SPD-22 to SPD-25, OPT-02 |
 | Battle speed (wipe and intro included, same results, menus and sound at normal speed) | SPD-02 to SPD-21, SPD-26, SPD-27, SPD-35, SPD-41 to SPD-48, SPX-02, SPX-11, XFC-01, XFC-03; sound by ear: M-07 |
 | Hold R to speed up, HOLD R tab | SPD-28 to SPD-34, SPX-04 to SPX-10, INF-15, OPT-01; the tab's look: M-06 |
-| In-battle info (L+R), damage estimates, Factory screens | INF-01 to INF-19 (what the screen shows: INF-17 to INF-19), CALC-01 to CALC-10, FAC-05, FAC-06, XFC-02 |
+| In-battle info (L+R), damage estimates, Factory screens | INF-01 to INF-19 (what the screen shows: INF-17 to INF-19), CALC-01 to CALC-11, FAC-05, FAC-06, XFC-02 |
 | Damage preview | PRV-01 to PRV-08; the flicker's look: M-04 |
 | Pokemon editor (species, nature, ability, item, ball, moves, PP, IVs, EVs and the rest) | EDT-01 to EDT-15 |
 | Free move services | TUT-01, TUT-02, TUT-05, TUT-06 |
 | Starting items | NG-09, NG-10 |
-| All eight badges (HMs in the field, other OT obeys) | NG-06, NG-15, NG-16; Mew and Deoxys: XF-03 |
+| All eight badges (HMs in the field, other OT obeys) | NG-06, NG-15, NG-16; Mew and Deoxys: NG-19 |
 | Fixes: Factory IVs | FAC-08, FAC-09 |
 | OPTION toggles, GUIDE | OPT-01, OPT-08, INF-11, INF-03, EDT-10, TUT-03, FAC-08, KS-01, KS-02, PRV-04 |
 | Title screen | TTL-01 to TTL-03; the look: M-01 |
@@ -933,18 +942,18 @@ Every line of the README's "What's in it" and every changelog entry, mapped to t
 | v1.31: info screen on Factory rental and swap screens | FAC-05, FAC-06, FAC-07 |
 | v1.30: L+R info screen | INF-01 to INF-15, INF-17, INF-19 |
 | v1.29: keeping the streak became optional | KS-01, KS-02, OPT-01 |
-| v1.28: Factory IV scaling fixed | FAC-08 |
+| v1.28: Factory IV scaling fixed | FAC-08, FAC-12 |
 | v1.27: quitting no longer resets the streak, all 7 facilities | KS-01 (7 cases), KS-03 |
 | v1.26: one of each HM | NG-09, NG-16 |
 | v1.25: curated starting items, recommended sample teams | NG-09, NG-10, STY-01, BOX-03 |
 | v1.24: RECOMMENDED is the first choice | STY-01, STY-05, NG-12 |
 | v1.23: banner glitch fixed; clearer confirm text | Not testable headlessly: M-01 (banner), M-13 (wording) |
 | v1.22: party always level 50 | STY-01, STY-02, STY-04 |
-| v1.2: Tower boxes (30 sets at L50 and L100, sample teams, shiny, Hidden Power types); style menu | BOX-01, BOX-03, BOX-05, STY-02, STY-03; shiny for every trainer ID: XF-01 |
+| v1.2: Tower boxes (30 sets at L50 and L100, sample teams, shiny, Hidden Power types); style menu | BOX-01, BOX-03, BOX-05, STY-02, STY-03; shiny for every trainer ID: BOX-10, BOX-11 |
 | v1.1: lots of items; free tutors and move services | NG-09, TUT-01, TUT-05, TUT-06 |
 | v1.0: start at the Frontier, pick a team, pre-filled boxes, debug menu | NG-01, NG-08, STY-01, BOX-03, MNU-02 |
 
-All seven facilities (requested, and implied by "every facility open"): the doors NG-17 and NG-18; TWR-01 to TWR-08, DOM-01 to DOM-04, PAL-01 to PAL-04, ARE-01 to ARE-03, FAC-01 to FAC-11, PIK-01 to PIK-05, PYR-01 to PYR-09, KS-01 to KS-05, BRN-01, XFC-01. Save and reload: OPT-03, BOX-08, EDT-12, SAV-06, SAV-07, TWR-06.
+All seven facilities (requested, and implied by "every facility open"): the doors NG-17 and NG-18; TWR-01 to TWR-08, DOM-01 to DOM-04, PAL-01 to PAL-04, ARE-01 to ARE-03, FAC-01 to FAC-12, PIK-01 to PIK-05, PYR-01 to PYR-09, KS-01 to KS-05, BRN-01, XFC-01. Save and reload: OPT-03, BOX-08, EDT-12, SAV-06, SAV-07, TWR-06.
 
 ## 11. Mutation proof
 
@@ -958,7 +967,7 @@ Cost, measured on 4 cores: with build and tests half of the mutants take 11 seco
 
 ### 11.2 Mutants
 
-Line numbers are for `bd0047a87`. Each patch carries three lines of context so it fails loudly when the source moves.
+Line numbers are for `bd0047a87`; MUT-101 and up are for v1.50 and name the function instead. Each patch carries three lines of context so it fails loudly when the source moves.
 
 | ID | Where | Change | Must fail |
 |---|---|---|---|
@@ -1011,7 +1020,7 @@ Line numbers are for `bd0047a87`. Each patch carries three lines of context so i
 | MUT-47 | `src/battle_speed.c:178` | Delete the `STOP_MENU` test (lines 178 and 179) | INF-13[f]: the grace counter then counts steps, not frames; SPX-14 |
 | MUT-48 | `src/battle_speed.c:133` | Swap 2X and 3X | SPD-29, SPD-30, SPX-09 |
 | MUT-49 | `src/battle_speed.c:139` | `<=` becomes `<` | SPD-32, SPD-33, SPX-10 |
-| MUT-50 | `src/battle_speed.c:275` | Drop `&& !PlayerControllerWantsInput()` | SPD-29, INF-15 |
+| MUT-50 | `src/battle_speed.c:275` | Drop `&& !IsPlayerChoosing()` | SPD-29, INF-15 |
 | MUT-51 | `src/battle_anim.c:494` | Condition always true | SPD-07, SPD-12, SPD-17: at 2x and 3x long sounds are stopped too early (SPD-02 has none) |
 | MUT-52 | `src/palette.c:121` | Remove the hardware-fade test (two lines) | SPD-02, SPD-07, SPD-12, SPD-17: at 2x and 3x the first fade to a move's background never ends, and `battle_speed.py` reports the battle that runs out of frames as FAIL |
 | MUT-53 | `src/battle_transition_frontier.c:381` | Remove the first-step guard | SPX-12 |
@@ -1056,6 +1065,17 @@ Line numbers are for `bd0047a87`. Each patch carries three lines of context so i
 | MUT-98 | `src/battle_info_screen.c:1445` | The icon's Pokemon becomes slot 0 | INF-04 |
 | MUT-99 | `src/pokemon_editor.c:874` | Delete the line (a new move keeps the old move's PP) | EDT-08[new move] |
 | MUT-100 | `src/save.c:747` | Both loops of `SAVE_LINK` stop at `SECTOR_ID_SAVEBLOCK1_START` (a challenge save writes the sectors with ids 0 and 1 and leaves out 2 to 4) | SAV-09, TWR-06, DOM-03, PAL-03, ARE-03, FAC-11, PIK-04. (Not PYR-07: the REST of a Pyramid floor is the START menu's full save.) |
+| MUT-101 | `src/preset_parties.c`, `GetShinyPersonalityForOtId` | Drop `^ i`: one high half per low half | BOX-10 |
+| MUT-102 | the same | The low byte becomes its bit 0 | BOX-10[all trainer IDs], BOX-11 |
+| MUT-103 | `src/battle_util.c`, `IsMonDisobedient` | Mew and Deoxys return early, disobedient | NG-19 |
+| MUT-104 | `src/battle_info_damage.c`, `BaseDamage` | Brick Break leaves Reflect | CALC-11 |
+| MUT-105 | `src/new_game.c`, `NewGameInitData` | Delete `SetLastHealLocationWarp` | NG-20 |
+| MUT-106 | `src/overworld.c`, `CB2_ContinueSavedGame` | The test for a missing heal location never holds | SAV-02, SAV-03, SAV-06 |
+| MUT-107 | `src/battle_factory.c`, `GetFactoryMonFixedIV` | `>=` becomes `>` (the old bug) | FAC-12 |
+| MUT-108 | `src/pokemon_editor.c`, `GetNumberSpec` | Drop `cell <= CELL_EV6` (the old bug) | EDT-06[friendship] |
+| MUT-109 | `src/battle_info_screen.c`, `GatherPageData` | `GetAbilityBySpecies` again | INF-07 |
+| MUT-110 | `src/battle_info_damage.c`, `DamageCalc_InitMon` | `GetAbilityBySpecies` again | INF-07 |
+| MUT-111 | `src/battle_speed.c`, `IsPlayerChoosing` | The YES/NO box is never seen | SPX-14, SPX-15 |
 
 ### 11.3 Mutants not to use
 
@@ -1078,7 +1098,7 @@ CAN-01 to CAN-08 (section 8.12) are the cheap subset: no rebuild, a few minutes 
 | Wording: guide, preset text, confirm text | Tests check that the ROM's text is shown, not that it reads well. | M-13 |
 | Other emulators and flash carts | Only libmgba 0.10.2 is used. | M-08, M-14 |
 | Out-of-memory paths of the info screen and editor | Reachable only by filling the heap by hand. Low value. | none |
-| High streaks (Factory 56 and up, ribbons) | Reachable only by poking; the IV read past the table depends on link order (XF-06). | none |
+| High streaks (Factory 56 and up, ribbons) | Reachable only by poking. The IV lookup at those streaks: FAC-12. | none |
 
 Manual checklist (about 15 minutes in mGBA with a release candidate):
 
@@ -1106,13 +1126,13 @@ Part 0 is built first, up to its gate 0a. Parts 1 to 7 and 10 can then be built 
 | Part | Builds | Owns (only this part edits these) | Needs | Done when | Size [est] |
 |---|---|---|---|---|---|
 | 0 harness | `setup.sh`, `run.sh`, vendored libmgba, compiler wrapper, interactive `gbarun`, call stub, `lib/` with the mutation runner `lib/mutate.py`, offset probe, all of `offsets/private/` seeded from section 7.6, cached states, the SPD mapping of section 8.6, journal, report | `tools/headless/gbarun.c`, `tools/headless/README.md` (the new commands), `.gitattributes`, `tools/regress/{setup.sh,run.sh,VENDORED.md,README.md}`, `tools/regress/{vendor,lib,stub,cc-wrap,offsets}/`, `tests/test_harness.py`, `tests/test_legacy.py`, `mutants/part0/` | nothing | **Gate 0a** (opens the other parts): HAR-01 to HAR-04, HAR-06 to HAR-11, HAR-13 and HAR-14 pass; the 50 SPD cases pass through `run.sh` with `libmgba-dev` installed and without it; states `title`, `preset-menu`, `overworld:*`, `action:*` build; `--mutants MUT-87` kills SPD-28. **Gate 0b** (after all parts): HAR-05, HAR-12, and HAR-13 over every part. | large: about 250 lines of C, 2,000 of Python |
-| 1 new game | TTL, NG, PRE, STY, MNU; XF-03, XF-05 | `tests/test_newgame.py`, `parties/ng_*.txt`, `mutants/part1/` | 0a | its rows pass (XF rows XFAIL); MUT-01 to MUT-13, MUT-20, MUT-21, MUT-27, MUT-28 killed | medium |
+| 1 new game | TTL, NG, PRE, STY, MNU | `tests/test_newgame.py`, `parties/ng_*.txt`, `mutants/part1/` | 0a | its rows pass; MUT-01 to MUT-13, MUT-20, MUT-21, MUT-27, MUT-28 killed | medium |
 | 2 options | OPT, TXT, TUT | `tests/test_options.py`, `tests/test_tutors.py`, `parties/tutor_*.txt`, `mutants/part2/` | 0a | rows pass; MUT-14 to MUT-19, MUT-29, MUT-42, MUT-43, MUT-84, MUT-85, MUT-95 killed | medium |
-| 3 boxes, editor | BOX, EDT; XF-01, XF-02, XF-07 | `drivers/pc.py` (the PC and the party menu's action list), `tests/test_boxes.py`, `tests/test_editor.py`, `parties/edit_*.txt`, `mutants/part3/` | 0a | rows pass; MUT-22 to MUT-26, MUT-39 to MUT-41, MUT-89 to MUT-91, MUT-94, MUT-99 killed (MUT-40's PIK-05 once part 7 is built) | large |
-| 4 battle tools | INF, CALC, PRV; XF-04, XF-08 | `tests/test_info.py`, `tests/test_calc.py`, `tests/test_preview.py`, `parties/calc_*.txt`, `fixtures/pixel_hashes.json`, `mutants/part4/` | 0a | rows pass; MUT-30 to MUT-38, MUT-47, MUT-86, MUT-96 to MUT-98 killed | large |
-| 5 speed | SPX; XF-09 | `tests/test_speed.py`, `parties/spx_*.txt`, `mutants/part5/` | 0a | rows pass on both ROMs; MUT-44 to MUT-46, MUT-48 to MUT-53, MUT-88 killed | medium |
+| 3 boxes, editor | BOX, EDT | `drivers/pc.py` (the PC and the party menu's action list), `tests/test_boxes.py`, `tests/test_editor.py`, `parties/edit_*.txt`, `mutants/part3/` | 0a | rows pass; MUT-22 to MUT-26, MUT-39 to MUT-41, MUT-89 to MUT-91, MUT-94, MUT-99 killed (MUT-40's PIK-05 once part 7 is built) | large |
+| 4 battle tools | INF, CALC, PRV | `tests/test_info.py`, `tests/test_calc.py`, `tests/test_preview.py`, `parties/calc_*.txt`, `fixtures/pixel_hashes.json`, `mutants/part4/` | 0a | rows pass; MUT-30 to MUT-38, MUT-47, MUT-86, MUT-96 to MUT-98 killed | large |
+| 5 speed | SPX | `tests/test_speed.py`, `parties/spx_*.txt`, `mutants/part5/` | 0a | rows pass on both ROMs; MUT-44 to MUT-46, MUT-48 to MUT-53, MUT-88 killed | medium |
 | 6 facilities A | TWR, DOM, PAL, ARE and their `lobby:` and `first:` states | `drivers/{lobby,tower,dome,palace,arena}.py`, `tests/test_fac_a.py`, `parties/fac_*.txt`, `mutants/part6/` | 0a | rows pass; each driver exposes `enter(mode, level)`, `next_battle()`, `finish_round()`, `rest()`; MUT-76 to MUT-79 killed | large |
-| 7 facilities B | FAC, PIK, PYR and their states; XF-06 | `drivers/{factory,pike,pyramid}.py`, `tests/test_fac_b.py`, `mutants/part7/` (no party files: `lobby.py` takes the items off part 6's party for the Pyramid) | 0a (uses `drivers/lobby.py` read-only once part 6 has it; until then its own copy of the lobby steps inside its drivers) | rows pass; same driver interface; MUT-62 to MUT-68, MUT-80 to MUT-83 killed | large (the Pyramid run is the riskiest driver, the swap screen second) |
+| 7 facilities B | FAC, PIK, PYR and their states | `drivers/{factory,pike,pyramid}.py`, `tests/test_fac_b.py`, `mutants/part7/` (no party files: `lobby.py` takes the items off part 6's party for the Pyramid) | 0a (uses `drivers/lobby.py` read-only once part 6 has it; until then its own copy of the lobby steps inside its drivers) | rows pass; same driver interface; MUT-62 to MUT-68, MUT-80 to MUT-83 killed | large (the Pyramid run is the riskiest driver, the swap screen second) |
 | 8 rules | KS, BRN, XFC | `tests/test_rules.py`, `mutants/part8/` | 6, 7 | rows pass; MUT-54 to MUT-61, MUT-92, MUT-93 killed | medium |
 | 9 saves | SAV, the fixture maker | `tests/test_saves.py`, `tests/make_fixture.py`, `fixtures/*-save.gz`, `mutants/part9/` | 0a; part 6's Tower driver for SAV-07, SAV-09 and SAV-10 | rows pass or SKIP as specified; MUT-69 to MUT-71, MUT-100 killed | medium |
 | 10 table | PKD | `tests/test_pkdaisy.py`, `fixtures/pkdaisy_keys.txt`, `mutants/part10/` | 0a | rows pass; MUT-72 to MUT-75 killed | small |
@@ -1181,24 +1201,24 @@ Found while reading for this spec. The tests follow the code. Each line is a rec
 | 1 | `README.md:20`, `:95`, `:109`, `:111`: the streak is kept on "save-and-quit" | Only quitting **without** saving is changed (`data/maps/BattleFrontier_BattleTowerLobby/scripts.inc:48`). REST never reset a streak. `docs/1-overview.md` and `docs/3-technical.md` say it correctly. | Reword the README lines |
 | 2 | `docs/3-technical.md:207`: for all five option flags "clear = Frontier Start behavior" | For KEEP STREAK clear is the vanilla reset (`src/option_menu.c:194`) | Note the exception |
 | 3 | `docs/3-technical.md:241`: the kept path only resets the status and the temp var | The Dome also sets its attempted bit (`data/maps/BattleFrontier_BattleDomeLobby/scripts.inc:40`); the Factory's reset path also zeroes rents (`data/maps/BattleFrontier_BattleFactoryLobby/scripts.inc:33`) | Add both |
-| 4 | `docs/1-overview.md:30`: every PC Pokemon obeys you | Not Mew and Deoxys outside the Frontier (`src/battle_util.c:3899`, XF-03) | Fix the data or the sentence |
+| 4 | `docs/1-overview.md:30`: every PC Pokemon obeys you | Not Mew and Deoxys outside the Frontier (`src/battle_util.c:3899`, BUG-03) | Fixed in v1.50: they obey |
 | 5 | `docs/1-overview.md:28`: Tower fighters "at both levels" | Box 11's three fighters exist at L50 only (`src/preset_parties.c:1332`) | Reword |
 | 6 | `docs/3-technical.md:52` and the comment at `src/new_game.c:236`: berries overflow to the PC | 43 berries fit the 46 slots; the PC holds only the Potion [fix] | Drop the remark |
 | 7 | `docs/3-technical.md:13`, `tools/headless/README.md:10`: the smoke test checks that NEW GAME ends on the overworld | `cb2` is set to `CB2_Overworld` before the new-game script runs (`src/overworld.c:1549`), so the check passes with the guide still up | Point to NG-01, or strengthen the smoke check |
 | 8 | `docs/3-technical.md:108`: three display registers are saved | Ten are (`src/battle_info_screen.c:406`) | List them or say "the display registers" |
-| 9 | `docs/2-engineering.md:57`: "no second implementation to drift out of sync" | The type chart, STAB, the roll, and several power tables are copies in `src/battle_info_damage.c`; Brick Break has drifted (XF-04) | Soften the sentence |
+| 9 | `docs/2-engineering.md:57`: "no second implementation to drift out of sync" | The type chart, STAB, the roll, and several power tables are copies in `src/battle_info_damage.c`; Brick Break had drifted (BUG-04, fixed in v1.50) | Softened in v1.50 |
 | 10 | `docs/2-engineering.md:45`: "No battle state is written" | `gBattlerInMenuId` and `gMultiUsePlayerCursor` are written (harmless); outside the Frontier, time on the screen moves the RNG, as any pause does | Say "nothing that changes the battle" |
 | 11 | `README.md:24` can be read as damage estimates on the Factory screens too | List mode has no damage view (`src/battle_info_screen.c:619`) | Reword |
 | 12 | `docs/3-technical.md:189`: `PokemonEditor_IsAllowed()` is the gate | The debug menu's entries don't call it (`src/debug.c:3727`), so R + START edits even with EDIT off or in the Pyramid | Note it |
 | 13 | "Free tutors" | With FREE TUTORS on, the tutor still says "my lessons don't come free" and the list still shows prices (`data/maps/BattleFrontier_Lounge7/scripts.inc:309`) | Change the text or note it |
 | 14 | `docs/pokedaisy.md:41`: the table is at `0x087833DC` | That was one earlier build; the address moves with every build | Say "for example" |
-| 15 | `docs/3-technical.md:237`: the Factory "always takes the BUGFIX path" | Only for the streak lookup. The table-bound check stays vanilla (`src/battle_factory.c:750`, XF-06) | Narrow the sentence |
+| 15 | `docs/3-technical.md:237`: the Factory "always takes the BUGFIX path" | Only for the streak lookup. The table-bound check stays vanilla (`src/battle_factory.c:750`, BUG-06) | Fixed in v1.50: both take it |
 | 16 | `README.md:19`: styles "Speed Control", "Rain" | The menu prints SPEED and RAIN DANCE | Harmless; align if wanted |
 | 17 | README and `docs/1-overview.md`: the same results at every speed | True from the first frame of the battle. The opening runs before it with the per-frame random draw still on, so a faster opening gives the battle a different seed (rule D4). | One clarifying clause |
 | 18 | Comments: `include/preset_parties.h` ("fills all 8 PC boxes"); the comment above `GetFactoryMonFixedIV` in `src/battle_factory.c` (describes the Tower-streak mistake as current) | 14 boxes; the hack fixed that mistake in `src/battle_tower.c:1841` | Update the comments |
 | 19 | `README.md:76`, `docs/1-overview.md:36`: openings are faster, "Brain face-offs too" | There is no Brain-only opening. `GetSpecialBattleTransition` (`src/battle_setup.c:919`) has no Brain case, so the Brain gets one of the same 12 Frontier transitions, which are sped up (BRN-02) | Drop the clause or say "Brain battles too" |
 | 20 | `README.md` v1.2 entry: "Two-page fighting-style menu" | The menu is now one list of 8 (`src/data/script_menu.h:779`) | None needed: it describes that version |
-| 21 | `docs/3-technical.md:170` and the comment at `src/battle_speed.c:23`: menus stay at one step per frame; `docs/1-overview.md:37`: the HOLD R tab is hidden at menus | Not at "Will you change POKeMON?" (style SHIFT). It is a box of the battle script (`Cmd_yesnobox`), and `PlayerControllerWantsInput` (`src/battle_controller_player.c:247`) looks only at the controllers: at 3x each of its frames takes three steps, and the tab stays on the screen [seen live]. Nothing in it counts frames, so one press still answers once (BUG-09, XF-09) | Name the exception, or let `STOP_MENU` and the tab know the box |
+| 21 | `docs/3-technical.md:170` and the comment at `src/battle_speed.c:23`: menus stay at one step per frame; `docs/1-overview.md:37`: the HOLD R tab is hidden at menus | Not at "Will you change POKeMON?" (style SHIFT). It is a box of the battle script (`Cmd_yesnobox`), and `PlayerControllerWantsInput` (`src/battle_controller_player.c:247`) looks only at the controllers: at 3x each of its frames takes three steps, and the tab stays on the screen [seen live]. Nothing in it counts frames, so one press still answers once (BUG-09) | Fixed in v1.50: they know the box |
 
 ## Appendix B. Questions for Andrew
 
@@ -1207,7 +1227,7 @@ The build can start without answers. Each has a default.
 | # | Question | Default if no answer |
 |---|---|---|
 | 1 | Will you make the v1.46 release save once on your PC (section 8.10: two commands, needs your clean ROM)? | Yes, whenever convenient. Until then SAV-04 is SKIP and the README's "not tested yet" note stays. |
-| 2 | The nine suspected bugs (section 9): fix, document, or leave? | Leave the code alone; keep them as XFAIL so each run reminds you. Recommended order to look at: BUG-01 and BUG-02 (about one new game in 240 gets at least one box Pokemon that should be shiny and is not), BUG-04, BUG-03, BUG-05, BUG-07 (one condition), BUG-09, BUG-06, BUG-08 (no effect found). |
+| 2 | The nine suspected bugs (section 9): fix, document, or leave? | Answered: fixed in v1.50. |
 | 3 | Is a 7 MB tarball of mGBA source in the repo's history acceptable? | Yes. The alternative is a download in `setup.sh` with a pinned checksum, which is smaller but makes setup depend on GitHub staying reachable. |
 | 4 | Which mismatches of Appendix A should become doc fixes in the next release? | Numbers 1, 4, 7 and 13, because players can run into them. |
 | 5 | Should the suite replace the three test steps in CI after it has been green for a while, or run next to them? | Next to them for one release, then replace. |

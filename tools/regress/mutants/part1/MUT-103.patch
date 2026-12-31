@@ -1,0 +1,13 @@
+diff --git a/src/battle_util.c b/src/battle_util.c
+index 89f2597..e3fb8f4 100644
+--- a/src/battle_util.c
++++ b/src/battle_util.c
+@@ -3907,6 +3907,8 @@ u8 IsMonDisobedient(void)
+     if (GetBattlerSide(gBattlerAttacker) == B_SIDE_OPPONENT)
+         return DISOBEDIENCE_OBEDIENT;
+ 
++    if (gBattleMons[gBattlerAttacker].species == SPECIES_MEW || gBattleMons[gBattlerAttacker].species == SPECIES_DEOXYS)
++        return DISOBEDIENCE_IGNORED;
+     // v1.50: vanilla also wants the fateful-encounter bit of a Mew or Deoxys here, or it never
+     // obeys. This hack hands both out (PC boxes, EDIT), so they follow the rules for any Pokemon.
+     if (gBattleTypeFlags & BATTLE_TYPE_INGAME_PARTNER && GetBattlerPosition(gBattlerAttacker) == 2)

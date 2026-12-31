@@ -1,6 +1,7 @@
-"""TTL, NG, PRE, STY, MNU: title screen, new game, presets, styles, menus (section 8.2); XF-03 and XF-05 (section 9)."""
+"""TTL, NG, PRE, STY, MNU: title screen, new game, presets, styles, menus (section 8.2)."""
 import json
 import re
+import struct
 import zlib
 
 import battle
@@ -628,11 +629,12 @@ def debug_menu_needs_both(t, key):
     t.equal(g.r8('sLockFieldControls'), int(key == 'START'), 'controls locked: by the START menu only')
 
 
-# --- Suspected bugs (section 9)
+# --- Fixed in v1.50: BUG-03, BUG-05
 LEGENDARY_BOX = 8
+HEAL_LOCATION = struct.pack('<bbbxhh', 26, 14, -1, 3, 52)  # OutsideEast, before the Pokemon Center: src/data/heal_locations.json
 
 
-@test('XF-03', 'Mew and Deoxys from the PC obey', 'P2', 'R/f', cases=[('Mew', (5, 151)), ('Deoxys', (21, 410))], xfail='BUG-03',
+@test('NG-19', 'Mew and Deoxys from the PC obey', 'P1', 'R/f', cases=[('Mew', (5, 151)), ('Deoxys', (21, 410))],
       files=['tools/headless/parties/*_single.txt'])
 def boxed_mythicals_obey(t, case):
     slot, species = case
@@ -647,13 +649,10 @@ def boxed_mythicals_obey(t, case):
     if g.r16('gBattleMons') != species or g.r32('gBattleMons+0x54') != g.r32('*gSaveBlock2Ptr+0xA'):
         raise Stuck("the player's own Mew or Deoxys is not in the battle")
     ready_to_roll(g)
-    answer = disobedience(g)[0]
-    t.check(answer in (0, 1), f'IsMonDisobedient gives 0 or 1: {answer}')
-    t.known_bug(answer == 0, f"IsMonDisobedient for the player's own species {species}: got {answer}, want 0")
+    t.equal(disobedience(g)[0], 0, f"IsMonDisobedient for the player's own species {species}")
 
 
-@test('XF-05', 'A new game has a heal location at the Frontier', 'P2', 'R/q', xfail='BUG-05')
+@test('NG-20', 'A new game has a heal location at the Frontier', 'P1', 'R/q')
 def heal_location(t, _):
     g = t.game('overworld:vanilla+')
-    t.equal(g.r32('*gSaveBlock1Ptr+4'), START_LOCATION, 'location')
-    t.known_bug(any(g.rd('*gSaveBlock1Ptr+0x1C', 8)), 'SB1+0x1C (last heal location) is not all zero')
+    t.equal(g.rd('*gSaveBlock1Ptr+0x1C', 8), HEAL_LOCATION, 'SB1+0x1C: last heal location')

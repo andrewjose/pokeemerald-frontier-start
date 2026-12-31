@@ -82,3 +82,13 @@ must_fail = ["TTL-01"]
 id = "MUT-28"
 patch = "MUT-28.patch"
 must_fail = ["MNU-01", "MNU-02"]
+
+[[mutant]]  # Mew and Deoxys do not obey
+id = "MUT-103"
+patch = "MUT-103.patch"
+must_fail = ["NG-19[Mew]", "NG-19[Deoxys]"]
+
+[[mutant]]  # the heal location of a new game
+id = "MUT-105"
+patch = "MUT-105.patch"
+must_fail = ["NG-20"]

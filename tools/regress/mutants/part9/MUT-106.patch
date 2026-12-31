@@ -1,0 +1,13 @@
+diff --git a/src/overworld.c b/src/overworld.c
+index 7585f3b..f219999 100644
+--- a/src/overworld.c
++++ b/src/overworld.c
+@@ -1719,7 +1719,7 @@ void CB2_ContinueSavedGame(void)
+     // A real one never looks like that: SetWarpData gives it warpId WARP_ID_NONE (-1).
+     if (gSaveBlock1Ptr->lastHealLocation.mapGroup == 0 && gSaveBlock1Ptr->lastHealLocation.mapNum == 0
+      && gSaveBlock1Ptr->lastHealLocation.warpId == 0
+-     && gSaveBlock1Ptr->lastHealLocation.x == 0 && gSaveBlock1Ptr->lastHealLocation.y == 0)
++     && gSaveBlock1Ptr->lastHealLocation.x == 0 && gSaveBlock1Ptr->lastHealLocation.y == 1)
+         SetLastHealLocationWarp(HEAL_LOCATION_BATTLE_FRONTIER_OUTSIDE_EAST);
+ 
+     LoadSaveblockMapHeader();

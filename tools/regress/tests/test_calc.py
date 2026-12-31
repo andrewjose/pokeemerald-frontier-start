@@ -398,7 +398,7 @@ def no_trace(t, _):
     t.equal([g.rd(name, g.rom.size(name)) for name in generator], draws, 'gRngValue, gRng2Value, sRandCount')
 
 
-@test('XF-04', 'Brick Break through Reflect: predicted equals real', 'P2', 'R/f', xfail='BUG-04')
+@test('CALC-11', 'Brick Break through Reflect: predicted equals real', 'P1', 'R/f')
 def brick_break(t, _):
     g, move = begin(t, case('BRICK_BREAK SPLASH', 'STEELIX', foe_moves='REFLECT', before=[1]))
     t.check(g.r16('gSideStatuses+2') & REFLECT, 'Reflect is up on the foe\'s side')
@@ -408,5 +408,4 @@ def brick_break(t, _):
     calc.start_script(g, 0, move)
     calc.follow(g, (ROLL,), {calc.CRIT: seed_for(1)})
     real = g.r32('gBattleMoveDamage')
-    t.check(real == predicted.max or abs(real - 2 * predicted.max) <= 4, f'the real maximum is the predicted one or twice that: {real}, {predicted.max}')
-    t.known_bug(real == predicted.max, f'damage before the roll: predicted {predicted.max}, real {real}')
+    t.equal(predicted.max, real, 'the predicted maximum, against the damage before the roll')

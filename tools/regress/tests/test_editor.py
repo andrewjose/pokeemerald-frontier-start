@@ -1,4 +1,4 @@
-"""EDT: the Pokemon editor, EDIT in the party menu and the PC (section 8.4), and XF-07."""
+"""EDT: the Pokemon editor, EDIT in the party menu and the PC (section 8.4)."""
 import re
 
 import mon
@@ -471,19 +471,9 @@ def limits(t, case):
         for keys, level in ((['L'], 1), (['DOWN', 'LEFT'], 1), (['R'], 100), (['UP', 'RIGHT'], 100), (['LEFT', 'DOWN'], 89)):
             after = edit('LEVEL', keys, f'level after {"+".join(keys)}', exp=dex.exp(growth, level))
             t.equal(after.level, level, f'level after {"+".join(keys)}')
-    else:  # R alone is XF-07: it stops at 252, three short of the end
-        for keys, value in ((['L'], 0), (['DOWN', 'LEFT'], 0), (['R', 'UP', 'UP', 'UP'], 255), (['UP', 'RIGHT'], 255), (['LEFT', 'DOWN'], 244)):
+    else:
+        for keys, value in ((['L'], 0), (['DOWN', 'LEFT'], 0), (['R'], 255), (['UP', 'RIGHT'], 255), (['LEFT', 'DOWN'], 244)):
             edit('FRIEND', keys, f'friendship after {"+".join(keys)}', friendship=value)
-
-
-@test('XF-07', 'R on Friend gives the most friendship', 'P2', 'R/f', xfail='BUG-07')
-def most_friendship(t, _):
-    editor = open_editor(t, SNORLAX)
-    if editor.number('FRIEND', ['L']).friendship != 0:
-        raise Stuck('L on Friend does not give 0')
-    value = editor.number('FRIEND', ['R']).friendship
-    t.check(value in (252, 255), f'R goes to the end for EVs or to that for friendship: {value}')
-    t.known_bug(value == 255, f'friendship after R: got {value}, want 255')
 
 
 # --- Lists ------------------------------------------------------------------

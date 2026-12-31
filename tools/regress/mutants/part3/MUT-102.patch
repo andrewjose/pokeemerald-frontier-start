@@ -1,0 +1,13 @@
+diff --git a/src/preset_parties.c b/src/preset_parties.c
+index c67966f..0f52456 100644
+--- a/src/preset_parties.c
++++ b/src/preset_parties.c
+@@ -814,7 +814,7 @@ static u32 GetShinyPersonalityForOtId(u32 oldPersonality, u32 otId)
+     u32 nature = oldPersonality % NUM_NATURES;
+     u32 lo, i, personality;
+ 
+-    for (lo = oldPersonality & 0xFF; lo < 0x10000; lo += 0x100)
++    for (lo = oldPersonality & 1; lo < 0x10000; lo += 0x100)
+     {
+         for (i = 0; i < 8; i++)
+         {

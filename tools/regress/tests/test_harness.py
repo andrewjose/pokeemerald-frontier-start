@@ -352,7 +352,7 @@ def resumes(t, _):
 def registry_matches(t, _):
     built = registry.built_parts()
     rows = registry.spec_rows()
-    t.check(len(rows) == 287, f'{len(rows)} rows in the tables of sections 8 and 9 (278 + 9)')
+    t.check(len(rows) == 285, f'{len(rows)} rows in the tables of sections 8 and 9 (285 + 0)')
     stated = re.search(r'at this commit: (\d+) cases', t.read(env.SPEC))
     t.equal(sum(row[3] for row in rows.values()), int(stated[1]), 'cases in those tables, against the total that section 3.3 states')
     tests = registry.load()

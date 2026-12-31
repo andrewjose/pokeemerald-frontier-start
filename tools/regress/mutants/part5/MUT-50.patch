@@ -1,12 +1,12 @@
 diff --git a/src/battle_speed.c b/src/battle_speed.c
-index 342c9609a..9a6e33f60 100644
+index bfe975b..e600495 100644
 --- a/src/battle_speed.c
 +++ b/src/battle_speed.c
-@@ -272,7 +272,7 @@ static void UpdateBoostPrompt(void)
+@@ -281,7 +281,7 @@ static void UpdateBoostPrompt(void)
          return;
  
      boost = BattleSpeed_BoostAvailable();
--    if (boost != 0 && !PlayerControllerWantsInput())
+-    if (boost != 0 && !IsPlayerChoosing())
 +    if (boost != 0)
      {
          tile = PROMPT_TILE + (boost - 2) * 2 * PROMPT_WIDTH;

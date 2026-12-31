@@ -62,3 +62,18 @@ must_fail = ["BOX-08"]
 id = "MUT-99"
 patch = "MUT-99.patch"
 must_fail = ["EDT-08[new move]"]
+
+[[mutant]]  # the shiny values that are tried for each low half
+id = "MUT-101"
+patch = "MUT-101.patch"
+must_fail = ["BOX-10[all trainer IDs]", "BOX-10[0xFFFE0000]"]
+
+[[mutant]]  # the low byte, which holds the gender
+id = "MUT-102"
+patch = "MUT-102.patch"
+must_fail = ["BOX-10[all trainer IDs]", "BOX-11"]
+
+[[mutant]]  # R on Friend
+id = "MUT-108"
+patch = "MUT-108.patch"
+must_fail = ["EDT-06[friendship]"]

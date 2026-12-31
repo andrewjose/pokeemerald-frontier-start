@@ -33,12 +33,17 @@ SEEN_ON_AIR = 0x891 // 8, 1 << 0x891 % 8  # FLAG_SYS_TV_WATCH: every map load se
 # What CONTINUE itself changes, besides the encryption key (section 8.10). (start, end) in each block.
 CHANGES = {
     'SB2': [(0x0E, 0x13), (0xAC, 0xB0)],            # play time, key
-    'SB1': [(0x34, 0x234),                          # the map as it was on screen: used once, then cleared
+    'SB1': [(0x1C, 0x24),                           # the heal location: compared by name
+            (0x34, 0x234),                          # the map as it was on screen: used once, then cleared
             (0x234, 0x490),                         # the party: compared where it lives in RAM
             (0xA30, 0x1270),                        # object events, and their templates, which the map loads again
             (0x1270 + SEEN_ON_AIR[0], 0x1271 + SEEN_ON_AIR[0]), (0x139C, 0x13BC),  # flags and vars, but for a TV flag and the temporary vars, are compared by name
             (0x27CC, 0x2B50)],                      # TV shows: "today's rival trainer" goes on air
 }
+
+
+NO_HEAL_LOCATION = bytes(8)                                 # new games up to v1.49, until the first visit to the Pokemon Center
+HEAL_LOCATION = struct.pack('<bbbxhh', 26, 14, -1, 3, 52)  # what CONTINUE makes of it since v1.50 (BUG-05)
 
 
 def u16s(data, at, count):
@@ -52,6 +57,7 @@ def fields(sb2, sb1, pc, party, count):
     flags[SEEN_ON_AIR[0]] &= ~SEEN_ON_AIR[1]
     out = {
         'name': sb2[:8], 'gender': sb2[8], 'trainer ID': sb2[0xA:0xE], 'position': u16s(sb1, 0, 2), 'location': sb1[4:12],
+        'heal location': sb1[0x1C:0x24],
         'party count': count, 'party': party,
         'current box': pc[0], 'boxes': pc[4:0x8344], 'box names': pc[0x8344:0x83C2], 'wallpapers': pc[0x83C2:0x83D0],
         'button mode': sb2[0x13], 'options word': u16s(sb2, 0x14, 1)[0], 'R BOOST and the bits after it': sb2[0x16], 'flags': bytes(flags), 'vars': sb1[0x13BC:0x159C],
@@ -90,6 +96,9 @@ def play_time(sb2):
 
 
 def same_fields(t, got, want, where, but=()):
+    """GOT comes from a game or file after CONTINUE, WANT from the file it was given: a missing heal location has been filled in."""
+    if want['heal location'] == NO_HEAL_LOCATION:
+        want = {**want, 'heal location': HEAL_LOCATION}
     for name in want:
         if name not in but:
             t.equal(got[name], want[name], f'{name} {where}')
