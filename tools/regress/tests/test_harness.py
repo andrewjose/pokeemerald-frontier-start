@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import _socket  # only for a handle that the interface flags can be asked with; nothing is opened or sent
 import struct
 import subprocess
@@ -115,22 +116,26 @@ def legacy_tower(t, g, name='Tower single'):
     g.script(script.replace('@TOP@', top).replace('@OUT@', top))
 
 
-@test('HAR-05', "Results don't depend on `--jobs`", 'P1', 'R/f', alone=True, timeout=3600, files=['tools/regress/run.sh', 'tools/regress/tests/*.py', 'tools/regress/drivers/*.py'])
+SAMPLE = ['NG-01', 'NG-09', 'PRE-02', 'BOX-03', 'OPT-01[TEXT SPEED]', 'INF-07', 'CALC-01[physical no STAB]', 'TWR-01', 'SAV-02', 'PKD-06']
+
+
+@test('HAR-05', "Results don't depend on `--jobs`", 'P1', 'R/f', alone=True, timeout=3600, files=['tools/regress/run.sh'],
+      runs=[name.partition('[')[0] for name in SAMPLE])
 def jobs_independent(t, _):
-    sample = 'NG-01,NG-09,PRE-02,BOX-03,OPT-01[TEXT SPEED],INF-07,CALC-01[physical no STAB],TWR-01,SAV-02,PKD-06'
     seen = []
     for jobs in ('1', str(max(2, os.cpu_count()))):
-        out = nested(t, ['--only', sample, '--jobs', jobs, '--force'], f'jobs{jobs}')
+        out = nested(t, ['--only', ','.join(SAMPLE), '--jobs', jobs, '--force'], f'jobs{jobs}')
         seen.append({(r['id'], r['case']): (r['status'], r['key'], r['digest']) for r in out['tests']})
     t.equal(len(seen[0]), 10, 'cases in the sample')
     for case in sorted(set(seen[0]) | set(seen[1])):
         t.equal(seen[0].get(case), seen[1].get(case), f'{case[0]} with 1 job and with many')
+    tidy(t, 'jobs1', f'jobs{jobs}')
 
 
-def nested(t, arguments, name, kill_when=None):
+def nested(t, arguments, name, kill_when=None, rom_dir=None):
     """Runs run.sh inside this run, with its own work folder; returns its results.json."""
     work, out = t.path(name), t.path(name + '-out')
-    command = ['bash', env.SUITE + '/run.sh', '--no-build', '--work', work, '--out', out, '--rom-dir', env.ROM_DIR, '--src-dir', env.SRC, *arguments]
+    command = ['bash', env.SUITE + '/run.sh', '--no-build', '--work', work, '--out', out, '--rom-dir', rom_dir or env.ROM_DIR, '--src-dir', env.SRC, *arguments]
     process = subprocess.Popen(command, stdout=open(t.path(name + '.txt'), 'w'), stderr=subprocess.STDOUT, start_new_session=True,
                                env={**os.environ, 'REGRESS_VERBOSE': '1'})
     if kill_when:
@@ -145,6 +150,13 @@ def nested(t, arguments, name, kill_when=None):
         return None
     process.wait()
     return json.load(open(out + '/results.json'))
+
+
+def tidy(t, *names):
+    """Deletes the work folders of nested runs, some 20 MB of savestates each, unless they may explain a failure."""
+    if not t.failures:
+        for name in names:
+            shutil.rmtree(t.path(name))
 
 
 @test('HAR-06', "Results don't depend on clock or time zone", 'P1', 'R/f', cases=['clock', 'time zone'])
@@ -312,7 +324,7 @@ def press_after_load(t, _):
         t.check(tries <= 2, f'load {n + 1}: the menu opened after {tries} presses')
 
 
-@test('HAR-12', 'An interrupted run resumes', 'P1', 'R/f', alone=True, timeout=3600, files=['tools/regress/run.sh', 'tools/regress/tests/*.py', 'tools/regress/drivers/*.py'])
+@test('HAR-12', 'An interrupted run resumes', 'P1', 'R/f', alone=True, timeout=3600, files=['tools/regress/run.sh'], runs=['NG'])
 def resumes(t, _):
     def done(lines):
         return [json.loads(line) for line in lines if line.endswith('}')]
@@ -325,6 +337,7 @@ def resumes(t, _):
     plain = lambda run: {(r['id'], r['case']): (r['status'], r['message'], r['digest'], r['key']) for r in run['tests']}  # noqa: E731
     t.equal(plain(again), plain(whole), 'results of the resumed and of an uninterrupted run')
     t.check(not glob.glob(t.path('cut-out/*/*.tmp')), 'no unfinished folder is left')
+    tidy(t, 'cut', 'whole')
 
 
 @test('HAR-13', 'The registry equals this document', 'P0', 'S/q', files=(env.SPEC, 'tools/regress/progress/*.md', 'tools/regress/tests/*.py'))

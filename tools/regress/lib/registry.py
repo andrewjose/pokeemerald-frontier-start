@@ -23,23 +23,24 @@ TESTS, BATCHES = {}, {}
 
 
 class Test:
-    def __init__(self, id, name, priority, tier, function, part, module, cases, bug, needs, files, timeout, alone, batch):
+    def __init__(self, id, name, priority, tier, function, part, module, cases, bug, needs, files, timeout, alone, batch, runs=()):
         self.id, self.name, self.priority, self.function, self.part, self.module = id, name, priority, function, part, module
         self.build, self.tier = tier.split('/')
         self.cases = [(c, c) if isinstance(c, str) else c for c in cases] if cases else [('', None)]
-        self.bug, self.needs, self.files, self.timeout, self.alone, self.batch = bug, needs, files, timeout, alone, batch
+        self.bug, self.needs, self.files, self.timeout, self.alone, self.batch, self.runs = bug, needs, files, timeout, alone, batch, runs
         self.roms = {'S': ['R'], 'R': ['R'], 'T': ['T'], 'R+T': ['R', 'T'], 'O': ['R']}[self.build]
 
 
-def test(id, name, priority, tier, cases=None, xfail=None, needs=(), files=(), timeout=900, alone=False, roms=None):
+def test(id, name, priority, tier, cases=None, xfail=None, needs=(), files=(), timeout=900, alone=False, roms=None, runs=()):
     """XFAIL: the bug's ID, for section 9. NEEDS: optional inputs ('v1.48' ROM, 'v1.46' ROM, 'fixture:v1.46-rel').
-    FILES: repo paths or globs the test reads. ALONE: runs after the pool, by itself (tests that start run.sh)."""
+    FILES: repo paths or globs the test reads. ALONE: runs after the pool, by itself.
+    RUNS: IDs or prefixes of other tests that this one runs: what they read decides its result too."""
     def declare(function):
         frame = function.__globals__
         if id in TESTS:
             raise ValueError(f'{id} is declared twice')
         made = Test(id, name, priority, tier, function, frame['PART'], frame['__file__'], cases, xfail, tuple(needs),
-                    tuple(frame.get('FILES', ())) + tuple(files), timeout, alone, None)
+                    tuple(frame.get('FILES', ())) + tuple(files), timeout, alone, None, tuple(runs))
         if roms:
             made.roms = list(roms)
         TESTS[id] = made

@@ -113,6 +113,9 @@ def declared(test):
     for pattern in test.files:
         found = glob.glob(env.src(pattern), recursive=True)
         paths.update(os.path.abspath(p) for p in found if os.path.isfile(p))
+    for other in registry.TESTS.values():
+        if other.id in test.runs or other.id.split('-')[0] in test.runs:
+            paths.update(declared(other))
     return sorted(paths)
 
 
