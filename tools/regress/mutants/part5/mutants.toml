@@ -1,0 +1,44 @@
+# stats: SPX-02, SPX-03 and SPX-04 read the statistics ROM
+
+[[mutant]]
+id = "MUT-44"
+patch = "MUT-44.patch"
+must_fail = ["SPD-35", "SPD-02", "SPX-02"]
+stats = true
+
+[[mutant]]
+id = "MUT-45"
+patch = "MUT-45.patch"
+must_fail = ["SPD-50", "SPX-03"]
+stats = true
+
+[[mutant]]
+id = "MUT-46"
+patch = "MUT-46.patch"
+must_fail = ["SPD-49"]
+
+[[mutant]]
+id = "MUT-48"
+patch = "MUT-48.patch"
+must_fail = ["SPD-29", "SPD-30", "SPX-09"]
+
+[[mutant]]
+id = "MUT-49"
+patch = "MUT-49.patch"
+must_fail = ["SPD-32", "SPD-33", "SPX-10"]
+
+[[mutant]]
+id = "MUT-50"
+patch = "MUT-50.patch"
+must_fail = ["SPD-29", "INF-15"]
+
+[[mutant]]
+id = "MUT-53"
+patch = "MUT-53.patch"
+must_fail = ["SPX-12"]
+
+[[mutant]]
+id = "MUT-88"
+patch = "MUT-88.patch"
+must_fail = ["SPD-34", "SPX-04"]
+stats = true

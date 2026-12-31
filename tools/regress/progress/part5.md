@@ -3,6 +3,6 @@
 | step | status | commit | verify command | verified result | note |
 |---|---|---|---|---|---|
 | 5.1 SPX-02, SPX-03, SPX-07 to SPX-14 | done | this | `bash tools/regress/run.sh --only SPX-02,SPX-03,SPX-07,SPX-08,SPX-09,SPX-10,SPX-11,SPX-12,SPX-13,SPX-14 --force` | 30 PASS | `runto GetSpecialBattleTransition`, then one draw: the chosen entry runs (section 15, 11). Every 3x frame of the circles is a 1x frame (13). `lostStarts` is 0 at every speed in that battle (10). |
-| 5.2 SPX-04, SPX-05, SPX-06 | doing | | `--only SPX-04,SPX-05,SPX-06 --force` | | written, not yet run |
+| 5.2 SPX-04, SPX-05, SPX-06 | done | this | `bash tools/regress/run.sh --only SPX-04,SPX-05,SPX-06 --force` | 8 PASS | |
 | 5.3 SPX-01 | todo | | `--only SPX-01 --force` | | written, not yet run |
 | 5.4 mutants | todo | | `bash tools/regress/run.sh --mutants part5` | | patches made; `mutants.toml` and the spec's rows of MUT-51 to MUT-53 are missing |
