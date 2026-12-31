@@ -33,6 +33,16 @@ patch = "MUT-50.patch"
 must_fail = ["SPD-29", "INF-15"]
 
 [[mutant]]
+id = "MUT-51"
+patch = "MUT-51.patch"
+must_fail = ["SPD-07", "SPD-12", "SPD-17"]
+
+[[mutant]]
+id = "MUT-52"
+patch = "MUT-52.patch"
+must_fail = ["SPD-02", "SPD-07", "SPD-12", "SPD-17"]
+
+[[mutant]]
 id = "MUT-53"
 patch = "MUT-53.patch"
 must_fail = ["SPX-12"]

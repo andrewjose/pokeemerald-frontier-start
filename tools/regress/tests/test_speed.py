@@ -126,7 +126,7 @@ def steps_per_frame(t, speed):
         g = at(t, 'spx-start:single', speed=speed)
         g.wr('gBattleSpeedStats', bytes(STATS_SIZE))
         g.autobattle()
-        return steps_hist(g), g.r16('gBattleSpeedStats+0x6E')
+        return steps_hist(g), g.r16(g.rom.addr('gBattleSpeedStats') + LOST_STARTS)
     (_, one, two, three), lost = stats(speed)
     t.log.write(f'# frames with 1, 2, 3 steps: {one}, {two}, {three}; lost sound starts: {lost}\n')
     t.check(one, f'{one} frames took one step (want some: menus)')
