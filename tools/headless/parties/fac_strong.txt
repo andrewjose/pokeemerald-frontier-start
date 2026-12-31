@@ -1,6 +1,6 @@
 # The suite's party for whole rounds in the Battle Frontier: level 50, legal there, no shared species or item.
 # The stats are far above what these species can have, so that every foe falls at once and a round is always won:
-# the facility tests check what the game does around the battles. No move can miss or hit the partner.
+# the facility tests check what the game does around the battles. Every move is 100% accurate and none hits the partner.
 #          LV MOVE                                    HP  ATK DEF SPE SPA SPD ITEM
 STARMIE    50 SURF,ICE_BEAM,THUNDERBOLT,PSYCHIC       900 700 700 700 700 700 LEFTOVERS
 SALAMENCE  50 AERIAL_ACE,FLAMETHROWER,CRUNCH,DRAGON_CLAW 900 700 700 700 700 700 LUM_BERRY

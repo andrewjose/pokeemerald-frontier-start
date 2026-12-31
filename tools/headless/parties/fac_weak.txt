@@ -1,0 +1,5 @@
+# For ARE-02: level 50 and legal in the Frontier, hard to hurt and too weak to knock anything out in three turns.
+#          LV MOVE    HP  ATK DEF SPE SPA SPD ITEM
+SNORLAX    50 TACKLE  900 1   700 700 1   700 LEFTOVERS
+SALAMENCE  50 TACKLE  900 1   700 700 1   700 LUM_BERRY
+METAGROSS  50 TACKLE  900 1   700 700 1   700 WHITE_HERB

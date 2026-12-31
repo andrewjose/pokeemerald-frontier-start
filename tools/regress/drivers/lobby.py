@@ -267,7 +267,7 @@ class Facility:
         return self.fight()
 
     def fight(self):
-        """Plays the battle the game is in, at 3x and without animations, and returns to the map."""
+        """Plays the battle the game is in and returns to the map. Leaves the options at 3x and without animations."""
         self.g.set_speed(2)
         self.g.set_bits8('*gSaveBlock2Ptr+0x15', 0x04, 0x04)
         self.g.autobattle()
