@@ -12,9 +12,10 @@ must_fail = ["PKD-03", "PKD-08"]
 id = "MUT-74"
 patch = "MUT-74.patch"
 must_fail = ["PKD-03"]
-error_counts = true  # the control test can't pass: gbarun's `call` reads the end of EWRAM from this table. PKD-03 itself reports FAIL.
+control_may_fail = true  # gbarun's `call`, which HAR-09 uses, reads the end of EWRAM from this table
 
 [[mutant]]
 id = "MUT-75"
 patch = "MUT-75.patch"
 expect = "build fails"
+build_error = "HandleInputChooseAction: 2 definitions"

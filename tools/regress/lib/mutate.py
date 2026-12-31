@@ -5,15 +5,20 @@ mutants/<part>/mutants.toml:
     [[mutant]]
     id = "MUT-87"
     patch = "MUT-87.patch"            # against the repo root, three lines of context (patch -p1)
-    must_fail = ["SPD-28", "OPT-01[R BOOST]"]
+    must_fail = ["SPD-28", "OPT-01[R BOOST]"]   # an ID, or one case of it
     # stats = true                    # a named test needs the statistics ROM
-    # expect = "build fails"          # the build itself must catch it, and leave no ROM
-    # error_counts = true             # for a break that hangs the game: ERROR counts as noticed
+    # expect = "build fails"          # the build itself must catch it, and leave no ROM...
+    # build_error = "2 definitions"   # ...for this reason: words of the build's output
+    # control_may_fail = true         # the break also stops the control test, which else means that the ROM is simply broken
+
+Every name in must_fail must report FAIL; an ERROR kills nothing. A test named without a case has failed when at least one of its
+cases has: the verdict's detail lists which did and which passed. Name the case where only one can notice.
 """
 import glob
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -21,9 +26,31 @@ import time
 import tomllib
 
 import env
+import journal
 import registry
 
 CONTROL = 'HAR-09'  # the ROM boots and the protocol works: the build is not simply broken
+
+
+FIELDS = {'id', 'patch', 'must_fail', 'stats', 'expect', 'build_error', 'control_may_fail', 'part', 'path'}
+
+
+def invalid(mutant):
+    """What is wrong with an entry, or None."""
+    unknown = set(mutant) - FIELDS
+    if unknown:
+        return f'unknown: {", ".join(sorted(unknown))}'
+    if mutant.get('expect') not in (None, 'build fails'):
+        return f'expect is {mutant["expect"]!r}, only "build fails" is known'
+    if bool(mutant.get('expect')) != bool(mutant.get('build_error')):
+        return 'expect = "build fails" and build_error go together: another error in the build proves nothing'
+    if not mutant.get('expect') and not mutant.get('must_fail'):
+        return 'must_fail is empty'
+    for name in mutant.get('must_fail', []):
+        test = registry.load().get(name.partition('[')[0])
+        if test and '[' in name and name[len(test.id) + 1:-1] not in [case for case, _ in test.cases]:
+            return f'{name}: {test.id} has no such case'
+    return None
 
 
 def load(which=None):
@@ -34,6 +61,10 @@ def load(which=None):
             for mutant in tomllib.load(f).get('mutant', []):
                 folder = os.path.dirname(path)
                 mutants.append({**mutant, 'part': os.path.basename(folder), 'path': os.path.join(folder, mutant['patch'])})
+    for mutant in mutants:
+        problem = invalid(mutant)
+        if problem:
+            sys.exit(f'run.sh: {mutant["part"]}/mutants.toml: {mutant["id"]}: {problem}')
     mutants.sort(key=lambda m: m['id'])
     wanted = None if which in (None, 'all') else set(which.split(','))
     if wanted:
@@ -55,8 +86,13 @@ def copy_tree(tree):
 
 
 def patch(tree, path, reverse=False):
-    done = subprocess.run(['patch', '-p1', '--no-backup-if-mismatch', '-F0', *(['-R'] if reverse else []), '-i', path], cwd=tree, capture_output=True, text=True)
-    return None if done.returncode == 0 else (done.stdout + done.stderr).strip()
+    """Applies all of a patch, or nothing of it and returns why: a hunk left behind would be in every mutant after it."""
+    for dry in ['--dry-run'], []:
+        done = subprocess.run(['patch', '-p1', '--batch', '--no-backup-if-mismatch', '-F0', '-r', '-', *dry, '-R' if reverse else '-N', '-i', path],
+                              cwd=tree, capture_output=True, text=True)
+        if done.returncode:
+            return (done.stdout + done.stderr).strip()
+    return None
 
 
 def make(tree, jobs, stats, log):
@@ -89,35 +125,80 @@ def split_named(mutant):
     return run, left
 
 
-def failed(name, results, error_counts):
-    """Every case of a named test, or the named case, must report FAIL. A test counts as failed when at least one of its cases does."""
+def verdict(name, results):
+    """(whether a named test or case reported FAIL, what each of its cases did)."""
     mine = {k: v for k, v in results.items() if k == name or k.partition('[')[0] == name}
-    return any(status == 'FAIL' or (error_counts and status == 'ERROR') for status, _ in mine.values()), mine
+    passed = [k for k, (status, _) in mine.items() if status == 'PASS']
+    parts = [f'{k} {status}: {message[:160]}' for k, (status, message) in mine.items() if status != 'PASS']
+    return any(status == 'FAIL' for status, _ in mine.values()), '; '.join(parts + ([f'passed: {", ".join(passed)}'] if passed else []))
+
+
+def named_tests(mutant):
+    return [registry.TESTS[i] for i in sorted({n.partition('[')[0] for n in split_named(mutant)[0]})]
+
+
+def key_of(mutant):
+    """Everything that could change a verdict: the unchanged ROM and the library, the patch and the files it changes, the entry,
+    and all that the named tests' own journal keys have (their ROMs and what they declare: drivers, parties, fixtures)."""
+    from sym import rom
+    import states
+    parts = [rom('R').md5, states.harness_hash(), json.dumps({k: v for k, v in mutant.items() if k != 'path'}, sort_keys=True), open(mutant['path']).read()]
+    parts += [journal.key_of(test, '') for test in named_tests(mutant)]
+    changed = re.findall(r'^\+\+\+ b/(\S+)', parts[3], re.M)
+    if mutant.get('expect'):  # no test, so the build's own tools are what decides
+        changed += ['Makefile', *(os.path.relpath(p, env.ROOT) for p in sorted(glob.glob(env.ROOT + '/tools/pokedaisy/*')) if os.path.isfile(p))]
+    parts += [f'{path} {journal.file_hash(os.path.join(env.ROOT, path))}' for path in changed]
+    return hashlib.sha256('\n'.join(parts).encode()).hexdigest()
+
+
+def try_build_failure(mutant, tree, jobs, folder):
+    """(result, detail) of a mutant that the build itself must refuse."""
+    if make(tree, jobs, mutant.get('stats'), folder + '/build.log'):
+        return 'survived', 'the build passed'
+    if glob.glob(tree + '/pokeemerald_modern*.gba'):
+        return 'survived', 'the build failed but left a ROM'
+    lines = [line.strip() for line in open(folder + '/build.log', errors='replace') if mutant['build_error'] in line]
+    if not lines:
+        return 'broken', f'the build failed for another reason than {mutant["build_error"]!r}: {folder}/build.log'
+    return 'killed', f'the build failed, as it must: {lines[-1]}'
+
+
+def try_tests(mutant, tree, jobs, folder):
+    """(result, detail) of a mutant that its named tests must notice."""
+    only, _ = split_named(mutant)
+    if not only:
+        return 'waiting', 'none of its tests is built yet'
+    if not make(tree, jobs, mutant.get('stats'), folder + '/build.log'):
+        return 'broken', f'does not build: {folder}/build.log'
+    try:
+        seen = tests(only + [CONTROL], folder, jobs, ['--rom-dir', tree, '--src-dir', tree, '--work', folder + '/work', '--force'])
+    except RuntimeError as error:
+        return 'broken', str(error)
+    if seen[CONTROL][0] != 'PASS' and not mutant.get('control_may_fail'):
+        return 'broken', f'the ROM does not boot: {seen[CONTROL][1][:200]}'
+    verdicts = [verdict(name, seen) for name in only]
+    return 'killed' if all(failed for failed, _ in verdicts) else 'survived', '; '.join(detail for _, detail in verdicts)
 
 
 def run(options):
     from sym import rom
-    import states
     mutants = load(options.mutants)
     if not mutants:
         sys.exit('run.sh: no mutants yet')
     base = os.path.join(env.WORK, 'mut')
     os.makedirs(base, exist_ok=True)
     tree, results_file = base + '/tree', base + '/results.jsonl'
-    before = rom('R').md5 + states.harness_hash()
     known = {}
     if os.path.exists(results_file) and not options.force:
         for line in open(results_file):
-            entry = json.loads(line)
-            known[entry['key']] = entry
+            try:
+                entry = json.loads(line)
+                known[entry['key']] = entry
+            except ValueError:
+                pass  # a line cut short by a crash
 
-    def key(mutant):
-        named, _ = split_named(mutant)
-        modules = sorted({registry.TESTS[n.partition('[')[0]].module for n in named})
-        content = before + open(mutant['path']).read() + json.dumps({k: v for k, v in mutant.items() if k != 'path'}, sort_keys=True) + ''.join(map(env.sha256, modules))
-        return hashlib.sha256(content.encode()).hexdigest()
-
-    todo = [m for m in mutants if key(m) not in known or known[key(m)]['result'] != 'killed']
+    keys = {m['id']: key_of(m) for m in mutants}
+    todo = [m for m in mutants if known.get(keys[m['id']], {}).get('result') != 'killed']
     named = sorted({n for m in todo for n in split_named(m)[0]} | {CONTROL}) if todo else []
     if named:
         print(f'{len(mutants) - len(todo)} of {len(mutants)} mutants were killed before. Baseline: {len(named)} tests on the unchanged tree', flush=True)
@@ -133,46 +214,29 @@ def run(options):
         if env.md5(tree + '/pokeemerald_modern.gba') != rom('R').md5:
             print('The scratch copy builds to another ROM than the tree')
             return 1
-    with open(results_file, 'a') as journal:
+    with open(results_file, 'a') as verdicts:
         for mutant in todo:
             started, folder = time.time(), f'{base}/{mutant["id"]}'
             shutil.rmtree(folder, ignore_errors=True)
             os.makedirs(folder)
-            result, detail, (only, left) = 'survived', '', split_named(mutant)
             error = patch(tree, mutant['path'])
             if error:
                 result, detail = 'broken', f'the patch does not apply: {error}'
             else:
-                built = make(tree, options.jobs, mutant.get('stats'), folder + '/build.log')
-                if mutant.get('expect') == 'build fails':
-                    rom_left = os.path.exists(tree + '/pokeemerald_modern.gba') and not built
-                    result = 'killed' if not built and not rom_left else 'survived'
-                    detail = 'the build failed, as it must' if result == 'killed' else 'the build passed' if built else 'the build failed but left a ROM'
-                elif not built:
-                    result, detail = 'broken', f'does not build: {folder}/build.log'
-                elif not only:
-                    result, detail = 'waiting', 'none of its tests is built yet'
-                else:
-                    seen = tests(only + [CONTROL], folder, options.jobs,
-                                 ['--rom-dir', tree, '--src-dir', tree, '--work', folder + '/work', '--force'])
-                    verdicts = {n: failed(n, seen, mutant.get('error_counts')) for n in only}
-                    detail = '; '.join(f'{k} {s}{": " + m[:160] if s != "PASS" else ""}' for n in only for k, (s, m) in verdicts[n][1].items() if s != 'PASS' or not verdicts[n][0])
-                    if seen[CONTROL][0] != 'PASS' and not mutant.get('error_counts'):
-                        result, detail = 'broken', f'the ROM does not boot: {seen[CONTROL][1][:200]}'
-                    elif all(v[0] for v in verdicts.values()):
-                        result = 'killed'
+                result, detail = (try_build_failure if mutant.get('expect') else try_tests)(mutant, tree, options.jobs, folder)
                 error = patch(tree, mutant['path'], reverse=True)
                 if error:
                     print(f'{mutant["id"]} can not be undone: {error}')
                     return 1
+            left = split_named(mutant)[1]
             shutil.rmtree(folder + '/work', ignore_errors=True)
-            entry = {'key': key(mutant), 'id': mutant['id'], 'part': mutant['part'], 'result': result, 'detail': detail, 'left_out': left, 'seconds': round(time.time() - started)}
+            entry = {'key': keys[mutant['id']], 'id': mutant['id'], 'part': mutant['part'], 'result': result, 'detail': detail, 'left_out': left, 'seconds': round(time.time() - started)}
             known[entry['key']] = entry
-            journal.write(json.dumps(entry) + '\n')
-            journal.flush()
-            os.fsync(journal.fileno())
+            verdicts.write(json.dumps(entry) + '\n')
+            verdicts.flush()
+            os.fsync(verdicts.fileno())
             print(f'{result:8} {mutant["id"]} ({entry["seconds"]} s) {detail[:600]}' + (f' [not built yet: {", ".join(left)}]' if left else ''), flush=True)
-    final = [known[key(m)] for m in mutants]
+    final = [known[keys[m['id']]] for m in mutants]
     killed = [e for e in final if e['result'] == 'killed']
     lines = [f'MUTANTS: {len(killed)} of {len(final)} killed']
     lines += [f'{e["result"]:8} {e["id"]}: {e["detail"][:600]}' for e in final if e['result'] != 'killed']
