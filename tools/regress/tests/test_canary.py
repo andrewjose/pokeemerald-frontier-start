@@ -9,9 +9,11 @@ import shutil
 import env
 import sav
 from registry import test
+from test_harness import nested, tidy
+from test_legacy import battle_speed
 
 PART = 11
-FILES = ['tools/regress/run.sh', 'tools/regress/tests/test_harness.py']
+FILES = ['tools/regress/run.sh']
 BAKED_ID = 0x8AAE56E6  # the trainer ID in src/data/preset_boxes.h
 RETURN, RETURN_0 = bytes.fromhex('7047'), bytes.fromhex('00207047')  # bx lr; movs r0, #0
 
@@ -51,7 +53,6 @@ def must_fail(t, seen, name, why):
 
 def speed_tests(t, function, *options):
     """battle_speed.py on a ROM without FUNCTION."""
-    from test_legacy import battle_speed
     folder = disabled(t, function, RETURN_0)
     seen, _ = battle_speed(folder + '/pokeemerald_modern.gba', t.path('runs'), 1, *options)
     shutil.rmtree(folder)
@@ -61,7 +62,6 @@ def speed_tests(t, function, *options):
 
 def suite_tests(t, names, rom_dir=None, options=()):
     """{label: (status, message)} of tests run by run.sh, on a damaged ROM or with damaged input."""
-    from test_harness import nested, tidy
     results = nested(t, ['--only', ','.join(names), '--jobs', '1', *options], 'nested', rom_dir=rom_dir)['tests']
     tidy(t, 'nested')
     if rom_dir:
