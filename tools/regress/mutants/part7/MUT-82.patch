@@ -1,0 +1,13 @@
+diff --git a/src/battle_factory_screen.c b/src/battle_factory_screen.c
+index 4df867b85..76a9436e4 100644
+--- a/src/battle_factory_screen.c
++++ b/src/battle_factory_screen.c
+@@ -1900,7 +1900,7 @@ static void Select_CopyMonsToPlayerParty(void)
+     {
+         for (j = 0; j < SELECTABLE_MONS_COUNT; j++)
+         {
+-            if (sFactorySelectScreen->mons[j].selectedId == i + 1)
++            if (sFactorySelectScreen->mons[j].selectedId == FRONTIER_PARTY_SIZE - i)
+             {
+                 gPlayerParty[i] = sFactorySelectScreen->mons[j].monData;
+                 gSaveBlock2Ptr->frontier.rentalMons[i].monId = sFactorySelectScreen->mons[j].monId;

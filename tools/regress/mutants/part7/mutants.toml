@@ -1,0 +1,57 @@
+# Battle Factory
+[[mutant]]
+id = "MUT-62"
+patch = "MUT-62.patch"
+must_fail = ["FAC-08[a clear]", "FAC-08[b clear]"]
+
+[[mutant]]
+id = "MUT-63"
+patch = "MUT-63.patch"
+must_fail = ["FAC-08[a set]", "FAC-08[b set]"]
+
+[[mutant]]
+id = "MUT-64"
+patch = "MUT-64.patch"
+must_fail = ["FAC-06[your side]", "FAC-06[foe side]", "FAC-06[action button]"]
+
+[[mutant]]
+id = "MUT-65"
+patch = "MUT-65.patch"
+must_fail = ["FAC-06[action button]"]
+
+[[mutant]]
+id = "MUT-66"
+patch = "MUT-66.patch"
+must_fail = ["FAC-05[1 picked]", "FAC-05[2 picked]"]
+
+[[mutant]]
+id = "MUT-80"
+patch = "MUT-80.patch"
+must_fail = ["FAC-02"]
+
+[[mutant]]
+id = "MUT-82"
+patch = "MUT-82.patch"
+must_fail = ["FAC-01"]
+
+[[mutant]]
+id = "MUT-83"
+patch = "MUT-83.patch"
+must_fail = ["FAC-03"]
+
+# Battle Pike
+[[mutant]]
+id = "MUT-81"
+patch = "MUT-81.patch"
+must_fail = ["PIK-01", "PIK-04"]
+
+# Battle Pyramid
+[[mutant]]
+id = "MUT-67"
+patch = "MUT-67.patch"
+must_fail = ["PYR-03"]
+
+[[mutant]]
+id = "MUT-68"
+patch = "MUT-68.patch"
+must_fail = ["PYR-01", "PYR-02"]

@@ -1,0 +1,13 @@
+diff --git a/src/battle_factory_screen.c b/src/battle_factory_screen.c
+index 4df867b85..65156a56b 100644
+--- a/src/battle_factory_screen.c
++++ b/src/battle_factory_screen.c
+@@ -2539,7 +2539,7 @@ static void Swap_Task_OpenInfoScreen(u8 taskId)
+         if (gSaveBlock2Ptr->frontier.lvlMode != FRONTIER_LVL_TENT
+          && battleNum >= 1 && battleNum < FRONTIER_STAGES_PER_CHALLENGE)
+         {
+-            u16 lastOpponent = gSaveBlock2Ptr->frontier.trainerIds[battleNum - 1];
++            u16 lastOpponent = gSaveBlock2Ptr->frontier.trainerIds[battleNum];
+             end = StringCopy(foeName, gTrainerClassNames[GetFrontierOpponentClass(lastOpponent)]);
+             *end++ = CHAR_SPACE;
+             GetFrontierTrainerName(end, lastOpponent);

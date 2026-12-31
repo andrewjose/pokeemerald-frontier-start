@@ -1,0 +1,12 @@
+diff --git a/data/scripts/battle_pike.inc b/data/scripts/battle_pike.inc
+index 46ccac63f..fa82b2d16 100644
+--- a/data/scripts/battle_pike.inc
++++ b/data/scripts/battle_pike.inc
+@@ -86,7 +86,6 @@ BattleFrontier_BattlePikeThreePathRoom_EventScript_RightRoomWarp::
+ 
+ BattleFrontier_BattlePikeThreePathRoom_EventScript_RoomWarp::
+ 	pike_get PIKE_DATA_WIN_STREAK
+-	addvar VAR_RESULT, 1
+ 	pike_set PIKE_DATA_WIN_STREAK, VAR_RESULT
+ 	frontier_get FRONTIER_DATA_BATTLE_NUM
+ 	addvar VAR_RESULT, 1

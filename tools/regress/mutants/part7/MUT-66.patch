@@ -1,0 +1,13 @@
+diff --git a/src/battle_factory_screen.c b/src/battle_factory_screen.c
+index 4df867b85..a32b0e098 100644
+--- a/src/battle_factory_screen.c
++++ b/src/battle_factory_screen.c
+@@ -1549,7 +1549,7 @@ static void Select_Task_OpenInfoScreen(u8 taskId)
+         for (i = 0; i < SELECTABLE_MONS_COUNT; i++)
+         {
+             sFactorySelectMons[i] = sFactorySelectScreen->mons[i].monData;
+-            picks[i] = sFactorySelectScreen->mons[i].selectedId;
++            picks[i] = 0;
+         }
+         side.party = sFactorySelectMons;
+         side.count = SELECTABLE_MONS_COUNT;

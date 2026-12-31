@@ -4,8 +4,11 @@ import subprocess
 
 import mon
 import text
+from drive import party_bytes
 from drivers.factory import Factory
-from drivers.lobby import READS, WON
+from drivers.lobby import READS, STRONG, WON
+from drivers.pc import PARTY_EDIT, party_actions, wait_party_menu
+from drivers.pike import NORMAL_ROOM, THREE_PATHS, WILD_ROOM, Pike
 from errors import Fail
 from private import Struct
 from registry import test
@@ -13,7 +16,7 @@ from states import state
 from test_fac_a import rest_and_continue
 
 PART = 7
-FILES = ['tools/headless/parties/fac_*.txt', 'tools/regress/offsets/private/*.json']
+FILES = ['tools/headless/parties/fac_*.txt']
 SB2 = '*gSaveBlock2Ptr+'
 INFO_OFF, FACTORY_IVS_VANILLA = 0x27, 0x2A  # flags
 
@@ -236,6 +239,131 @@ def factory_doubles(t, _):
 @test('FAC-11', 'Factory REST and continue', 'P1', 'R/f')
 def factory_rest(t, _):
     rest_and_continue(t, Factory(t.game('lobby:factory')), 3, also=lambda f: f.rentals())
+
+
+# --- Battle Pike --------------------------------------------------------------
+
+BATTLE_DOUBLE, BATTLE_TRAINER, BATTLE_PIKE = 1 << 0, 1 << 3, 1 << 20  # gBattleTypeFlags
+
+
+def slow_and_soft():
+    """The strong party, but its first Pokemon moves last and feels what hits it: rooms leave marks on it."""
+    data, count = party_bytes(STRONG)
+    first = bytearray(data[:100])
+    for offset, value in ((0x5C, 100), (0x5E, 1), (0x62, 100)):  # Defense, Speed, Sp. Def
+        first[offset:offset + 2] = value.to_bytes(2, 'little')
+    return bytes(first) + data[100:], count
+
+
+def conditions(g):
+    """[(HP, maximum, status)] of the three in the challenge."""
+    return [(m.hp, m.stat('maxhp'), m.status) for m in mon.decode(g.rd('gPlayerParty', 300))]
+
+
+def pike(t, party=None):
+    p = Pike(t.game('lobby:pike'))
+    p.enter(party=party)
+    return p
+
+
+RUNS = {'every type': 'single npc status heal wild part double'.split(), 'hard, then single': ['hard'] + ['single'] * 6}
+
+
+@test('PIK-01', 'Pike run, every room type', 'P0', 'R/q', cases=list(RUNS))
+def pike_rooms(t, case):
+    p, streak, before = pike(t, slow_and_soft()), 0, None
+    g = p.g
+    for number, kind in enumerate(RUNS[case]):
+        fought = len(p.battles)
+        t.equal(p.next_room(kind, number % 3, inside=Pike.pace if kind == 'wild' else None), WON, f'room {number + 1}, {kind}')
+        streak += 2
+        t.equal(p.rooms[-1], (kind, WILD_ROOM if kind == 'wild' else NORMAL_ROOM), f'type and map of room {number + 1}')
+        flags = [f for _, f in p.battles[fought:]]
+        if kind in ('single', 'hard', 'double'):
+            t.equal([f & (BATTLE_TRAINER | BATTLE_DOUBLE | BATTLE_PIKE) for f in flags], [BATTLE_TRAINER | (kind == 'double')],
+                    f'battles of room {number + 1}, {kind}')
+        elif kind == 'wild':
+            t.check(flags and all(f & BATTLE_PIKE and not f & BATTLE_TRAINER for f in flags), f'wild battles with the Pike flag: {flags}')
+        else:
+            t.equal(flags, [], f'battles of room {number + 1}, {kind}')
+        if number < 6:
+            now = p.snapshot()
+            t.equal((now.streak, now.battle), (streak, streak + 1), f'streak and battle number after room {number + 1}')
+        after = conditions(g)
+        if kind == 'status':
+            t.check(any(status for _, _, status in after), f'somebody has a status: {after}')
+        if kind == 'heal':
+            t.check(any(hp < most or status for hp, most, status in before), f'somebody needed healing: {before}')
+            t.equal(after, [(most, most, 0) for _, most, _ in before], 'HP and status after the full heal')
+        before = after
+    g.wait_field()
+    p.check_round_end(t, 1)
+    t.equal((g.r16(SB2 + '0xE04'), g.r16(SB2 + '0xE0C')), (14, 1), 'streak at 0xE04, total at 0xE0C')
+    t.check(g.r32(SB2 + '0xCDC') >> 10 & 1, 'active bit 10')
+
+
+@test('PIK-02', 'Pike run, rooms as the game picks them', 'P1', 'R/f')
+def pike_as_it_comes(t, _):
+    p = pike(t)
+    p.g.w32('gRngValue', 0x1234ABCD)  # in the corridor
+    won = p.finish_round()  # always the center door
+    t.check(len(p.rooms) == 7 or not won, f'rooms: {p.rooms}')
+    if won:
+        p.check_round_end(t, 1)
+    else:
+        now = p.snapshot()
+        t.check(p.over(), f'the round is over (statuses {p.statuses})')
+        t.equal((now.status, now.active), (0, False), 'status and active bit after a loss')
+
+
+@test('PIK-03', 'HP carries between rooms', 'P1', 'R/f')
+def pike_hp(t, _):
+    p = pike(t, slow_and_soft())
+    left = []
+    p.next_room('single', inside=lambda p: left.extend(conditions(p.g)))
+    t.require(left[0][0] < left[0][1], f'the first Pokemon was hurt in room 1: {left}')
+    p.to_menu()
+    p.open_door('npc')
+    t.equal(conditions(p.g), left, 'HP and status in room 2')
+
+
+@test('PIK-04', 'Pike REST and continue', 'P1', 'R/f')
+def pike_rest(t, _):
+    p = pike(t, slow_and_soft())
+    g = p.g
+    for kind in ('single', 'npc', 'single'):
+        t.equal(p.next_room(kind), WON, f'{kind} room')
+    before, party = p.snapshot(), conditions(g)
+    t.equal((before.streak, before.battle), (6, 7), 'streak and battle number after 3 doors')
+    t.check(any(hp < most for hp, most, _ in party), f'somebody is hurt: {party}')
+    save = p.rest()
+    p.resume(save)
+    after = p.snapshot()
+    t.equal(p.statuses, [2, 1, 99], 'challenge status after CONTINUE')
+    t.equal(g.map(), THREE_PATHS, 'map')
+    for name in ('level', 'battle', 'streak', 'selected', 'trainers', 'points', 'active'):
+        t.equal(getattr(after, name), getattr(before, name), f'{name} after CONTINUE')
+    t.equal(conditions(g), party, 'HP and status of the party')
+    t.equal(p.next_room('npc'), WON, 'the next room')
+
+
+def actions_of_first(g):
+    """START, POKEMON, A on the first one: the actions offered; back to the map."""
+    g.start_choose('POKEMON')
+    wait_party_menu(g)
+    actions = party_actions(g, 0)
+    g.wait_until(g.in_field, 1500, 'B', 'the map again')
+    return actions
+
+
+@test('PIK-05', 'No EDIT inside the Pike', 'P1', 'R/f')
+def pike_no_edit(t, _):
+    p = Pike(t.game('lobby:pike'))
+    t.check(PARTY_EDIT in actions_of_first(p.g), 'EDIT is offered in the lobby')
+    p.enter()
+    p.to_menu()
+    actions = actions_of_first(p.g)
+    t.check(0 in actions and PARTY_EDIT not in actions, f'SUMMARY but no EDIT in the three-path room: {actions}')
 
 
 SOURCE = 'src/battle_factory.c'

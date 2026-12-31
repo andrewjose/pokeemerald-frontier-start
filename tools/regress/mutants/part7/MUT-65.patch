@@ -1,0 +1,12 @@
+diff --git a/src/battle_factory_screen.c b/src/battle_factory_screen.c
+index 4df867b85..ccf2b0451 100644
+--- a/src/battle_factory_screen.c
++++ b/src/battle_factory_screen.c
+@@ -2596,7 +2596,6 @@ static void Swap_RestoreAfterInfoScreen(void)
+     {
+         Swap_InitActions(SWAP_PLAYER_SCREEN);
+     }
+-    sFactorySwapScreen->cursorPos = sFactorySwapScreen->infoReturnCursor;
+     if (sFactorySwapScreen->cursorPos >= sFactorySwapScreen->actionsCount)
+         sFactorySwapScreen->cursorPos = 0;
+     Swap_HandleActionCursorChange(sFactorySwapScreen->cursorPos);

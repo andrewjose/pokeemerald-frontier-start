@@ -1,0 +1,12 @@
+diff --git a/data/maps/BattleFrontier_BattleFactoryBattleRoom/scripts.inc b/data/maps/BattleFrontier_BattleFactoryBattleRoom/scripts.inc
+index 085db8dd8..13e4d94d9 100644
+--- a/data/maps/BattleFrontier_BattleFactoryBattleRoom/scripts.inc
++++ b/data/maps/BattleFrontier_BattleFactoryBattleRoom/scripts.inc
+@@ -95,7 +95,6 @@ BattleFrontier_BattleFactoryBattleRoom_EventScript_DefeatedOpponent::
+ 	setorcopyvar VAR_0x8006, VAR_RESULT
+ 	factory_set FACTORY_DATA_WIN_STREAK_SWAPS  @ uses VAR_0x8006 above
+ BattleFrontier_BattleFactoryBattleRoom_EventScript_IncrementWinStreak::
+-	call BattleFrontier_EventScript_IncrementWinStreak
+ BattleFrontier_BattleFactoryBattleRoom_EventScript_IncrementBattleNum::
+ 	frontier_get FRONTIER_DATA_BATTLE_NUM
+ 	addvar VAR_RESULT, 1

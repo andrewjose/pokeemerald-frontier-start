@@ -1,0 +1,13 @@
+diff --git a/data/maps/BattleFrontier_BattlePyramidFloor/scripts.inc b/data/maps/BattleFrontier_BattlePyramidFloor/scripts.inc
+index 021f373be..e3a8b24cd 100644
+--- a/data/maps/BattleFrontier_BattlePyramidFloor/scripts.inc
++++ b/data/maps/BattleFrontier_BattlePyramidFloor/scripts.inc
+@@ -14,7 +14,7 @@ BattleFrontier_BattlePyramidFloor_EventScript_UpdateLight::
+ 	lockall
+ 	@ pyramid_updatelight, cant use macro because it straddles the loop
+ 	setvar VAR_0x8004, BATTLE_PYRAMID_FUNC_UPDATE_LIGHT
+-	setvar VAR_0x8005, 4
++	setvar VAR_0x8005, 0
+ 	setvar VAR_0x8006, PYRAMID_LIGHT_INCR_RADIUS
+ 	setvar VAR_0x8007, SE_SAVE
+ 	setvar VAR_RESULT, 0
