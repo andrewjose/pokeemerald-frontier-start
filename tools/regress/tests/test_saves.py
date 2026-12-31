@@ -36,7 +36,7 @@ CHANGES = {
     'SB1': [(0x34, 0x234),                          # the map as it was on screen: used once, then cleared
             (0x234, 0x490),                         # the party: compared where it lives in RAM
             (0xA30, 0x1270),                        # object events, and their templates, which the map loads again
-            (0x1270 + SEEN_ON_AIR[0], 0x1271 + SEEN_ON_AIR[0]), (0x139C, 0x13BC),  # a TV flag (compared apart), temporary vars
+            (0x1270 + SEEN_ON_AIR[0], 0x1271 + SEEN_ON_AIR[0]), (0x139C, 0x13BC),  # flags and vars, but for a TV flag and the temporary vars, are compared by name
             (0x27CC, 0x2B50)],                      # TV shows: "today's rival trainer" goes on air
 }
 
@@ -48,14 +48,13 @@ def u16s(data, at, count):
 def fields(sb2, sb1, pc, party, count):
     """The field set of section 8.10 as {name: value}, encrypted values decrypted, and the rest of the blocks."""
     key = struct.unpack_from('<I', sb2, 0xAC)[0]
-    options = struct.unpack_from('<H', sb2, 0x14)[0]
     flags = bytearray(sb1[0x1270:0x139C])
     flags[SEEN_ON_AIR[0]] &= ~SEEN_ON_AIR[1]
     out = {
         'name': sb2[:8], 'gender': sb2[8], 'trainer ID': sb2[0xA:0xE], 'position': u16s(sb1, 0, 2), 'location': sb1[4:12],
         'party count': count, 'party': party,
         'current box': pc[0], 'boxes': pc[4:0x8344], 'box names': pc[0x8344:0x83C2], 'wallpapers': pc[0x83C2:0x83D0],
-        'button mode': sb2[0x13], 'options, bits 0 to 13': options & 0x3FFF, 'flags': bytes(flags), 'vars': sb1[0x13BC:0x159C],
+        'button mode': sb2[0x13], 'options word': u16s(sb2, 0x14, 1)[0], 'R BOOST and the bits after it': sb2[0x16], 'flags': bytes(flags), 'vars': sb1[0x13BC:0x159C],
         'money': struct.unpack_from('<I', sb1, 0x490)[0] ^ key, 'coins': u16s(sb1, 0x494, 1)[0] ^ key & 0xFFFF,
         'PC items': u16s(sb1, 0x498, 100), 'game statistics': [v ^ key for v in struct.unpack_from('<64I', sb1, 0x159C)],
         'berry powder': struct.unpack_from('<I', sb2, 0x1F4)[0] ^ key,
@@ -94,6 +93,14 @@ def same_fields(t, got, want, where, but=()):
     for name in want:
         if name not in but:
             t.equal(got[name], want[name], f'{name} {where}')
+
+
+def saved_again_fields(t, new, old, where):
+    """NEW is OLD after CONTINUE and one more save: every field is as it was, and the game has counted that save (statistic 0) and nothing else."""
+    got, want = file_fields(new), file_fields(old)
+    want['game statistics'][0] += 1
+    same_fields(t, got, want, where)
+    t.check(play_time(new.block('SB2')) >= play_time(old.block('SB2')), f'the play time is not lower {where}')
 
 
 def fixture(t, name):
@@ -266,9 +273,7 @@ def saved_again(t, name):
     other = slice(old.newest()['number'] * SLOT_BYTES, (old.newest()['number'] + 1) * SLOT_BYTES)
     t.equal(new.newest()['number'], 1 - old.newest()['number'], 'the slot it was written to')
     t.equal(bytes(new.data[other]), bytes(old.data[other]), "the other slot's bytes")
-    # The game counts its own saves and steps in the statistics
-    same_fields(t, file_fields(new), file_fields(old), 'in the new file', but=('game statistics',))
-    t.check(play_time(new.block('SB2')) >= play_time(old.block('SB2')), 'the play time is not lower')
+    saved_again_fields(t, new, old, 'in the new file')
 
 
 @test('SAV-07', 'A new save has every field where the layout says', 'P0', 'R/q')
@@ -324,6 +329,10 @@ def older_slot(t, _):
     t.equal(g.r16(f'*gSaveBlock2Ptr+0x{POINTS:X}'), 1234, "Battle Points, the older slot's")
 
 
+# Bytes of SaveBlock1 that no code of the game reads or writes, in the two sectors where a battle changes nothing: padding4 and unused_3598 in global.h
+MARKERS = {3: (0x27CA, 0xA5), 4: (0x3598, 0x5A)}
+
+
 def sector_bytes(save, index):
     return bytes(save.data[index * sav.SECTOR:(index + 1) * sav.SECTOR])
 
@@ -336,6 +345,9 @@ def challenge_save(t, _):
     t.equal(tower.next_battle(), WON, 'outcome')
     t.require(tower.to_menu(), 'the menu between battles opens')
     before = reader(t, g.sav(), 'before.sav')
+    for at, value in MARKERS.values():
+        t.equal(before.block('SB1')[at], 0, f'the unused byte 0x{at:X} of SaveBlock1 before')
+        g.w8(f'*gSaveBlock1Ptr+0x{at:X}', value)
     after = reader(t, tower.rest(), 'after.sav')
     old, new = before.newest(), after.newest()
     t.equal((new['number'], new['counter'], new['where']), (old['number'], old['counter'], old['where']), 'slot, counter and places of the sectors')
@@ -345,9 +357,11 @@ def challenge_save(t, _):
         same = sector_bytes(before, index) == sector_bytes(after, index)
         if index not in rewritten:
             t.check(same, f'sector {index} (id {before.sector(index)[0]}) is byte for byte as before')
-    # The position and the play time are in these two; the three others hold nothing that a battle changes
-    for sector_id in 0, 1:
+    # The play time, the position and, with the encryption key, the game statistics
+    for sector_id in 0, 1, 2:
         t.check(sector_bytes(before, old['where'][sector_id]) != sector_bytes(after, old['where'][sector_id]), f'sector id {sector_id} is written again')
+    for sector_id, (at, value) in MARKERS.items():
+        t.check(after.block('SB1')[at] == value, f'sector id {sector_id} is written again: the file has what was put at 0x{at:X} of SaveBlock1')
 
 
 @test('SAV-10', 'A paused challenge and a recording from v1.48 continue', 'P1', 'O/f', needs=('v1.48',))
@@ -395,7 +409,7 @@ def back_in_148(t, _):
     new = fast_save(t)
     old_game = continued(t, new, speed=2, boost=1, rom_kind='v1.48')
     from_old = reader(t, old_game.save_game(), 'v1.48.sav', counter=new.newest()['counter'] + 1)
-    same_fields(t, file_fields(from_old), file_fields(new), 'in the file v1.48 wrote', but=('game statistics',))
+    saved_again_fields(t, from_old, new, 'in the file v1.48 wrote')
     continued(t, from_old, speed=2, boost=1)
 
 
@@ -405,7 +419,7 @@ def back_in_146(t, _):
     g = t.game(rom_kind='v1.46', save=new.write(t.path('in.sav')))
     g.script((make_fixture.CONTINUE + make_fixture.save(overwrite=True)).replace('@OUT@', t.folder))  # no ELF: fixed times
     from_old = reader(t, g.sav(), 'v1.46.sav', counter=new.newest()['counter'] + 1)
-    same_fields(t, file_fields(from_old), file_fields(new), 'in the file v1.46 wrote', but=('game statistics',))
+    saved_again_fields(t, from_old, new, 'in the file v1.46 wrote')
 
 
 @test('SAV-13', 'No save at all', 'P2', 'R/f')

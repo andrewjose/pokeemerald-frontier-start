@@ -2,6 +2,7 @@
 import struct
 
 import mon
+import sav
 from drivers.arena import Arena
 from drivers.dome import OPPONENT_INFO, TOURNEY_TREE, Dome
 from drivers.lobby import CHOSEN_PARTNER, GO_ON_MENU, GO_ON_NO_RECORD_MENU, LOST, ROUND_LOST, TEMP_STATUS, TOURNEY_MENU, TOURNEY_NO_RECORD_MENU, WON, YES_NO_MENU
@@ -10,6 +11,7 @@ from drivers.tower import Tower
 from registry import test
 
 PART = 6
+LOBBY_REPORTER = 0x396  # FLAG_HIDE_BATTLE_TOWER_REPORTER: the Tower's lobby sets or clears it when it loads
 FILES = ['tools/headless/parties/fac_*.txt']
 
 
@@ -22,13 +24,40 @@ def round_of(t, driver, mode, points, level=50, party='fac_strong'):
     return f, f.check_round_end(t, points)
 
 
+STATISTICS, FLAGS, VARS = 0x159C, 0x1270, 0x139C  # from *gSaveBlock1Ptr
+
+
+def progress(f, save=None):
+    """What the game remembers outside the Frontier's fields, now or in a save file: {name: values}. The temporary vars (0x4000 to 0x400F) read as 0."""
+    if save:
+        save = sav.Save(save)
+    sb2, sb1 = (save.block(name) if save else f.g.rd(f'*gSaveBlock{name[2]}Ptr', size) for name, size in (('SB2', 0xB0), ('SB1', 0x1700)))
+    key = struct.unpack_from('<I', sb2, 0xAC)[0]
+    return {'game statistics': [v ^ key for v in struct.unpack_from('<64I', sb1, STATISTICS)],
+            'flags': [sb1[FLAGS + i // 8] >> i % 8 & 1 for i in range(8 * (VARS - FLAGS))],
+            'vars': [0] * 0x10 + list(struct.unpack_from('<240H', sb1, VARS + 0x20))}
+
+
+def check_progress(t, f, before, save, saves=0):
+    """After a REST and CONTINUE. BEFORE: progress() at the menu where the REST was taken. SAVES: how many the game counts for it."""
+    before['game statistics'][0] += saves
+    for where, now in ('in the save file', progress(f, save)), ('after CONTINUE', progress(f)):
+        changed = {name: [(i, old, new) for i, (old, new) in enumerate(zip(before[name], now[name])) if old != new] for name in before}
+        if where == 'after CONTINUE':  # a lobby decides on loading whether the reporter is there, and draws who else is (0x4010 to 0x401F: their looks)
+            changed['flags'] = [c for c in changed['flags'] if c[0] != LOBBY_REPORTER]
+            changed['vars'] = [c for c in changed['vars'] if c[0] >= 0x20]
+        for name in before:
+            t.record(now[name])
+            t.equal(changed[name], [], f'{name} (number, before, now) {where}')
+
+
 def rest_and_continue(t, f, points, wins=2, also=None):
     """Wins, REST, power off, CONTINUE: everything is as it was; then the round ends as any other. ALSO(f): more to compare."""
     f.enter('singles')
     for _ in range(wins):
         t.equal(f.next_battle(), WON, 'outcome')
     t.require(f.to_menu(), 'the menu between battles opens')
-    before, extra = f.snapshot(), also and also(f)
+    before, extra, remembered = f.snapshot(), also and also(f), progress(f)
     t.equal((before.battle, before.status), (wins, 1), 'battle number and status before the REST')
     save = f.rest()
     saved = f.snapshot(save, before.mode, before.level)
@@ -38,6 +67,7 @@ def rest_and_continue(t, f, points, wins=2, also=None):
     for name in ('mode', 'level', 'battle', 'streak', 'trainers', 'selected', 'points', 'active'):
         t.equal(getattr(after, name), getattr(before, name), f'{name} after CONTINUE')
         t.equal(getattr(saved, name), getattr(before, name), f'{name} in the save file')
+    check_progress(t, f, remembered, save)
     if also:
         t.equal(also(f), extra, 'the rest after CONTINUE')
     t.check(f.finish_round(), 'the round is won')

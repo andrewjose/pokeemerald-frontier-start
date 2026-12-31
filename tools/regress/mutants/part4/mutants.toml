@@ -46,7 +46,8 @@ must_fail = ["PRV-06"]
 [[mutant]]  # menus at more than one step a frame
 id = "MUT-47"
 patch = "MUT-47.patch"
-must_fail = ["INF-13[f]"]
+must_fail = ["INF-13[f]", "SPX-14"]
+stats = true
 
 [[mutant]]  # two opponents' names
 id = "MUT-86"

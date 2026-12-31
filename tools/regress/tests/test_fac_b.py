@@ -10,13 +10,13 @@ from drivers.factory import Factory
 from drivers.lobby import READS, STRONG, WON
 from drivers.pc import PARTY_EDIT, party_actions, wait_party_menu
 from drivers.pike import NORMAL_ROOM, THREE_PATHS, WILD_ROOM, Pike
-from drivers.pyramid import FLOOR, NO_ENCOUNTER, NO_TRAINER_SEE, TOP, TRAINER_FLAGS, Pyramid
+from drivers.pyramid import FLOOR, LIGHT, NO_ENCOUNTER, NO_TRAINER_SEE, TOP, TRAINER_FLAGS, Pyramid
 from errors import Fail, Stuck
 from private import Struct
 from registry import test
 from route import STEPS
 from states import state
-from test_fac_a import rest_and_continue
+from test_fac_a import check_progress, progress, rest_and_continue
 
 PART = 7
 FILES = ['tools/headless/parties/fac_*.txt']
@@ -87,12 +87,13 @@ def factory_round(t, _):
     t.equal(f.g.r16(SB2 + '0xDF2'), 2, 'rents: the first team and the swap')
 
 
-def swap_and_check(t, f, own=1, foe=0):
-    """Swaps from your side of the swap screen: the right Pokemon moves, whole, and nothing else changes."""
+def swap_and_check(t, f, own=1, foe=0, given=False):
+    """Swaps from your side of the swap screen, or from the foe's if OWN is GIVEN already: the right Pokemon moves, whole, and nothing else changes."""
     g, rentals = f.g, f.rentals()
     ours, theirs = g.rd('gPlayerParty', 300), g.rd('gEnemyParty', 300)
     f.swap = own, foe
-    f.give(own)
+    if not given:
+        f.give(own)
     f.take(foe)
     after, want = f.rentals(), mon.Mon(theirs[100 * foe:100 * foe + 100])
     want.friendship = 0
@@ -181,12 +182,7 @@ def info_on_swap(t, case):
     g.close_info(back='Swap_CB2', check='B goes back to the swap')
     f.at_swap(check='the swap screen takes keys again')
     t.equal(now(), before, 'cursor, side and actions of the swap screen')
-    if foes_first:
-        rentals = f.rentals()
-        f.take(0)
-        t.equal(f.rentals()[:3], [rentals[0], rentals[3], rentals[2]], 'rentals after the swap')
-    else:
-        swap_and_check(t, f)
+    swap_and_check(t, f, given=foes_first)
 
 
 @test('FAC-07', 'L+R INFO off on both screens', 'P1', 'R/f', cases=[('rental', 'factory-rentals'), ('swap', 'factory-swap')])
@@ -339,6 +335,10 @@ def pike_rest(t, _):
     before, party = p.snapshot(), conditions(g)
     t.equal((before.streak, before.battle), (6, 7), 'streak and battle number after 3 doors')
     t.check(any(hp < most for hp, most, _ in party), f'somebody is hurt: {party}')
+    t.require(p.to_menu(), 'the menu in the three-path room opens')
+    g.walk_to(5, 10)  # next to the attendant, so that the REST takes no more steps: the game counts one when it is over
+    g.run(20)  # a step takes 16 frames
+    remembered = progress(p)
     save = p.rest()
     p.resume(save)
     after = p.snapshot()
@@ -346,6 +346,7 @@ def pike_rest(t, _):
     t.equal(g.map(), THREE_PATHS, 'map')
     for name in ('level', 'battle', 'streak', 'selected', 'trainers', 'points', 'active'):
         t.equal(getattr(after, name), getattr(before, name), f'{name} after CONTINUE')
+    check_progress(t, p, remembered, save)
     t.equal(conditions(g), party, 'HP and status of the party')
     t.equal(p.next_room('npc'), WON, 'the next room')
 
@@ -396,6 +397,11 @@ def pyramid(t, encounters=True, trainers=True):
     return p
 
 
+def dim(p):
+    """A light that is neither a new floor's 32 nor the top's 200, so that the next floor has to set its own."""
+    p.g.w8(f'{SB2}0x{LIGHT:x}', 76)
+
+
 def start_wild(p):
     """A wild battle on this floor, won."""
     p.pace()
@@ -416,6 +422,7 @@ def clean_route(t, number):
     for floor in range(7):
         t.equal((p.floor(), p.randoms()), (floor, tuple(floors[floor])), 'floor and its random numbers')
         g.w8(f'{SB2}0x{TRAINER_FLAGS:x}', 0x55)  # so that clearing it shows
+        dim(p)  # and so that setting it shows: it is 32 already
         streak, start, drawn = g.r16(SB2 + '0xE1A'), g.frames(), []
 
         def load(p):
@@ -506,8 +513,10 @@ def light(t, _):
     g.flag(NO_ENCOUNTER, 1)
     g.flag(NO_TRAINER_SEE, 1)
     for floor in range(2, 8):
+        dim(p)
         t.equal(p.next_floor(), WON, f'the way to floor {floor}')
         t.equal(p.light(), 32, f'light at the start of floor {floor}')
+    dim(p)
     p.next_floor()
     t.equal((g.map(), p.light()), (TOP, 200), 'map and light at the top')
 
@@ -600,11 +609,13 @@ def pyramid_rest(t, _):
                 'streak': s.streak, 'trainers': s.trainers, 'selected': s.selected, 'active': s.active, 'party': conditions(g), 'objects': p.objects()}
     before = now()
     t.equal((before['floor'], before['light'], before['streak']), (2, 36, 2), 'floor, light and streak before the REST')
+    remembered = progress(p)
     save = p.rest()
     p.resume(save)
     after = now()
     for name, value in before.items():
         t.equal(after[name], value, f'{name} after CONTINUE')
+    check_progress(t, p, remembered, save, saves=1)  # the START menu's REST is a save like SAVE, the lobbies' menu saves without counting
     t.equal(p.next_floor(), WON, 'the way to floor 4')
     t.equal(p.floor(), 3, 'floor')
 

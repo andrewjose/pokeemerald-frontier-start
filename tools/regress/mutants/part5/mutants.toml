@@ -1,4 +1,4 @@
-# stats: SPX-02, SPX-03 and SPX-04 read the statistics ROM
+# stats: SPX-02, SPX-03, SPX-04 and SPX-14 read the statistics ROM
 
 [[mutant]]
 id = "MUT-44"
@@ -9,13 +9,14 @@ stats = true
 [[mutant]]
 id = "MUT-45"
 patch = "MUT-45.patch"
-must_fail = ["SPD-50", "SPX-03"]
+must_fail = ["SPD-50", "SPX-03[outside the Frontier]"]
 stats = true
 
 [[mutant]]
 id = "MUT-46"
 patch = "MUT-46.patch"
-must_fail = ["SPD-49"]
+must_fail = ["SPD-49", "SPX-03[recorded playback]"]
+stats = true
 
 [[mutant]]
 id = "MUT-48"

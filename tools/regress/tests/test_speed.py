@@ -10,7 +10,7 @@ import make_party
 import states
 import test_legacy
 from battle import SEED, seed_for
-from errors import Stuck
+from errors import Fail, Stuck
 from registry import test
 from states import state
 
@@ -190,21 +190,120 @@ def on_and_off(t, _):
     t.check(run.frames < plain.frames, f'R did something: {run.frames} frames against {plain.frames}')
 
 
+class ByHand:
+    """A battle played press by press, every press one frame long. CONFIRM is the button that says yes; HELD is held outside the menus."""
+
+    def __init__(self, t, g, who, confirm='A', held=''):
+        self.t, self.g, self.who, self.confirm, self.held = t, g, who, confirm, held
+        self.frames, self.answered = 0, 0  # outside the menus
+        self.counts = g.rom.has('gBattleSpeedStats')
+        self.action = g.rom.fn('HandleInputChooseAction@battle_controller_player.o')
+        self.move = g.rom.fn('HandleInputChooseMove')
+
+    def now(self):
+        """What the player's controller is doing."""
+        return self.g.battler_function(0)
+
+    def over(self):
+        return not self.g.r8('gMain+0x439') & 2
+
+    def tap(self, key, after=20):
+        """The shortest press; then long enough for a second one to show, if the game took it twice."""
+        self.g.run(1, key)
+        self.g.run(after)
+
+    def one_step(self, what, do=None):
+        """A menu is open: on the statistics ROM, no frame of it (or of DO()) may take a second step."""
+        before = steps_hist(self.g) if self.counts else None
+        do() if do else self.g.run(20)
+        if self.counts:
+            counted = [b - a for a, b in zip(before, steps_hist(self.g))]
+            self.t.check(counted[1] >= 20 and counted[2:] == [0, 0], f'{self.who}: every frame of {what} takes one step: {counted[1:]} frames took 1, 2, 3')
+
+    def to_menu(self, *others):
+        """To the action or the move menu, one of the other controller functions, or the end. Answers messages that wait for a button."""
+        g, waited = self.g, 0
+        for _ in range(6000):
+            if self.over() or self.now() in (self.action, self.move, *others) or script_asks(g):
+                return
+            waiting = g.r8('sTextPrinters+0x1B') and 1 <= g.r8('sTextPrinters+0x1C') <= 3
+            waited = waited + 1 if waiting else 0
+            if waited > 200:
+                raise Fail(f'{self.who}: {self.confirm} answers a message that waits for a button, {self.held or "nothing"} held')
+            press = waited and waited % 24 == 0  # it has waited a while, and again if the game dropped the press
+            g.run(1, '+'.join(k for k in (self.held, self.confirm if press else '') if k))
+            self.frames += 1
+            if press:
+                g.run(1, self.held)
+                self.frames += 1
+                self.answered += not (g.r8('sTextPrinters+0x1B') and 1 <= g.r8('sTextPrinters+0x1C') <= 3)
+        raise Stuck('no menu, no question and no end of the battle')
+
+    def take(self):
+        """At the action or the move menu: one press takes what the cursor is on, FIGHT or a move, and only that."""
+        menu = self.now()
+        self.g.run(1, self.confirm)
+        self.g.wait_until(lambda: self.now() != menu, 30, check=f'{self.who}: one {self.confirm} is enough at the {"action" if menu == self.action else "move"} menu')
+        if menu == self.action:
+            self.to_menu()
+            self.g.run(20)
+            self.t.equal(self.now(), self.move, f'{self.who}: and it chooses FIGHT, not a move as well')
+
+    def result(self):
+        g = self.g
+        return g.rd('gRngValue', 4), g.rd('gPlayerParty', 600), g.rd('gEnemyParty', 600), g.r8('gBattleOutcome')
+
+
+def script_asks(g):
+    """A YES/NO question of the battle script: not a controller's menu."""
+    return g.r8('*gBattlescriptCurrInstr') == YES_NO_BOX and g.r8('gBattleCommunication') == 1
+
+
 @test('SPX-06', 'R in L=A mode', 'P1', 'R/f')
 def l_equals_a(t, _):
-    plain = played(t, 'spx-start:single', 'plain')
-    trace = t.path('cb2.txt')
-
-    def prepare(g):
-        g.w8(BUTTON_MODE, 2)
+    runs = {}
+    for who, mode, confirm, held in ('A alone', 0, 'A', ''), ('L and R', 2, 'L', 'R'):
+        g = at(t, 'spx-start:moves')
+        g.w8(BUTTON_MODE, mode)
+        trace = t.path(f'cb2-{mode}.txt')
         g.cmd(f'trace32 gMain+4 {trace}')
-    run = played(t, 'spx-start:single', 'held', keys='R', prepare=prepare)
-    same_battle(t, run, plain, menus=False)
-    t.check(run.frames <= LIMIT[3] * plain.frames, f'it takes {run.frames / plain.frames:.2f} of 1x, at most {LIMIT[3]}')
-    with open(trace) as f:
-        seen = {int(line, 16) for line in f}
-    t.check(t.rom().fn('BattleMainCB2') in seen, 'the callbacks were traced')
-    t.check(t.rom().fn('CB2_BattleInfo') not in seen, 'the info screen never opened')
+        hand, looked = ByHand(t, g, who, confirm, held), set()
+        while True:
+            hand.to_menu()
+            if hand.over():
+                break
+            g.run(20, held)
+            menu = hand.now()
+            if held and menu not in looked:
+                looked.add(menu)
+                look_with_l(t, g, hand)
+            g.run(20)  # R is let go
+            hand.take()
+        runs[who] = hand
+        t.equal(g.r8('gBattleOutcome'), 1, f'{who}: gBattleOutcome (1 is won)')
+        t.check(hand.answered, f'{who}: {hand.answered} messages that wait for a button were answered with {confirm}, {held or "nothing"} held')
+        g.cmd('trace_off')
+        with open(trace) as f:
+            screens = [int(line, 16) for line in f]
+        info = t.rom().fn('CB2_BattleInfo')
+        opened = sum(b == info != a for a, b in zip(screens, screens[1:]))
+        t.equal(opened, len(looked), f'{who}: times the info screen opened')
+    plain, run = runs['A alone'], runs['L and R']
+    t.equal(run.result(), plain.result(), 'the result (random numbers, parties, outcome)')
+    t.check(run.frames <= LIMIT[3] * plain.frames, f'outside the menus it takes {run.frames / plain.frames:.2f} of 1x, at most {LIMIT[3]}')
+
+
+def look_with_l(t, g, hand):
+    """L while R is held is L+R, so it must not choose: the info screen opens and the menu is as it was."""
+    def menu():
+        return hand.now(), g.r8('gActionSelectionCursor'), g.r8('gMoveSelectionCursor'), g.r8('gBattleCommunication', 8), g.rd('gRngValue', 4)
+    before, name = menu(), 'action' if hand.now() == hand.action else 'move'
+    g.run(1, 'L+R')
+    g.wait_cb2('CB2_BattleInfo', 120, 'R', check=f'L with R held opens the info screen at the {name} menu')
+    g.wait_until(lambda: not g.fading(), 120, what='info screen fade')
+    g.close_info(check='B closes it')
+    g.wait_until(lambda: hand.now() == before[0], 120, check=f'the {name} menu is back')
+    t.equal(menu(), before, f'the {name} menu after it: nothing was chosen')
 
 
 @test('SPX-07', 'R does nothing where speed is off', 'P1', 'R/f', cases=[('outside the Frontier', 'spx-start:outside'), ('recorded playback', 'spx-playback:')])
@@ -318,75 +417,82 @@ def lost(t, _):
     t.equal(battle_speed.compare(runs), [], 'what battle_speed.py finds')
 
 
-@test('SPX-14', 'The yes/no and move-switch menus stay at 1x', 'P2', 'R/f')
+@test('SPX-14', 'The yes/no and move-switch menus stay at 1x', 'P2', 'R+T/f')
 def menus_by_hand(t, _):
-    results = [by_hand(t, name, speed) for name, speed in (('1x', 0), ('3x', 2))]
-    t.equal(results[1], results[0], 'the result, against the same choices at 1x')
+    plain = by_hand(t, '1x', 0)
+    for name, kind in ('3x', 'R'), ('3x, statistics ROM', 'T'):
+        t.equal(by_hand(t, name, 2, kind), plain, f'the result at {name}, against the same choices at 1x')
+        forfeit(t, name, kind)
 
 
-def by_hand(t, name, speed):
+def by_hand(t, name, speed, kind='R'):
     """Plays with style SHIFT: puts the moves in another order at the first move menu, answers every 'switch?' with B."""
-    g = at(t, 'spx-start:moves', speed=speed)
+    g = at(t, 'spx-start:moves', kind, speed)
     g.set_bits8('*gSaveBlock2Ptr+0x15', 0x02, 0)
-    choose_action = g.rom.fn('HandleInputChooseAction@battle_controller_player.o')
-    choose_move, switch_moves = g.rom.fn('HandleInputChooseMove'), g.rom.fn('HandleMoveSwitching')
+    hand, switch_moves = ByHand(t, g, name), g.rom.fn('HandleMoveSwitching')
     asked, reordered = 0, False
-
-    def tap(key):
-        """The shortest press; then long enough for a second one to show, if the game took it twice."""
-        g.run(1, key)
-        g.run(20)
-
-    def script_asks():  # not a controller's menu, so `battle` doesn't know it
-        return g.r8('*gBattlescriptCurrInstr') == YES_NO_BOX and g.r8('gBattleCommunication') == 1
-
-    def over():
-        return not g.r8('gMain+0x439') & 2
 
     def reorder():
         moves = [move for move, _ in g.moves_of(0)]
         # SELECT picks up the move under the cursor and points at the first other one; SELECT or A swaps the two
         for keys, target, order in (('SELECT SELECT', 1, (1, 0, 2, 3)), ('SELECT DOWN A', 0, (1, 2, 0, 3))):
             pick, *walk, drop = keys.split()
-            tap(pick)
-            t.equal(g.battler_function(0), switch_moves, f'{name}: {pick} picks a move up')
+            hand.tap(pick)
+            t.equal(hand.now(), switch_moves, f'{name}: {pick} picks a move up')
             t.equal(g.r8('gMultiUsePlayerCursor'), target, f'{name}: the other move')
+            hand.one_step('the move-switch menu')
             if walk:
-                tap(*walk)
+                hand.tap(*walk)
                 t.equal(g.r8('gMultiUsePlayerCursor'), target + 2, f'{name}: the other move after DOWN')
-            tap(drop)
-            t.equal(g.battler_function(0), choose_move, f'{name}: {drop} swaps them and chooses nothing')
+            hand.tap(drop)
+            t.equal(hand.now(), hand.move, f'{name}: {drop} swaps them and chooses nothing')
             t.equal([m for m, _ in g.moves_of(0)], [moves[i] for i in order], f'{name}: the moves after {keys}')
 
-    def to_next_menu():
-        """A only for a message that waits for it, once it has waited a while."""
-        waited = 0
-        for _ in range(6000):
-            if over() or script_asks() or g.battler_function(0) in (choose_action, choose_move):
-                return
-            waited = waited + 1 if g.r8('sTextPrinters+0x1B') and 1 <= g.r8('sTextPrinters+0x1C') <= 3 else 0
-            g.run(1, 'A' if waited % 48 >= 44 else '')
-        raise Stuck('no menu, no "switch?" and no end of the battle')
-
     while True:
-        to_next_menu()
-        if over():
+        hand.to_menu()
+        if hand.over():
             break
-        g.run(20)
-        if script_asks():
+        if script_asks(g):  # the script's own box, which takes as many steps as the battle does (Appendix A, 21)
+            g.run(20)
             asked += 1
             where = g.r32('gBattlescriptCurrInstr')
-            tap('B')
+            hand.tap('B')
             t.check(g.r32('gBattlescriptCurrInstr') != where, f'{name}: one B answers "switch?" number {asked}')
             t.equal(g.r8('gBattleCommunication+1'), 1, f'{name}: the answer is NO')
-        elif g.battler_function(0) == choose_action:
-            g.take_action(0)
-        else:
-            if not reordered:
-                reorder()
-                reordered = True
-            g.take_move(0, g.r8('gMoveSelectionCursor'))
-    result = g.rd('gRngValue', 4), g.rd('gPlayerParty', 600), g.rd('gEnemyParty', 600), g.r8('gBattleOutcome')
-    t.equal(result[3], 1, f'{name}: gBattleOutcome (1 is won)')
+            continue
+        hand.one_step('the action menu' if hand.now() == hand.action else 'the move menu')
+        if hand.now() == hand.move and not reordered:
+            hand.one_step('putting the moves in another order', reorder)
+            reordered = True
+        hand.take()
+    t.equal(g.r8('gBattleOutcome'), 1, f'{name}: gBattleOutcome (1 is won)')
     t.equal(asked, 3, f'{name}: times the game asked')
-    return result
+    return hand.result()
+
+
+def forfeit(t, name, kind):
+    """RUN in a Tower battle asks "forfeit?", the one YES/NO box of the player's controller. NO leaves everything as it was."""
+    g = at(t, 'spx-draw:', kind, 2)
+    g.wait_cb2('BattleMainCB2', 1500)
+    hand, asks = ByHand(t, g, name), g.rom.fn('PlayerHandleYesNoInput@battle_controller_player.o')
+    hand.to_menu()
+    g.run(20)
+    t.equal(hand.now(), hand.action, f'{name}: the first menu of the Tower battle')
+    seed = g.rd('gRngValue', 4)
+    for key, cursor in ('DOWN', 2), ('RIGHT', 3):
+        hand.tap(key)
+        t.equal(g.r8('gActionSelectionCursor'), cursor, f'{name}: the action cursor after {key}')
+    hand.tap('A')
+    hand.to_menu(asks)
+    g.run(20)
+    t.equal((hand.now(), g.r8('gMultiUsePlayerCursor')), (asks, 1), f'{name}: RUN asks, with the cursor on NO, and the A that took RUN answers nothing')
+
+    def answer():
+        for key, cursor in ('UP', 0), ('DOWN', 1):
+            hand.tap(key)
+            t.equal((hand.now(), g.r8('gMultiUsePlayerCursor')), (asks, cursor), f'{name}: {key} moves to {"NO" if cursor else "YES"}')
+    hand.one_step('the YES/NO box', answer)
+    g.run(1, 'A')
+    g.wait_until(lambda: hand.now() == hand.action, 120, check=f'{name}: one A says NO, and the action menu is back')
+    g.run(60)
+    t.equal((hand.now(), g.r8('gActionSelectionCursor'), g.rd('gRngValue', 4), hand.over()), (hand.action, 3, seed, False), f'{name}: and it does nothing more')
