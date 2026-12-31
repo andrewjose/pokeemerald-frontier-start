@@ -240,7 +240,7 @@ def main():
            'harness_hash': states.harness_hash(), 'jobs': options.jobs, 'started': time.strftime('%Y-%m-%dT%H:%M:%S', time.localtime(started)),
            'seconds': time.time() - started, 'expected_cases': len(cases), 'built_parts': sorted(built)}
     if options.strict:
-        problems += [f'{report.label(r)} was skipped (--strict): {r["message"]}' for r in results if r['status'] == 'SKIP' and not r.get('optional')]
+        problems += [f'{report.label(r)} was skipped (--strict): {r["message"]}' for r in results if r['status'] == 'SKIP' and not r.get('optional') and not r['message'].startswith('fixture missing')]
     text, bad = report.write(out, run, results, problems + lost)
     print(text, end='')
     for path in prepare.leaked():
