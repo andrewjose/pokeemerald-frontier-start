@@ -222,8 +222,9 @@ Event flags (`include/constants/flags.h`), clear = Frontier Start behavior, so p
 | `FLAG_UNUSED_0x029` | `FLAG_OPT_TUTOR_COSTS_BP` | Lounge 7 tutors charge BP |
 | `FLAG_UNUSED_0x02A` | `FLAG_OPT_FACTORY_IV_VANILLA` | vanilla Factory IV bug |
 | `FLAG_UNUSED_0x02B` | `FLAG_OPT_KEEP_STREAK` | keep streaks on quit-without-save |
+| `FLAG_UNUSED_0x02C` | `FLAG_OPT_FACTORY_GLITCH` | vanilla Factory IVs in the ninth round (v1.50) |
 
-`option_menu.c`: rows `TEXTSPEED, BATTLESCENE, BATTLESPEED, BOOST, BATTLESTYLE, SOUND, BUTTONMODE, FRAMETYPE, INFOSCREEN, INFOSTART, DMGPREVIEW, EDITMENU, FREETUTORS, FACTORYIVS, KEEPSTREAK, GUIDE, CANCEL`. The list is taller than the screen: 7 visible rows with scroll arrows. BG0 is 256x512 (`screenSize` 2, maps 28-29) with character block 1 to itself and is scrolled; BG1's header, frame and guide tiles are in block 0 (`FRAME_TILES` 0x40, `GUIDE_TILES` 0x50). Text is placed with a `u8` y, so CANCEL (row 16, y 257) has its own window, `WIN_CANCEL`, straight after `WIN_OPTIONS` in the tilemap and tile memory. GUIDE draws `gText_FrontierGuide` in a panel over the bottom of the list.
+`option_menu.c`: rows `TEXTSPEED, BATTLESCENE, BATTLESPEED, BOOST, BATTLESTYLE, SOUND, BUTTONMODE, FRAMETYPE, INFOSCREEN, INFOSTART, DMGPREVIEW, EDITMENU, FREETUTORS, FACTORYIVS, FACTORYGLITCH, KEEPSTREAK, GUIDE, CANCEL`. The list is taller than the screen: 7 visible rows with scroll arrows. BG0 is 256x512 (`screenSize` 2, maps 28-29) with character block 1 to itself and is scrolled; BG1's header, frame and guide tiles are in block 0 (`FRAME_TILES` 0x40, `GUIDE_TILES` 0x50). Text is placed with a `u8` y, so GUIDE (row 16, y 257) and CANCEL have their own window, `WIN_BOTTOM`, straight after `WIN_OPTIONS` (16 rows, `TOP_WINDOW_ITEMS`) in the tilemap and tile memory. Two limits, each guarded by a `STATIC_ASSERT`: only rows of `WIN_OPTIONS` can have choices, and `tFlagOptions` (`data[10]` to `data[15]`) holds six flag options (`tBattleSpeed` is `data[9]`, the scroll arrows' task ID is in `sArrowTaskId`). Both are full, so a 19th row with a choice needs a new approach. GUIDE draws `gText_FrontierGuide` in a panel over the bottom of the list.
 
 `ApplySettingsPreset` (`VAR_0x8004`, out of range → VANILLA+) writes from `sSettingsPresets[]`:
 
@@ -237,6 +238,7 @@ Event flags (`include/constants/flags.h`), clear = Frontier Start behavior, so p
 | Damage preview, info screen, EDIT | off | on | on |
 | Tutors | cost BP | free | free |
 | Factory IVs | vanilla bug | fixed | fixed |
+| Factory glitch | vanilla | fixed | fixed |
 | Keep streak | off | off | on |
 
 INSTANT text (`text.c`): in `RunTextPrinters`, a printer at the player's speed (`textSpeed == 0`) with `OPTIONS_TEXT_SPEED_INSTANT` loops `RenderFont` (and the printer callback) up to `0x400` times while it returns `RENDER_PRINT`, then does a single `CopyWindowToVram(..., COPYWIN_GFX)`. `menu.c` maps INSTANT to delay 1 and accepts the new maximum in `GetPlayerTextSpeedDelay`.
@@ -246,6 +248,15 @@ INSTANT text (`text.c`): in `RunTextPrinters`, a printer at the player's speed (
 `battle_tower.c`: vanilla (without `BUGFIX`) takes the Factory opponents' IV tier from `towerWinStreaks[battleMode][FRONTIER_LVL_50]`. The hack always takes the `BUGFIX` path (`factoryWinStreaks`) unless `FLAG_OPT_FACTORY_IV_VANILLA` is set.
 
 `battle_factory.c`, `GetFactoryMonFixedIV` (v1.50): the row is `challengeNum`, capped with `>=` at the last of `sFixedIVTable`'s 8 rows, without the `#ifdef BUGFIX`. Up to v1.49 row 8 was read past the table; in that build the two bytes there were 110 (above 31: random IVs) and 0 (every IV 0, used for the seventh opponent at a streak of 56 to 62). Rentals are affected from a streak of 49 (the better ones use `challengeNum + 1`). `FACTORY IVS = VANILLA` restores only the Tower-streak mistake, not this read.
+
+`OPTION > FACTORY GLITCH = VANILLA` (`FLAG_OPT_FACTORY_GLITCH`) gives vanilla's values for row 8 without reading past the table. The two bytes are the start of `sInitialRentalMonRanges`, which follows the 16-byte table: `FRONTIER_MON_GRIMER` (110) as a `u16`, so 110 and 0. The function returns `USE_RANDOM_IVS` (32) for 110 (the same branch in `CreateBoxMon`) and 0 for the last battle, only when `challengeNum == 8`.
+
+| Who | Row | Affected with VANILLA |
+|---|---|---|
+| Rentals | streak / 7 | a round started at a Factory streak of 56 |
+| Better rentals (from 15 rents) | streak / 7 + 1 | a round started at 49 |
+| Opponents | streak / 7 (with `FACTORY IVS = VANILLA`, the LV 50 Tower streak) | streaks 56 to 62: battles 1 to 6 random, battle 7 all 0 |
+| Noland | streak / 7 + 2 | never: he doesn't come at a streak of 42 to 48 |
 
 ## Mew and Deoxys
 
@@ -263,7 +274,7 @@ In each of the seven lobbies' `EventScript_QuitWithoutSaving`, after the "didn't
 
 - `MULTI_ARCHETYPE_LEVEL` and the `GivePresetParty_*` specials are unused leftovers.
 - The baked boxes depend on `struct BoxPokemon` and the substruct layout. Any change to the box fillers needs a re-bake (above).
-- The hack uses vanilla flags `0x27`–`0x2B`. Other hacks that use the same "unused" flags will collide.
+- The hack uses vanilla flags `0x27`–`0x2C`. Other hacks that use the same "unused" flags will collide.
 
 ## Regression suite
 

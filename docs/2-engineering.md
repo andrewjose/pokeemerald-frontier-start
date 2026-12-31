@@ -88,11 +88,11 @@ The "HOLD R" prompt is not a sprite or a window. It is seven background tiles sw
 
 ## Options without breaking saves
 
-The OPTION menu settings live in the save. The hack needed nine new ones:
+The OPTION menu settings live in the save. The hack needed ten new ones:
 
 - three went into **4 spare bits** already reserved in the options word (damage preview, info-screen side, and the last two bits for battle speed);
 - one (R BOOST) uses a bit of the 2 bytes of padding after that word;
-- five use **unused event flags** (flags 0x27–0x2B, which Emerald never touches).
+- six use **unused event flags** (flags 0x27–0x2C, which Emerald never touches).
 
 Every new setting is designed so that **0 / clear means the hack's default behavior**, so a save from an older version reads the right values without migration. The settings presets just write all of these at once.
 

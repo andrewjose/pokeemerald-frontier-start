@@ -51,6 +51,7 @@ Gate 0a and gate 0b are met.
 | 1.3 mutants | done | this | `run.sh --mutants part1 --jobs 3 --force` | 17 of 17 killed, 350 s | each by every test its row names, SPD-40 included. |
 | 1.4 spec corrections, built: yes | done | this | `run.sh --only HAR-13,HAR-02,TTL,NG,PRE,STY,MNU,XF-03,XF-05 --force` | 46 PASS, 3 XFAIL | nothing left |
 | v1.50: NG-19, NG-20 (were XF-03, XF-05) | done | this | `run.sh --only HAR-13,HAR-02,BOX,EDT-06,INF-07,NG-15,NG-19,NG-20,SAV,CALC-10,CALC-11,FAC-12,PYR-04,SPX-14,SPX-15,XFC-02 --force`; `run.sh --mutants MUT-103,MUT-105` | all PASS; 2 of 2 killed | BUG-03 and BUG-05 fixed. |
+| v1.50: FACTORY GLITCH in the presets (PRE, NG-13 flag mask), MUT-115; MUT-11, MUT-13 made again | done | this | `run.sh --only HAR-13,HAR-02,OPT,PRE,NG-11,NG-13,SAV,FAC --force` | PRE-01 to 04, NG-11, NG-13 PASS | Mutants not run yet. |
 
 Section 15: 1 START menu offsets right. 2 rule D3: `call` draws first at once with the Frontier's rules, second on the field, third in another battle. 5 equal but for the nickname's
 bytes after its terminator. 7 NG-02 takes 29 of 300 frames. 17 FLY opens the fly map. BUG-03 and BUG-05 happen in the running game.
@@ -66,6 +67,7 @@ bytes after its terminator. 7 NG-02 takes 29 of 300 frames. 17 FLY opens the fly
 | 2.3 TXT | done | 53bb496a2 | `run.sh --only TXT --force` | 4 PASS | TXT-01 counts passes of the loop, not frames: spec corrected |
 | 2.4 TUT | done | 51b2505ec | `run.sh --only TUT --force` | 32 PASS, 55 s | `tests/test_tutors.py`, `parties/tutor_*.txt`; states `house`, `tutor:<who>` |
 | 2.5 mutants | done | 5b7f44d69 | `run.sh --mutants part2` | 12 of 12 killed, about 20 s each | MUT-14 to 19, 29, 42, 43, 84, 85, 95 |
+| v1.50: FACTORY GLITCH row (OPT-11 new, OPT-01/03/05/07/08), MUT-113, MUT-114; MUT-15, MUT-16, MUT-19 made again | done | this | `run.sh --only HAR-13,HAR-02,OPT,PRE,NG-11,NG-13,SAV,FAC --force` | OPT all PASS | Mutants not run yet. |
 
 ---
 
@@ -144,6 +146,7 @@ For parts 8 and 9: `quit()` was tried in all four facilities with KEEP STREAK on
 | 7.5 all of it on the merged tree, built: yes | done | this | `run.sh --only part7 --force`, `run.sh --only HAR-13,HAR-02 --force` | 37 PASS, 1 XFAIL (77 s with 3 jobs); 2 PASS | nothing is left. For part 8: `quit()`, a Brain round and the next challenge after it were tried by hand with `Factory`, `Pike` (both 14: streak 21 and 28, 14 and 11 Battle Points) and a Brain round with `Pyramid` (21, 16 points). |
 | 7.6 FAC-06, PIK-04, PYR-01, PYR-03, PYR-07 made stricter | done | this | `run.sh --only FAC,PIK,PYR --force`; `run.sh --mutants MUT-64,MUT-65,MUT-66,MUT-67,MUT-68,MUT-80,MUT-81,MUT-83` | 37 PASS; 8 of 8 killed | After two reviews: another light is written before each exit, and FAC-06 compares the whole party on the foe's side too. Both were seen to fail on scratch breaks (no light set on a new floor; the swap written to another slot). |
 | v1.50: FAC-12 (was XF-06), now at run time; PYR-04 stays inside the floor | done | this | `run.sh --only HAR-13,HAR-02,BOX,EDT-06,INF-07,NG-15,NG-19,NG-20,SAV,CALC-10,CALC-11,FAC-12,PYR-04,SPX-14,SPX-15,XFC-02 --force`; `run.sh --mutants MUT-107` | all PASS; 1 of 1 killed | BUG-06 fixed. PYR-04 could pick a spot in the map border. |
+| v1.50: FAC-12 has two cases, FAC-13 and FAC-14 new, MUT-116 to 118; MUT-107 made again | done | this | `run.sh --only HAR-13,HAR-02,OPT,PRE,NG-11,NG-13,SAV,FAC --force` | FAC all PASS | Mutants not run yet. |
 
 ---
 
@@ -168,6 +171,7 @@ For parts 8 and 9: `quit()` was tried in all four facilities with KEEP STREAK on
 | 9.5 SAV-06, SAV-09, SAV-11, SAV-12 made stricter, MUT-100 | done | this | `run.sh --only SAV --force`; `run.sh --mutants part9` | 14 PASS, 3 SKIP; 4 of 4 killed | After two reviews. SAV-09 puts marker bytes in the sectors with ids 3 and 4; the other three compare all 64 game statistics, SAV-12 the battle speed bits too. SAV-12 is a SKIP here: its logic was tried in a scratch run with the v1.48 ROM in place of v1.46's (passes) and with three broken ROMs (fails on each). MUT-100 first named PYR-07 too, which it can't break: that REST is a full save. |
 | v1.50: SAV expects the heal location to be filled in at CONTINUE | done | this | `run.sh --only HAR-13,HAR-02,BOX,EDT-06,INF-07,NG-15,NG-19,NG-20,SAV,CALC-10,CALC-11,FAC-12,PYR-04,SPX-14,SPX-15,XFC-02 --force`; `run.sh --mutants MUT-106` | SAV-04, SAV-05[v1.46-rel], SAV-12 SKIP, the rest PASS; 1 of 1 killed | BUG-05. |
 | v1.50 review: the played saves have a real heal location, MUT-112 | done | this | `run.sh --only SAV,HAR-13 --force`; `run.sh --mutants MUT-106,MUT-112` | 15 PASS, 3 SKIP; 2 of 2 killed | No save had one before, so a repair that overwrites it would have passed. |
+| v1.50: SAV-07 and the played saves include flag 0x2C | done | this | `run.sh --only HAR-13,HAR-02,OPT,PRE,NG-11,NG-13,SAV,FAC --force` | SAV PASS; SAV-04, SAV-05[v1.46-rel], SAV-12 SKIP | Old saves load with FACTORY GLITCH FIXED. |
 
 ---
 
@@ -189,3 +193,4 @@ For parts 8 and 9: `quit()` was tried in all four facilities with KEEP STREAK on
 | 11.3 the full mutation run (section 11.1) | done | this | `bash tools/regress/run.sh --mutants` | 100 of 100 killed | run in four clones at once, 25 mutants each, then all 100 verdicts read together in one: no mutant left, none survived |
 | 11.4 full runs, numbers in section 1 of the spec, `RESUME.md`, built: yes | done | this | `bash tools/regress/run.sh --tier quick --force`; `bash tools/regress/run.sh --force` | quick 239 PASS, 1 SKIP, 2 XFAIL (396 s); full 665 PASS, 5 SKIP, 11 XFAIL (904 s) | on 4 cores. Left for Andrew: the first run on his WSL; the v1.46 release save (section 8.10, three SKIPs); a look at the pictures of INF-16 and `--bless`; what to do with BUG-01 to BUG-09 (section 9). |
 | v1.50 review: full run and all mutants | done | this | `run.sh --force`; `run.sh --mutants --force` | full 675 PASS, 5 SKIP (1,804 s, 2 cores); 112 of 112 killed | The mutants ran in two clones and one call for MUT-87. Left: the v1.46 release save (three SKIPs) and the two pictures of INF-16. |
+| v1.50: FACTORY GLITCH, spec counts 288 IDs and 686 cases | done | this | `run.sh --only HAR-13,HAR-02,OPT,PRE,NG-11,NG-13,SAV,FAC --force` | 92 PASS, 3 SKIP of 95 (94 s) | Left: the full run and `--mutants` (118). |

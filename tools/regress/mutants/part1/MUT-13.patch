@@ -1,11 +1,11 @@
 diff --git a/src/option_menu.c b/src/option_menu.c
-index 1c142990b..30d1852f8 100644
+index 70863d5bf..f49ee2000 100644
 --- a/src/option_menu.c
 +++ b/src/option_menu.c
-@@ -1166,7 +1166,6 @@ void ApplySettingsPreset(void)
-     SetFlagTo(FLAG_OPT_EDIT_OFF, preset->editOff);
+@@ -1183,7 +1183,6 @@ void ApplySettingsPreset(void)
      SetFlagTo(FLAG_OPT_TUTOR_COSTS_BP, preset->tutorsCostBP);
      SetFlagTo(FLAG_OPT_FACTORY_IV_VANILLA, preset->factoryIVVanilla);
+     SetFlagTo(FLAG_OPT_FACTORY_GLITCH, preset->factoryGlitch);
 -    SetFlagTo(FLAG_OPT_KEEP_STREAK, preset->keepStreak);
  
      SetPokemonCryStereo(gSaveBlock2Ptr->optionsSound);

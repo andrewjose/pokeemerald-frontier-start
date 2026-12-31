@@ -34,7 +34,7 @@ BADGE_1 = 0x867  # FLAG_BADGE01_GET; the other seven follow
 
 # A preset's settings: SB2+0x13, the u16 at 0x14 without map zoom, bit 0 of 0x16, and the masked flag bytes at SB1+0x1274 and 0x1275
 SETTINGS = ('button mode', 'options at 0x14', 'R BOOST 2x', 'L+R INFO off', 'other option flags')
-PRESET_ROWS = {'vanilla': (0, 0x1001, 0, 0x80, 0x07), 'vanilla+': (0, 0x010A, 0, 0, 0), 'modern': (0, 0x430B, 0, 0, 0x08)}
+PRESET_ROWS = {'vanilla': (0, 0x1001, 0, 0x80, 0x17), 'vanilla+': (0, 0x010A, 0, 0, 0), 'modern': (0, 0x430B, 0, 0, 0x08)}
 
 STYLE_TEAMS = {  # style: (box, slots, species)
     'RECOMMENDED': (12, (0, 1, 2, 7, 8, 9), (408, 400, 285, 397, 143, 245)),
@@ -50,7 +50,7 @@ STYLE_TEAMS = {  # style: (box, slots, species)
 def settings(g):
     first, options, boost = g.r8('*gSaveBlock2Ptr+0x13'), g.r16('*gSaveBlock2Ptr+0x14'), g.r8('*gSaveBlock2Ptr+0x16')
     info, others = g.r8('*gSaveBlock1Ptr+0x1274', 2)
-    return first, options & 0xF7FF, boost & 1, info & 0x80, others & 0x0F
+    return first, options & 0xF7FF, boost & 1, info & 0x80, others & 0x1F
 
 
 def poke_settings(g, buttons, options, boost, info, others):
@@ -58,7 +58,7 @@ def poke_settings(g, buttons, options, boost, info, others):
     g.w16('*gSaveBlock2Ptr+0x14', options)
     g.set_bits8('*gSaveBlock2Ptr+0x16', 0x01, boost)
     g.set_bits8('*gSaveBlock1Ptr+0x1274', 0x80, info)
-    g.set_bits8('*gSaveBlock1Ptr+0x1275', 0x0F, others)
+    g.set_bits8('*gSaveBlock1Ptr+0x1275', 0x1F, others)
 
 
 def check_settings(t, g, preset):
@@ -338,7 +338,7 @@ def menu_defaults(t, case):
 def resets_options(t, _):
     g = t.game(save=sav.load(env.fixture('v1.48')).write(t.path('v1.48.sav')))
     g.continue_game()
-    poke_settings(g, 2, 0xB699, 1, 0x80, 0x0F)
+    poke_settings(g, 2, 0xB699, 1, 0x80, 0x1F)
     if any(a == b for a, b in zip(settings(g), PRESET_ROWS['vanilla+'])):
         raise Stuck('a setting already has the value of VANILLA+')
     saved = sav.Save(g.save_game())
@@ -488,12 +488,12 @@ def preset_vanilla(t, _):
 
 @test('PRE-02', 'Preset VANILLA+, every field', 'P0', 'R/q')
 def preset_vanilla_plus(t, _):
-    choose_preset(t, 'vanilla+', (2, 0x7601, 1, 0x80, 0x0F), [])
+    choose_preset(t, 'vanilla+', (2, 0x7601, 1, 0x80, 0x1F), [])
 
 
 @test('PRE-03', 'Preset MODERN, every field', 'P0', 'R/q')
 def preset_modern(t, _):
-    choose_preset(t, 'modern', (2, 0x3401, 1, 0x80, 0x07), ['DOWN'])
+    choose_preset(t, 'modern', (2, 0x3401, 1, 0x80, 0x17), ['DOWN'])
 
 
 @test('PRE-04', 'An out-of-range preset index means VANILLA+', 'P2', 'R/f')

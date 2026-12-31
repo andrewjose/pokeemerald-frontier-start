@@ -1,0 +1,13 @@
+diff --git a/src/option_menu.c b/src/option_menu.c
+index 70863d5bf..3c64bea21 100644
+--- a/src/option_menu.c
++++ b/src/option_menu.c
+@@ -29,7 +29,7 @@
+ #define tWindowFrameType data[6]
+ #define tDamagePreviewOff data[7]
+ #define tInfoStartYours data[8]
+-#define tBattleSpeed data[9]
++#define tBattleSpeed data[15]
+ // data[] is full, so R BOOST and the arrows' task live in sBoost2x and sArrowTaskId
+ #define tFlagOptions(i) data[10 + (i)] // v1.39: the flag options, as left (0) / right (1); 10 to 15
+ 

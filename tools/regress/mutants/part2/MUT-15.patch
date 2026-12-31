@@ -1,13 +1,13 @@
 diff --git a/src/option_menu.c b/src/option_menu.c
-index 1c142990b..530679111 100644
+index 70863d5bf..798245f6c 100644
 --- a/src/option_menu.c
 +++ b/src/option_menu.c
-@@ -191,7 +191,7 @@ static const struct FlagOption sFlagOptions[] =
+@@ -194,7 +194,7 @@ static const struct FlagOption sFlagOptions[] =
      {MENUITEM_EDITMENU,   FLAG_OPT_EDIT_OFF,           gText_BattleSceneOn, gText_BattleSceneOff, FALSE},
      {MENUITEM_FREETUTORS, FLAG_OPT_TUTOR_COSTS_BP,     gText_BattleSceneOn, gText_BattleSceneOff, FALSE},
      {MENUITEM_FACTORYIVS, FLAG_OPT_FACTORY_IV_VANILLA, sText_Fixed,         sText_Vanilla,        FALSE},
 -    {MENUITEM_KEEPSTREAK, FLAG_OPT_KEEP_STREAK,        gText_BattleSceneOn, gText_BattleSceneOff, TRUE},
 +    {MENUITEM_KEEPSTREAK, FLAG_OPT_KEEP_STREAK,        gText_BattleSceneOn, gText_BattleSceneOff, FALSE},
+     {MENUITEM_FACTORYGLITCH, FLAG_OPT_FACTORY_GLITCH,  sText_Fixed,         sText_Vanilla,        FALSE},
  };
  
- static const u16 sOptionMenuText_Pal[] = INCGFX_U16("graphics/interface/option_menu_text.pal", ".gbapal");

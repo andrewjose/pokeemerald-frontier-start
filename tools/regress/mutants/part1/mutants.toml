@@ -92,3 +92,8 @@ must_fail = ["NG-19[Mew]", "NG-19[Deoxys]"]
 id = "MUT-105"
 patch = "MUT-105.patch"
 must_fail = ["NG-20"]
+
+[[mutant]]  # the preset leaves FACTORY GLITCH alone
+id = "MUT-115"
+patch = "MUT-115.patch"
+must_fail = ["PRE-01", "PRE-02", "PRE-03"]

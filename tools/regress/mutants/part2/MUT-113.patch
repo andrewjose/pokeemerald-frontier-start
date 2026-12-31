@@ -1,0 +1,13 @@
+diff --git a/src/option_menu.c b/src/option_menu.c
+index 70863d5bf..49777dae7 100644
+--- a/src/option_menu.c
++++ b/src/option_menu.c
+@@ -990,7 +990,7 @@ static void DrawOptionMenuTexts(void)
+     CopyWindowToVram(WIN_OPTIONS, COPYWIN_FULL);
+     FillWindowPixelBuffer(WIN_BOTTOM, PIXEL_FILL(1));
+     for (i = TOP_WINDOW_ITEMS; i < MENUITEM_COUNT; i++)
+-        AddTextPrinterParameterized(WIN_BOTTOM, FONT_NORMAL, sOptionMenuItemsNames[i], 8, (i - TOP_WINDOW_ITEMS) * 16 + 1, TEXT_SKIP_DRAW, NULL);
++        AddTextPrinterParameterized(WIN_OPTIONS, FONT_NORMAL, sOptionMenuItemsNames[i], 8, i * 16 + 1, TEXT_SKIP_DRAW, NULL);
+     AddTextPrinterParameterized(WIN_BOTTOM, FONT_NORMAL, sText_GuideRead, GetStringRightAlignXOffset(FONT_NORMAL, sText_GuideRead, 198),
+                                 (MENUITEM_GUIDE - TOP_WINDOW_ITEMS) * 16 + 1, TEXT_SKIP_DRAW, NULL);
+     PutWindowTilemap(WIN_BOTTOM);

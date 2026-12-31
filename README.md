@@ -28,7 +28,7 @@ Current version: **v1.50**. Download the patch from [Releases](../../releases).
 - **Starting items:** 900 of every berry, 99 of each TM, one of each HM, 99 Master Balls, Max Repels, Rare Candies and vitamins.
 - **All eight badges:** HMs work in the field, and Pokémon with another trainer's OT obey you.
 - **Fixes:** the Battle Factory uses the right win streak for opponent IVs (vanilla reads the Battle Tower's by mistake).
-- **OPTION toggles:** each change can be switched back to vanilla behavior: L+R INFO, EDIT MENU, FREE TUTORS, FACTORY IVS, KEEP STREAK, DMG PREVIEW and which side the info screen opens on. **GUIDE** shows the overview again.
+- **OPTION toggles:** each change can be switched back to vanilla behavior: L+R INFO, EDIT MENU, FREE TUTORS, FACTORY IVS, FACTORY GLITCH, KEEP STREAK, DMG PREVIEW and which side the info screen opens on. **GUIDE** shows the overview again.
 - **Title screen:** the original EMERALD lettering with BATTLE FRONTIER added in classic blue.
 - **Debug menu:** R + START on the map opens TheXaman's debug menu.
 
@@ -38,7 +38,7 @@ Current version: **v1.50**. Download the patch from [Releases](../../releases).
    MD5 `605b89b67018abcea91e693a4dd25be3`
 2. Download `pokeemerald-frontier-start-v1.50.bps` from [Releases](../../releases).
 3. Apply it with [Rom Patcher JS](https://www.marcrobledo.com/RomPatcher.js/) (in your browser) or [Flips](https://github.com/Alcaro/Flips).
-4. Check the result: MD5 `dfaa99a1b312fcfce906f3e8ebdc6cb4`
+4. Check the result: MD5 `4b3a67f990d80573959cb825a0d5a3e8`
 5. Play in any GBA emulator (mGBA recommended) or on a flash cart. Start a **new game**: an old Emerald save won't get the Frontier start. Since v1.47 the ROM is built with a different compiler; saves from the released v1.46 and earlier ROMs haven't been tested with it, so keep a backup of your `.sav` before loading one.
 
 ## Building from source
@@ -76,7 +76,8 @@ Tools that aren't part of the build:
 - Mew and Deoxys obey you outside the Frontier too.
 - The damage shown for Brick Break no longer counts the Reflect that it breaks.
 - Blacking out or using Teleport before your first visit to the Frontier's Pokémon Center takes you there, not to Petalburg City. Older saves are fixed when you continue.
-- Battle Factory: from a streak of 49, rental Pokémon, and from 56 opponents too, have the IVs they should. The last opponent of the ninth round had 0 in every IV.
+- Battle Factory: rental Pokémon from a streak of 49, and opponents from 56 to 62, have the IVs they should. The original game reads past the end of a table there and gives them random IVs, or 0 in every IV for the last opponent of a doubles round.
+- New in OPTION: **FACTORY GLITCH**. VANILLA brings that glitch back. The VANILLA preset turns it on for new games; existing saves get FIXED.
 - Pokémon editor: R on Friend gives 255, not 252.
 - "Will you change POKéMON?" runs at normal speed and hides the HOLD R tab, like other menus.
 - The L+R screen no longer changes the game's note of the last ability used. No effect on play was known.

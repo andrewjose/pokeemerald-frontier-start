@@ -6,6 +6,8 @@ Everything below was tried in a scratch copy before this was written: it builds 
 
 ## 1. Summary
 
+> Note (2026-12-31): the MD5s below, and any statement that no flag or option changes, were true before [6-v150-factory-glitch.md](6-v150-factory-glitch.md) added FACTORY GLITCH.
+
 | Bug | Fix | File | v1.49 save |
 |---|---|---|---|
 | BUG-01, 02 | Search the 8 shiny values as well as the 256 middle bytes; never change the low byte | `src/preset_parties.c` | Pokemon already made stay as they are; EDIT repairs them |
@@ -104,6 +106,8 @@ Verified by: CALC-11 (predicted 140, real 140; before: 71), CALC-10 and INF-07 (
 Verified by: NG-20, SAV-02, SAV-03, SAV-05, SAV-06, SAV-08; SAV-11 (a new save in v1.48).
 
 ### 3.5 BUG-06: Factory IV table
+
+> Note (2026-12-31): the statement below that vanilla's effect cannot be reproduced is superseded by [6-v150-factory-glitch.md](6-v150-factory-glitch.md). The two bytes come from the next table in the source, so their effect can be reproduced; it is now OPTION > FACTORY GLITCH. The opponent with 0 IVs is a doubles matter (in singles only with FACTORY IVS = VANILLA).
 
 **Cause (read, checked).** `sFixedIVTable` has 8 rows; without `BUGFIX`, `challengeNum > 8` lets row 8 through. `BUGFIX` is not defined by `make modern` (only `UBFIX`).
 
@@ -249,6 +253,8 @@ Changelog entry:
 | Rewrite shiny Pokemon in old saves? | No: EDIT does it. |
 | Should FACTORY IVS = VANILLA bring back the read past the table? | No. |
 | The README names a patch that isn't released yet. When does it go to `frontier-start`? | Together with the release. Until then it stays on this branch. |
+
+> Note (2026-12-31): the "Should FACTORY IVS = VANILLA bring back the read past the table?" decision is superseded by [6-v150-factory-glitch.md](6-v150-factory-glitch.md): the effect is back as its own row, FACTORY GLITCH.
 
 ## 7. The source change
 

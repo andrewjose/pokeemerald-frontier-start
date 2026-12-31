@@ -57,3 +57,13 @@ must_fail = ["TUT-06[two moves]"]
 id = "MUT-95"
 patch = "MUT-95.patch"
 must_fail = ["TXT-04"]
+
+[[mutant]]  # GUIDE and CANCEL are drawn over the first rows
+id = "MUT-113"
+patch = "MUT-113.patch"
+must_fail = ["OPT-11", "OPT-07"]
+
+[[mutant]]  # BATTLE SPEED and FACTORY GLITCH share a slot
+id = "MUT-114"
+patch = "MUT-114.patch"
+must_fail = ["OPT-01[FACTORY GLITCH]"]

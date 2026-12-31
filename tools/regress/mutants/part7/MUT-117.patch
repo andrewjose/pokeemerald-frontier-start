@@ -1,0 +1,13 @@
+diff --git a/src/battle_factory.c b/src/battle_factory.c
+index 31730b92e..52f46a6f5 100644
+--- a/src/battle_factory.c
++++ b/src/battle_factory.c
+@@ -747,7 +747,7 @@ u8 GetFactoryMonFixedIV(u8 challengeNum, bool8 isLastBattle)
+ // and on a 0 for the last battle. (They are the first range of sInitialRentalMonRanges: 110.)
+ // v1.50: fixed. Those rounds use the table's last row (31 for every IV), unless
+ // OPTION > FACTORY GLITCH says VANILLA: then the same values, without reading past the table.
+-    if (challengeNum == ARRAY_COUNT(sFixedIVTable) && FlagGet(FLAG_OPT_FACTORY_GLITCH))
++    if (challengeNum == ARRAY_COUNT(sFixedIVTable))
+         return useHigherIV ? 0 : USE_RANDOM_IVS;
+ 
+     if (challengeNum >= ARRAY_COUNT(sFixedIVTable))

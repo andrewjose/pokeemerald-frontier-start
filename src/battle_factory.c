@@ -743,8 +743,13 @@ u8 GetFactoryMonFixedIV(u8 challengeNum, bool8 isLastBattle)
 
 // The Factory has an out-of-bounds access when generating the rental draft for round 9 (challengeNum==8),
 // or the "elevated" rentals from round 8 (challengeNum+1==8)
-// This happens to land on a number higher than 31, which is interpreted as "random IVs"
-// v1.50: always the fix. Those rounds use the table's last row (31 for every IV).
+// This happens to land on a number higher than 31, which is interpreted as "random IVs",
+// and on a 0 for the last battle. (They are the first range of sInitialRentalMonRanges: 110.)
+// v1.50: fixed. Those rounds use the table's last row (31 for every IV), unless
+// OPTION > FACTORY GLITCH says VANILLA: then the same values, without reading past the table.
+    if (challengeNum == ARRAY_COUNT(sFixedIVTable) && FlagGet(FLAG_OPT_FACTORY_GLITCH))
+        return useHigherIV ? 0 : USE_RANDOM_IVS;
+
     if (challengeNum >= ARRAY_COUNT(sFixedIVTable))
         ivSet = ARRAY_COUNT(sFixedIVTable) - 1;
     else

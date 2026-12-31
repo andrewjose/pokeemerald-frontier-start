@@ -60,3 +60,18 @@ must_fail = ["PYR-01", "PYR-02"]
 id = "MUT-107"
 patch = "MUT-107.patch"
 must_fail = ["FAC-12"]
+
+[[mutant]]  # FACTORY GLITCH does nothing
+id = "MUT-116"
+patch = "MUT-116.patch"
+must_fail = ["FAC-12[VANILLA]", "FAC-13[VANILLA]", "FAC-14"]
+
+[[mutant]]  # the glitch is always there
+id = "MUT-117"
+patch = "MUT-117.patch"
+must_fail = ["FAC-12[FIXED]", "FAC-13[FIXED]"]
+
+[[mutant]]  # the glitch goes on after the ninth round
+id = "MUT-118"
+patch = "MUT-118.patch"
+must_fail = ["FAC-12[VANILLA]", "FAC-14"]

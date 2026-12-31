@@ -4,7 +4,7 @@ import private
 import sav
 from battle import SEED
 from states import state
-from text import Window
+from text import Font, Window, read_window
 
 from registry import test
 
@@ -13,13 +13,15 @@ FILES = ['tools/regress/offsets/private/option_menu.json']
 
 # The menu's rows, top to bottom (docs/3-technical.md)
 ROWS = ('TEXT SPEED', 'BATTLE SCENE', 'BATTLE SPEED', 'R BOOST', 'BATTLE STYLE', 'SOUND', 'BUTTON MODE', 'FRAME', 'L+R INFO', 'INFO START',
-        'DMG PREVIEW', 'EDIT MENU', 'FREE TUTORS', 'FACTORY IVS', 'KEEP STREAK', 'GUIDE', 'CANCEL')
+        'DMG PREVIEW', 'EDIT MENU', 'FREE TUTORS', 'FACTORY IVS', 'FACTORY GLITCH', 'KEEP STREAK', 'GUIDE', 'CANCEL')
+TOP_WINDOW_ITEMS = 16  # the rows in WIN_OPTIONS; GUIDE and CANCEL are in WIN_BOTTOM
 # Where each row is stored (sections 7.2 and 7.3): save block, offset, mask, and how many choices it has
 STORED = {'TEXT SPEED': ('SB2', 0x14, 0x07, 4), 'FRAME': ('SB2', 0x14, 0xF8, 20), 'SOUND': ('SB2', 0x15, 0x01, 2), 'BATTLE STYLE': ('SB2', 0x15, 0x02, 2),
           'BATTLE SCENE': ('SB2', 0x15, 0x04, 2), 'DMG PREVIEW': ('SB2', 0x15, 0x10, 2), 'INFO START': ('SB2', 0x15, 0x20, 2),
           'BATTLE SPEED': ('SB2', 0x15, 0xC0, 3), 'R BOOST': ('SB2', 0x16, 0x01, 2), 'BUTTON MODE': ('SB2', 0x13, 0xFF, 3),
           'L+R INFO': ('SB1', 0x1274, 0x80, 2), 'EDIT MENU': ('SB1', 0x1275, 0x01, 2), 'FREE TUTORS': ('SB1', 0x1275, 0x02, 2),
-          'FACTORY IVS': ('SB1', 0x1275, 0x04, 2), 'KEEP STREAK': ('SB1', 0x1275, 0x08, 2)}
+          'FACTORY IVS': ('SB1', 0x1275, 0x04, 2), 'KEEP STREAK': ('SB1', 0x1275, 0x08, 2),
+          'FACTORY GLITCH': ('SB1', 0x1275, 0x10, 2)}
 VANILLA_PLUS = {**dict.fromkeys(STORED, 0), 'TEXT SPEED': 2, 'FRAME': 1, 'SOUND': 1}  # the preset of the state the tests start from
 INPUT, GUIDE = 'Task_OptionMenuProcessInput', 'Task_OptionMenuGuide'
 FAST, INSTANT = 2, 3
@@ -98,7 +100,7 @@ def option(g, _):
 
 
 SINGLE = ['TEXT SPEED', 'BATTLE SCENE', 'BATTLE STYLE', 'SOUND', 'BUTTON MODE', 'L+R INFO', 'INFO START', 'DMG PREVIEW', 'EDIT MENU',
-          'FREE TUTORS', 'FACTORY IVS', 'KEEP STREAK', 'BATTLE SPEED', 'R BOOST']
+          'FREE TUTORS', 'FACTORY IVS', 'FACTORY GLITCH', 'KEEP STREAK', 'BATTLE SPEED', 'R BOOST']
 
 
 @test('OPT-01', 'Each row changes its own bit and nothing else', 'P0', 'R/q', cases=SINGLE)
@@ -142,7 +144,8 @@ def cycle(t, row):
 def save_and_reload(t, _):
     g = t.game('option')
     chosen = {'TEXT SPEED': 3, 'FRAME': 6, 'SOUND': 0, 'BATTLE STYLE': 1, 'BATTLE SCENE': 1, 'DMG PREVIEW': 1, 'INFO START': 1, 'BATTLE SPEED': 2,
-              'R BOOST': 1, 'BUTTON MODE': 2, 'L+R INFO': 1, 'EDIT MENU': 1, 'FREE TUTORS': 1, 'FACTORY IVS': 1, 'KEEP STREAK': 1}
+              'R BOOST': 1, 'BUTTON MODE': 2, 'L+R INFO': 1, 'EDIT MENU': 1, 'FREE TUTORS': 1, 'FACTORY IVS': 1, 'FACTORY GLITCH': 1,
+              'KEEP STREAK': 1}
     for row in (r for r in ROWS if r in STORED):
         t.require(chosen[row] != VANILLA_PLUS[row], f'{row} gets a new value')
         go(g, row)
@@ -178,10 +181,10 @@ def scrolling(t, _):
             g.press_until('DOWN', lambda: menu(g)[0] != row - 1, 200, what='DOWN')
             g.run(1)
         t.equal((menu(g)[0], g.r16('sScrollTop')), (row, max(0, row - 6)), f'row and first visible row at {ROWS[row]}')
-    g.press_until('DOWN', lambda: menu(g)[0] != 16, 200, what='DOWN on CANCEL')
+    g.press_until('DOWN', lambda: menu(g)[0] != 17, 200, what='DOWN on CANCEL')
     t.equal((menu(g)[0], g.r16('sScrollTop')), (0, 0), 'DOWN on CANCEL: row and first visible row')
     g.press_until('UP', lambda: menu(g)[0] != 0, 200, what='UP on the first row')
-    t.equal((menu(g)[0], g.r16('sScrollTop')), (16, 10), 'UP on the first row: row and first visible row')
+    t.equal((menu(g)[0], g.r16('sScrollTop')), (17, 11), 'UP on the first row: row and first visible row')
 
 
 @test('OPT-06', 'FRAME redraws at once (fix in the next version)', 'P1', 'R/q', cases=[(f'TYPE{(1 + n) % 20 + 1}', n) for n in range(1, 21)])
@@ -200,11 +203,11 @@ def frame_redraws(t, presses):
 @test('OPT-07', 'The CANCEL row is drawn', 'P1', 'R/f')
 def cancel_drawn(t, _):
     g = t.game('option')
-    g.press_until('UP', lambda: menu(g)[0] == 16, 200, what='UP on the first row')
+    g.press_until('UP', lambda: menu(g)[0] == 17, 200, what='UP on the first row')
     g.run(4)
-    t.check(len(set(g.rd(0x0600AEC0, 0x680))) > 1, 'the row has text in its tiles')
+    t.check(len(set(g.rd(0x0600B540, 0x680))) > 1, 'the row has text in its tiles')
     for y in range(2):
-        t.equal(g.r16(0x0600E804 + 64 * y, 26), [0x1376 + 26 * y + x for x in range(26)], f'tilemap of the row, line {y}')
+        t.equal(g.r16(0x0600E884 + 64 * y, 26), [0x13AA + 26 * y + x for x in range(26)], f'tilemap of the row, line {y}')
 
 
 @test('OPT-08', 'GUIDE panel', 'P1', 'R/q')
@@ -227,13 +230,13 @@ def guide_panel(t, _):
         t.check(first < here[0] <= first + len(text), f'page {presses + 1}: the printer is inside gText_FrontierGuide')
         for key in ('UP', 'DOWN', 'LEFT', 'RIGHT'):
             g.press(key)
-        t.equal((waiting(), g.task(GUIDE) and g.task(GUIDE)[1][0], g.r16('sScrollTop')), (here, 15, 9), f'page {presses + 1} after the D-pad')
+        t.equal((waiting(), g.task(GUIDE) and g.task(GUIDE)[1][0], g.r16('sScrollTop')), (here, 16, 10), f'page {presses + 1} after the D-pad')
         presses += 1
         g.press_until('A', lambda: not g.task(GUIDE) or waiting() != here, 200, what='turning a page')
     t.equal(presses, pages, 'presses until the panel closed')
     g.run(4)
     t.require(menu(g), 'the menu takes keys again')
-    t.equal(menu(g)[0], 15, 'the row after the panel')
+    t.equal(menu(g)[0], 16, 'the row after the panel')
     leave(g)
     t.equal(stored(g), VANILLA_PLUS, 'options after the panel')
 
@@ -270,6 +273,18 @@ def stray_text_speed(t, _):
     open_option(g)
     leave(g, check='OPTION opens and closes')
     g.press_until('B', g.in_field, 300, check='the START menu closes')
+
+
+@test('OPT-11', 'Every row shows its own label', 'P1', 'R/q')
+def labels(t, _):
+    """Text is placed with a u8 y: a row at 256 or lower in its window would be drawn over the first ones."""
+    g = t.game('option')
+    font = Font(g.rom, 'gFontNormalLatin', 13)
+    windows = {number: Window(g, number) for number in (1, 3)}  # WIN_OPTIONS, WIN_BOTTOM
+    for row, label in enumerate(ROWS):
+        number, y = (1, row) if row < TOP_WINDOW_ITEMS else (3, row - TOP_WINDOW_ITEMS)
+        got = read_window(g, number, 8, 16 * y + 1, 104, [(2, 3)], font, windows[number])
+        t.equal(font.canon(got), font.canon(label), f'label of row {row}')
 
 
 # --- INSTANT text (TXT) -------------------------------------------------------

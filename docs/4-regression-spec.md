@@ -13,17 +13,17 @@ bash tools/regress/setup.sh      # once, with network: packages, vendored libmgb
 bash tools/regress/run.sh        # every time, offline: runs the suite and prints a summary
 ```
 
-**How many tests.** 285 test IDs that expand to 680 cases: 99 are P0 (a release must not ship with one failing), 150 are P1 and 36 are P2. The 50 existing battle speed cases are among them, unchanged. A test of a known bug can be marked as expected to fail (section 9); at v1.50 there is none.
+**How many tests.** 288 test IDs that expand to 686 cases: 99 are P0 (a release must not ship with one failing), 153 are P1 and 36 are P2. The 50 existing battle speed cases are among them, unchanged. A test of a known bug can be marked as expected to fail (section 9); at v1.50 there is none.
 
-**How long.** Measured on 4 cores, nothing cached: the quick tier (all P0 and the cheap P1 and P2 rows, 242 cases with the expected failures) 6 and a half minutes, everything (680 cases) 15 minutes. A second run with nothing changed takes 15 seconds. The mutation run builds the ROM 112 times and needs about 40 minutes of work. A run that is interrupted picks up where it stopped.
+**How long.** Measured on 4 cores, nothing cached: the quick tier (all P0 and the cheap P1 and P2 rows, 245 cases) 6 and a half minutes, everything (686 cases) 15 minutes. A second run with nothing changed takes 15 seconds. The mutation run builds the ROM 118 times and needs about 40 minutes of work. A run that is interrupted picks up where it stopped.
 
 **What a green run tells you.** The features in the README work as the code says, in the emulator, for the inputs tested. Old saves from v1.48 and from v1.46 built with GCC load with every field intact.
 
 **What it can't tell you.** How anything looks or sounds (the banner, colors, flicker at 2x and 3x, cut-off sounds), real hardware timing, link play, and PokeDaisy itself. Section 12 lists these with a 15 minute manual checklist. A save from the released v1.46 ROM is tested only after you make that save once on your PC (section 8.10); until then those tests show as SKIP, not PASS.
 
-**Proof that it can fail.** Section 11 lists 112 deliberate small breaks, at least one for every feature group and every facility. The mutation run applies each one in a scratch copy and requires the named tests to go red. Eight cheaper breaks that need no rebuild run inside every normal run as canaries.
+**Proof that it can fail.** Section 11 lists 118 deliberate small breaks, at least one for every feature group and every facility. The mutation run applies each one in a scratch copy and requires the named tests to go red. Eight cheaper breaks that need no rebuild run inside every normal run as canaries.
 
-**State.** Built and run on 2026-12-31 for v1.50 (arm-none-eabi-gcc 13.2.1): the ROM has MD5 `dfaa99a1b312fcfce906f3e8ebdc6cb4`, the statistics ROM `277b443d6c31e7ed6eedf7b06ba4233b`. The full suite ran on this ROM (`--force`): 675 pass, none fail, 5 are skipped: three need the v1.46 release (section 8.10), and nobody has approved the two pictures of INF-16 yet. It took 30 minutes on 2 cores. All 112 mutants are killed. Two reviewers who had not written any of it looked for tests that could not fail; what they found is fixed. It has not run on WSL yet, only on Ubuntu 24.04. Claims are labeled by how they are known (section 2.1), and section 15 has what the build confirmed.
+**State.** 2026-12-31, v1.50 with FACTORY GLITCH (arm-none-eabi-gcc 13.2.1): the ROM has MD5 `4b3a67f990d80573959cb825a0d5a3e8`, the statistics ROM `f4e82e17f0978ce097c9e664714f4838`. On this ROM the affected tests ran (`--only HAR-13,HAR-02,OPT,PRE,NG-11,NG-13,SAV,FAC --force`): 92 pass, none fail, 3 are skipped (they need the v1.46 release, section 8.10). The full suite and the 118 mutants have not been run since this change. The last full run was before it, on the ROM with MD5 `dfaa99a1b312fcfce906f3e8ebdc6cb4`: 675 pass, none fail, 5 skipped (the three above and the two pictures of INF-16, which nobody has approved yet), 30 minutes on 2 cores, and all 112 mutants of that time were killed. Two reviewers who had not written any of it looked for tests that could not fail at that time; what they found is fixed. It has not run on WSL yet, only on Ubuntu 24.04. Claims are labeled by how they are known (section 2.1), and section 15 has what the build confirmed.
 
 ## 2. Conventions
 
@@ -161,7 +161,7 @@ Output, in `<work>/out/<run id>/`:
 | `junit.xml` | The same, for CI viewers. |
 | `<ID>/<case>/` | For every test: the driver log and the command transcript. On FAIL or ERROR also a savestate, a screenshot, `cb2`, the active tasks, the map and position, and `gRngValue`. |
 
-Expected totals on a complete setup at this commit: 680 cases, of which 5 need optional inputs (the v1.46 release fixture, the rebuilt v1.48 ROM, the patched v1.46 ROM). A run of a tier compares the cases that reported, row by row, with the tables of sections 8 and 9, and a mismatch in a part that is marked built is an ERROR (a test that silently did not run must not look like a pass). HAR-13 checks the total stated here.
+Expected totals on a complete setup at this commit: 686 cases, of which 5 need optional inputs (the v1.46 release fixture, the rebuilt v1.48 ROM, the patched v1.46 ROM). A run of a tier compares the cases that reported, row by row, with the tables of sections 8 and 9, and a mismatch in a part that is marked built is an ERROR (a test that silently did not run must not look like a pass). HAR-13 checks the total stated here.
 
 ### 3.4 Offline proof
 
@@ -342,7 +342,7 @@ Static functions that may be inlined or renamed by the compiler at `-O2`, never 
 | 0xC70 | object event templates, 0x18 bytes each: local id +0, x +4, y +6 |
 | 0x1270, 0x139C | flags (flag f = byte f/8, bit f%8); vars (var v at `2*(v-0x4000)`) |
 
-Option flags: 0x27 L+R INFO off = `SB1+0x1274` mask 0x80. In `SB1+0x1275`: 0x28 EDIT off 0x01, 0x29 tutors cost BP 0x02, 0x2A Factory IVs vanilla 0x04, 0x2B KEEP STREAK **on** 0x08. Debug flags in `SB1+0x1274`: no collision 0x01, no encounters 0x02, trainers don't see 0x04.
+Option flags: 0x27 L+R INFO off = `SB1+0x1274` mask 0x80. In `SB1+0x1275`: 0x28 EDIT off 0x01, 0x29 tutors cost BP 0x02, 0x2A Factory IVs vanilla 0x04, 0x2B KEEP STREAK **on** 0x08, 0x2C FACTORY GLITCH vanilla 0x10. Debug flags in `SB1+0x1274`: no collision 0x01, no encounters 0x02, trainers don't see 0x04.
 
 New game flags (byte, mask): `0x137C` 0x97 (Pokemon, Pokedex, PokeNav, game clear, badge 1), `0x137D` 0x7F (badges 2 to 8), `0x1382` 0x40 (national dex), `0x1385` 0x01 (Frontier landmark), `0x1388` 0x01 (B dash), `0x138A` 0x04 (Frontier Pass, flag 0x8D2), `0x138C` 0x10 (Pokedex from Birch), `0x127A` 0x04 (rescued Birch), `0x1292` 0x04 (running shoes), `0x1293` 0x02 (Birch match call), `0x12D8` 0x10 (Scott hidden), `0x12D9` 0x04 (Sudowoodo hidden). Vars: `VAR_NATIONAL_DEX` at `0x1428` = 0x302, `VAR_HAS_ENTERED_BATTLE_FRONTIER` at `0x153C` = 1, `VAR_TEMP_0` at `0x139C`, `VAR_FRONTIER_BATTLE_MODE` `0x1538`, `VAR_FRONTIER_FACILITY` `0x153A`.
 
@@ -372,9 +372,9 @@ Nature = personality % 25. Shiny = `(otHi ^ otLo ^ pHi ^ pLo) < 8`. Gender from 
 
 Presets (`sSettingsPresets`, `src/option_menu.c:1085`), compared with mask `0xF7FF` on the u16 (map zoom is not a preset field):
 
-| Preset (index) | `SB2+0x13` | u16 at 0x14 | 0x16 bit 0 | `SB1+0x1274` & 0x80 | `SB1+0x1275` & 0x0F |
+| Preset (index) | `SB2+0x13` | u16 at 0x14 | 0x16 bit 0 | `SB1+0x1274` & 0x80 | `SB1+0x1275` & 0x1F |
 |---|---|---|---|---|---|
-| VANILLA (0) | 0 | `0x1001` | 0 | 0x80 | 0x07 |
+| VANILLA (0) | 0 | `0x1001` | 0 | 0x80 | 0x17 |
 | VANILLA+ (1) | 0 | `0x010A` | 0 | 0 | 0 |
 | MODERN (2) | 0 | `0x430B` | 0 | 0 | 0x08 |
 
@@ -405,7 +405,7 @@ The offsets of `sInfo`, `sEd`, `sBars` and the two `DamageCalc` structs were lai
 | `sFactorySelectScreen` (pointer) | `cursorPos` +3, `selectingMonsState` +5, `mons[6]` at +0xC, 0x6C each: `monId` +0, `selectedId` +4 (0 = no, 1 to 3 = order), `Pokemon` +8. Tasks (state in `data[0]`): `Select_Task_HandleChooseMons` (1 = input), `Select_Task_HandleMenu` (3 = input: SUMMARY, RENT, OTHERS), `Select_Task_HandleYesNo` (5). One pick = A, DOWN, A; then RIGHT. |
 | `sFactorySwapScreen` (pointer) | `cursorPos` +3, `playerMonId` +0x12, `enemyMonId` +0x13, `inEnemyScreen` +0x14, `actionsCount` +0x17, `monSwapped` +0x20, `fromInfoScreen` +0x31, `infoReturnCursor` +0x32. Tasks: `Swap_Task_HandleChooseMons` (1), `Swap_Task_HandleMenu` (3: SUMMARY, SWAP, RECHOOSE), `Swap_Task_HandleYesNo` (5). |
 | `DamageCalcMon` (0x60), `DamageCalcResult` (0x18), both in `include/battle_info_damage.h` (probe) | Mon: `BattlePokemon` +0, `battler` +0x58, `active` +0x59, `party` +0x5C. Result: `kind` +0 (HIT 0, STATUS 1, IMMUNE 2, FAILS 3, VARIES 4, OHKO 5), `effectiveness` +1, `hasCrit` +2, `cantKO` +3, `minHits` +4, `maxHits` +5, s32 `min` +8, `max` +0xC, `critMin` +0x10, `critMax` +0x14. |
-| OPTION menu | task `Task_OptionMenuProcessInput`: `data[0]` row; value slots: text 1, scene 2, style 3, sound 4, button mode 5, frame 6, preview 7, info start 8, L+R info 10, EDIT 11, tutors 12, Factory IVs 13, keep streak 14, battle speed 15; R BOOST in static `sBoost2x`. `sScrollTop` (u16). Rows 0 to 16 in the order of `docs/3-technical.md`. Values are written to the save only on exit, by B and by A on CANCEL. |
+| OPTION menu | task `Task_OptionMenuProcessInput`: `data[0]` row; value slots: text 1, scene 2, style 3, sound 4, button mode 5, frame 6, preview 7, info start 8, L+R info 10, EDIT 11, tutors 12, Factory IVs 13, keep streak 14, Factory glitch 15, battle speed 9; R BOOST in static `sBoost2x`. `sScrollTop` (u16). Rows 0 to 17 in the order of `docs/3-technical.md`. Values are written to the save only on exit, by B and by A on CANCEL. |
 | START menu | `sNumStartMenuActions`, `sCurrentStartMenuActions[]`, `sStartMenuCursorPos` (remembered between openings) |
 
 ### 7.7 Battle Frontier save fields (`SB2+`)
@@ -462,7 +462,7 @@ Party fixture: `tools/headless/parties/fac_strong.txt` (Starmie, Salamence, Meta
 
 ### 7.9 Factory, Pike, Pyramid
 
-**Factory.** After a win, `rentalMons[3..5]` hold the beaten party. GO ON then asks "swap?" with default YES (B keeps the team). A swap of own p for foe e: `rentalMons[p]` takes the old `rentalMons[3+e]`, `gPlayerParty[p]` takes the old `gEnemyParty[e]` with friendship 0. IV tier (`FillFactoryFrontierTrainerParty`, `src/battle_tower.c:1824`): Factory streak [mode][level] / 7; with flag 0x2A set, Tower streak [mode][level 50] / 7. Table `sFixedIVTable` (normal / last battle): 3/6, 6/9, 9/12, 12/15, 15/18, 21/31, 31/31, 31/31. **Winning with rentals.** The strong fixture is not used here, so every Factory row wins like this: after the rental, after each swap and after a resume (the game rebuilds the parties then), write high values to the stat words at 0x56 to 0x62 of `gPlayerParty[0..2]`. That leaves `rentalMons`, the IVs and the personalities alone.
+**Factory.** After a win, `rentalMons[3..5]` hold the beaten party. GO ON then asks "swap?" with default YES (B keeps the team). A swap of own p for foe e: `rentalMons[p]` takes the old `rentalMons[3+e]`, `gPlayerParty[p]` takes the old `gEnemyParty[e]` with friendship 0. IV tier (`FillFactoryFrontierTrainerParty`, `src/battle_tower.c:1824`): Factory streak [mode][level] / 7; with flag 0x2A set, Tower streak [mode][level 50] / 7. Table `sFixedIVTable` (normal / last battle): 3/6, 6/9, 9/12, 12/15, 15/18, 21/31, 31/31, 31/31; with flag 0x2C set, the row after the last (index 8) is random/0. **Winning with rentals.** The strong fixture is not used here, so every Factory row wins like this: after the rental, after each swap and after a resume (the game rebuilds the parties then), write high values to the stat words at 0x56 to 0x62 of `gPlayerParty[0..2]`. That leaves `rentalMons`, the IVs and the personalities alone.
 
 **Pike.** The corridor sets the battle number to 1 and status 99. Three-path room: enter at (6, 10); doors at (2, 3), (6, 3), (10, 3); wait for `VAR_TEMP_5` == 255 first. Writing the hint byte `door | type << 3` before choosing that door makes the next room that type (`GetNextRoomType`, [src]): 0 single battle, 1 full heal, 2 NPC, 3 status, 4 part heal, 5 wild, 6 hard battle, 7 double battle, 8 Brain. Never write it before a Brain door. Normal room: enter (4, 7), exit (4, 3). In the part-heal room the NPC at (4, 4) blocks the exit: face it and press A. Wild room (9 x 20): enter (4, 19), exit (4, 3); the driver paces in row 17, which is free (much of the room is not), until a battle starts (about 5.6 percent a step, so with a step cap). The strong fixture is hardly ever hurt, so for the checks of HP and status its first Pokemon gets Speed 1 and Defense and Sp. Def 100. The streak rises by 1 on entering a door and by 1 on leaving the room (`data/scripts/battle_pike.inc`), so a round is 7 doors: after k doors the streak is 2k and the battle number 2k + 1. The attendant (REST) is only in the three-path room.
 
@@ -497,17 +497,17 @@ Totals (counted from the tables below by script; HAR-13 keeps them honest):
 |---|---|---|---|---|---|---|
 | 0 harness | HAR | 14 | 18 | 9 (12) | 5 (6) | 0 (0) |
 | 1 new game | TTL, NG, PRE, STY, MNU | 35 | 47 | 10 (10) | 17 (28) | 8 (9) |
-| 2 options | OPT, TXT, TUT | 20 | 80 | 5 (22) | 11 (33) | 4 (25) |
+| 2 options | OPT, TXT, TUT | 21 | 82 | 5 (23) | 12 (34) | 4 (25) |
 | 3 boxes, editor | BOX, EDT | 26 | 154 | 5 (11) | 17 (39) | 4 (104) |
 | 4 battle tools | INF, CALC, PRV | 38 | 130 | 9 (13) | 24 (102) | 5 (15) |
 | 5 speed | SPD, SPX | 65 | 91 | 23 (25) | 40 (64) | 2 (2) |
 | 6 facilities A | TWR, DOM, PAL, ARE | 19 | 20 | 7 (7) | 8 (9) | 4 (4) |
-| 7 facilities B | FAC, PIK, PYR | 26 | 38 | 10 (20) | 14 (16) | 2 (2) |
+| 7 facilities B | FAC, PIK, PYR | 28 | 42 | 10 (20) | 16 (20) | 2 (2) |
 | 8 rules | KS, BRN, XFC | 11 | 66 | 3 (21) | 5 (35) | 3 (10) |
 | 9 saves | SAV | 13 | 17 | 6 (8) | 5 (7) | 2 (2) |
 | 10 table | PKD | 10 | 11 | 4 (5) | 4 (4) | 2 (2) |
 | 11 canaries | CAN | 8 | 8 | 8 (8) | 0 (0) | 0 (0) |
-| **All** | | **285** | **680** | **99 (162)** | **150 (343)** | **36 (175)** |
+| **All** | | **288** | **686** | **99 (163)** | **153 (348)** | **36 (175)** |
 
 Section 9 adds no expected-failure IDs at v1.50. The Part column groups tests; the SPD mapping itself is built in part 0 (section 13).
 
@@ -551,7 +551,7 @@ Section 9 adds no expected-failure IDs at v1.50. The Part column groups tests; t
 | NG-10 | PC items untouched | `overworld:vanilla+` | Read `SB1+0x498`, 50 slots | Potion x 1 only (no berry overflow) | P2 | R/q | |
 | NG-11 | The guide is shown, then the menus | boot | Count presses per section with the text-wait signal; at the guide's last page read `gStringVar4` | `gStringVar4` equals ROM `gText_FrontierGuide` byte for byte; press counts equal those derived from the source; `Task_MapNamePopUpWindow` is inactive before the first menu; menu 116 comes before 114 | P1 | R/q | |
 | NG-12 | Menu defaults and B | `preset-menu`, `style-menu:vanilla+` | Read the cursor; DOWN; press B | Preset cursor starts at 1 with maximum 2; style cursor starts at 0 with maximum 7; after B the same menu id is up again with its cursor back at the start (without DOWN nothing shows that B was taken: the style menu is replaced within a frame), the options and `gPlayerPartyCount` (0) unchanged | P1 | R/q | 2 |
-| NG-13 | New game over an existing save resets options | v1.48 fixture | CONTINUE; write u16 `0xB699` at `SB2+0x14`, 2 at 0x13, 1 at 0x16, set flags 0x27 to 0x2B; save; `reset` with that save; NEW GAME (row 1), VANILLA+ | Preset table row VANILLA+ holds exactly | P1 | R/f | |
+| NG-13 | New game over an existing save resets options | v1.48 fixture | CONTINUE; write u16 `0xB699` at `SB2+0x14`, 2 at 0x13, 1 at 0x16, set flags 0x27 to 0x2C; save; `reset` with that save; NEW GAME (row 1), VANILLA+ | Preset table row VANILLA+ holds exactly | P1 | R/f | |
 | NG-14 | Running works at once | `overworld:vanilla+` | Walk 4 tiles RIGHT (x 27 to 35 is free on that row; x 23 is solid), then from the same state 4 tiles with B held. If `gObjectEvents` shows a person on the row, wait until it is clear before saving the start state. | The B run takes fewer frames | P2 | R/f | |
 | NG-15 | Pokemon of another trainer obey (v1.46) | debug single battle, `gDebugFrontierRules` 0. The fixture's OT is `0x12345678` (`tools/headless/make_party.py:23`), which is also the pinned identity, so before the battle the test writes trainer ID `0x00C0FFEE` and name `OTHER` to SB2 | At the action menu write `gBattlerAttacker` = 0 and `gRngValue` for R = 255 (D3, three times `prev`); `call IsMonDisobedient` | r0 = 0, and `sRandCount` rose exactly as in a control run of the same frame count (the function returns before drawing). With only badge 1 left, r0 is not 0, so the test can see a Pokemon that does not obey | P1 | R/q | |
 | NG-16 | HMs work in the field (v1.46) | `overworld:vanilla+`; Fly (move 19) written into party slot 0 with `mon.py` | Party menu, slot 0, choose the FLY entry (an action value at or above `MENU_FIELD_MOVES`) | `cb2` reaches `CB2_OpenFlyMap`, not the missing-badge message | P1 | R/f | |
@@ -560,7 +560,7 @@ Section 9 adds no expected-failure IDs at v1.50. The Part column groups tests; t
 | NG-19 | Mew and Deoxys from the PC obey | Debug single battle, `gDebugFrontierRules` 0; party slot 0 is box 8 slot 5 (Mew), then slot 21 (Deoxys), copied in with a stub call of `BoxMonToMon` before the battle starts | At the action menu write `gBattlerAttacker` = 0; `call IsMonDisobedient` | r0 == 0 (BUG-03: it was 1 up to v1.49) | P1 | R/f | 2 |
 | NG-20 | A new game has a heal location at the Frontier | `overworld:vanilla+` | none | `SB1+0x1C` (8 bytes) is map 26.14, warp -1, (3, 52): before the Frontier's Pokemon Center (BUG-05). Old saves: SAV-02, SAV-03, SAV-06 | P1 | R/q | |
 | PRE-01 | Preset VANILLA, every field | `preset-menu` | Write the opposite of the expected row to all fields (u16 `0x670A`, 0x13 = 2, 0x16 = 1, flag bytes inverted); UP, A | Preset table row 0 holds exactly | P0 | R/q | |
-| PRE-02 | Preset VANILLA+, every field | `preset-menu` | Write u16 `0x7601`, 0x13 = 2, 0x16 = 1, `SB1+0x1274` \|= 0x80, `SB1+0x1275` \|= 0x0F; A | Row 1 holds exactly. (The pokes matter: a new game already has these values, so without them the test passes even if the menu did nothing.) | P0 | R/q | |
+| PRE-02 | Preset VANILLA+, every field | `preset-menu` | Write u16 `0x7601`, 0x13 = 2, 0x16 = 1, `SB1+0x1274` \|= 0x80, `SB1+0x1275` \|= 0x1F; A | Row 1 holds exactly. (The pokes matter: a new game already has these values, so without them the test passes even if the menu did nothing.) | P0 | R/q | |
 | PRE-03 | Preset MODERN, every field | `preset-menu` | Write u16 `0x3401`, 0x13 = 2, 0x16 = 1, flag bytes inverted; DOWN, A | Row 2 holds exactly | P0 | R/q | |
 | PRE-04 | An out-of-range preset index means VANILLA+ | `overworld:modern` | Write `gSpecialVar_0x8004` = 7; `call ApplySettingsPreset` | Row 1 holds exactly | P2 | R/f | |
 | STY-01 | RECOMMENDED party | `style-menu:vanilla+` | A | `gPlayerPartyCount` 6; species as in section 7.5; level byte 50 and met level 50 for all six; party bytes 0 to 79 of slot i equal box 12 slots 0, 1, 2, 7, 8, 9; stats equal the Python stat formula on the decrypted data and ROM base stats; HP == max HP; status 0 | P0 | R/q | |
@@ -574,20 +574,21 @@ Section 9 adds no expected-failure IDs at v1.50. The Part column groups tests; t
 
 ### 8.3 Part 2: OPTION, INSTANT text, tutors (OPT, TXT, TUT)
 
-Driver: START, move to OPTION by reading `sStartMenuCursorPos`, A, wait for `Task_OptionMenuProcessInput`. "Stored options" = `SB2+0x13`, u16 at 0x14, `SB2+0x16` bit 0, `SB1+0x1274` & 0x80, `SB1+0x1275` & 0x0F.
+Driver: START, move to OPTION by reading `sStartMenuCursorPos`, A, wait for `Task_OptionMenuProcessInput`. "Stored options" = `SB2+0x13`, u16 at 0x14, `SB2+0x16` bit 0, `SB1+0x1274` & 0x80, `SB1+0x1275` & 0x1F.
 
 | ID | Name | Setup | Steps | Check | Pri | Tier | Cases |
 |---|---|---|---|---|---|---|---|
-| OPT-01 | Each row changes its own bit and nothing else | `overworld:vanilla+` | For row r in TEXT SPEED, BATTLE SCENE, BATTLE STYLE, SOUND, BUTTON MODE, L+R INFO, INFO START, DMG PREVIEW, EDIT MENU, FREE TUTORS, FACTORY IVS, KEEP STREAK, BATTLE SPEED, R BOOST: DOWN to r (`data[0]` == r), RIGHT, B, wait for `CB2_Overworld` | The row's stored bit changed to the value in section 7.2 or 7.3 (BATTLE SPEED: 2x, bits 0x40 of `SB2+0x15`; R BOOST: bit 0 of `SB2+0x16` set) and every other stored option is unchanged. Reopen: the four flag rows in slots 10 to 13 read 1 with their flag set; KEEP STREAK's slot 14 reads 0 with its flag set, because ON is its left choice; the other rows show the stored value. LEFT restores the original. | P0 | R/q | 14 |
+| OPT-01 | Each row changes its own bit and nothing else | `overworld:vanilla+` | For row r in TEXT SPEED, BATTLE SCENE, BATTLE STYLE, SOUND, BUTTON MODE, L+R INFO, INFO START, DMG PREVIEW, EDIT MENU, FREE TUTORS, FACTORY IVS, FACTORY GLITCH, KEEP STREAK, BATTLE SPEED, R BOOST: DOWN to r (`data[0]` == r), RIGHT, B, wait for `CB2_Overworld` | The row's stored bit changed to the value in section 7.2 or 7.3 (BATTLE SPEED: 2x, bits 0x40 of `SB2+0x15`; R BOOST: bit 0 of `SB2+0x16` set) and every other stored option is unchanged. Reopen: the five flag rows in slots 10 to 13 and 15 read 1 with their flag set; KEEP STREAK's slot 14 reads 0 with its flag set, because ON is its left choice; the other rows show the stored value. LEFT restores the original. | P0 | R/q | 15 |
 | OPT-02 | Multi-value rows cycle and wrap | `overworld:vanilla+` (text speed starts at 2, frame at 1) | TEXT SPEED 4 values, BUTTON MODE 3, FRAME 20: RIGHT through all and once more; then write the row to 0 and press LEFT | Stored value after each exit equals (start + presses) modulo the count; LEFT from 0 gives count - 1 | P1 | R/f | 3 |
 | OPT-03 | All options survive save and reload | `overworld:vanilla+` | Set every row to a non-default value through the menu; SAVE; `sav_out`; `reset` with it; CONTINUE | `gSaveFileStatus` == 1 at the main menu; stored options equal before and after; `sav.py`, decoding the file by the offsets of sections 7.2 and 7.3, finds the values chosen in the menu | P0 | R/q | |
 | OPT-04 | CANCEL saves too | `overworld:vanilla+` | Change BATTLE STYLE; go to CANCEL; A | Stored as with B (there is no way out that discards) | P1 | R/f | |
-| OPT-05 | Scrolling | `overworld:vanilla+` | DOWN through all 17 rows, then UP from row 0 | `sScrollTop` is 0 for rows 0 to 6 and 10 at CANCEL; UP from row 0 lands on row 16 | P2 | R/f | |
+| OPT-05 | Scrolling | `overworld:vanilla+` | DOWN through all 18 rows, then UP from row 0 | `sScrollTop` is 0 for rows 0 to 6 and 11 at CANCEL; UP from row 0 lands on row 17 | P2 | R/f | |
 | OPT-06 | FRAME redraws at once (fix in the next version) | `overworld:vanilla+` | On the FRAME row press RIGHT 20 times; after each, wait 4 frames | VRAM `0x06000800` (0x120 bytes) equals `sWindowFrames[n].tiles` and palette `0x050000E0` (32 bytes) equals `sWindowFrames[n].pal`, both read from the ROM, without reopening the menu | P1 | R/q | 20 |
-| OPT-07 | The CANCEL row is drawn | `overworld:vanilla+` | UP from row 0 | The 0x680 bytes of tile data at `0x0600AEC0` are not all one value, and the tilemap word at `0x0600E804` is `0x1376` [src: both addresses follow from the window template] | P1 | R/f | |
-| OPT-08 | GUIDE panel | `overworld:vanilla+` | Row 15, A; press D-pad keys; then A until it closes | Task `Task_OptionMenuGuide` active; the current character pointer of `sTextPrinters` entry 2 stays inside ROM `gText_FrontierGuide`; D-pad changes nothing; 14 presses close it; then `data[0]` == 15 | P1 | R/q | |
-| OPT-09 | OPTION from the title screen | v1.48 fixture, `title` | Main menu row 2; set BATTLE SPEED 3x and R BOOST 2x; B; open again | `SB2+0x15` & 0xC0 == 0x80, `SB2+0x16` & 1 == 1; the second opening shows both (`data[15]` == 2, `sBoost2x` == 1) | P1 | R/f | |
+| OPT-07 | The CANCEL row is drawn | `overworld:vanilla+` | UP from row 0 | The 0x680 bytes of tile data at `0x0600B540` are not all one value, and the tilemap word at `0x0600E884` is `0x13AA` [src: both addresses follow from the window template] | P1 | R/f | |
+| OPT-08 | GUIDE panel | `overworld:vanilla+` | Row 16, A; press D-pad keys; then A until it closes | Task `Task_OptionMenuGuide` active; the current character pointer of `sTextPrinters` entry 2 stays inside ROM `gText_FrontierGuide`; D-pad changes nothing; 14 presses close it; then `data[0]` == 16 | P1 | R/q | |
+| OPT-09 | OPTION from the title screen | v1.48 fixture, `title` | Main menu row 2; set BATTLE SPEED 3x and R BOOST 2x; B; open again | `SB2+0x15` & 0xC0 == 0x80, `SB2+0x16` & 1 == 1; the second opening shows both (`data[9]` == 2, `sBoost2x` == 1) | P1 | R/f | |
 | OPT-10 | A stray text speed does not break text | `overworld:vanilla+` | Write text speed 5; `call GetPlayerTextSpeedDelay`; open and leave OPTION | The call returns MID's delay (read `sTextSpeedFrameDelays[1]` from the ROM) and stores 1; no hang | P2 | R/f | |
+| OPT-11 | Every row shows its own label | `overworld:vanilla+` | Read the label of each row from the pixels of its window: rows 0 to 15 from `WIN_OPTIONS`, GUIDE and CANCEL from `WIN_BOTTOM` | The 18 labels in the order of `docs/3-technical.md` (a row at y 256 or lower would be drawn over the first ones, because text is placed with a u8 y) | P1 | R/q | |
 | TXT-01 | INSTANT prints a page at once | `overworld:vanilla+`, text speed 3, standing at a sign whose text is one page (a second page would animate a down arrow into the window's tiles, `src/text.c:831`) | Talk; read `sTextPrinters` entry 0 at each pass of the game's loop (each call of `RunTasks`) | All the text is drawn in one pass, where FAST needs one for each character; the window's tile data then equals the tile data of the same page printed at FAST and left to finish, and is in VRAM. Passes, not frames: the first two only draw the box, and drawing the Factory sign's 58 characters in one go keeps the CPU busy for about two and a half frames, so the page is there 4 frames after the printer starts (59 at FAST) | P0 | R/q | |
 | TXT-02 | INSTANT keeps page breaks | `preset-menu` path with text speed 3 | Run the guide | The same 14 presses are needed as at FAST | P1 | R/f | |
 | TXT-03 | INSTANT in battle changes no result | debug single battle, seed `0x1234ABCD`, 1x | `autobattle` at FAST and at INSTANT, `gRngValue` written at `BattleMainCB2` | Same result hash (as `battle_speed.py` builds it) and same menu hashes, after dropping the lines that start with `message` from both, as `battle_speed.py:252` does (whether a message is seen mid-print is chance) | P1 | R/f | |
@@ -776,7 +777,9 @@ Every round goes through the real lobby script from state `lobby:<facility>`: at
 | FAC-09 | Vanilla setting reads the LV 50 Tower streak at Open level | as FAC-08 (a) at OPEN LEVEL, Tower L50 streak 35, Tower Open streak 0, flag set | as FAC-08 | 21 | P2 | R/f | |
 | FAC-10 | Factory doubles round | `lobby:factory` | Doubles attendant, no swaps | `SB2+0xDE6` = 7, BP +4, active bit 24 | P1 | R/f | |
 | FAC-11 | Factory REST and continue | after battle 2 | as TWR-06 | as TWR-06, plus all six `rentalMons` equal | P1 | R/f | |
-| FAC-12 | Factory IV lookup stays inside its table | `overworld:vanilla+` | Stub-call `GetFactoryMonFixedIV` for 0 to 11 and 255 challenges won, for the last battle and the others | The rows of `sFixedIVTable`, and its last row (31, 31) from 7 on (BUG-06: 8 read past the table) | P1 | R/q | |
+| FAC-12 | Factory IV lookup stays inside its table | `overworld:vanilla+`; flag 0x2C clear [FIXED] and set [VANILLA] | Stub-call `GetFactoryMonFixedIV` for 0 to 11 and 255 challenges won, for the last battle and the others | The rows of `sFixedIVTable`, and its last row (31, 31) from 7 on (BUG-06: 8 read past the table). [VANILLA]: 8 gives 32 (`USE_RANDOM_IVS`) and 0, nothing else changes | P1 | R/q | 2 |
+| FAC-13 | FACTORY GLITCH in a challenge | `lobby:factory`; flag 0x2C clear [FIXED] and set [VANILLA]; active bit 8, 15 rents (one better rental) | LV 50 singles at a streak of 49, to the rentals; again at 56, to the rentals and battle 1; then battle number 6 and the next battle | [VANILLA]: at 49 the first rental has random IVs and the others 31; at 56 the first has 31 and the others random, the first opponent's team random, the last battle's 0 in every IV. [FIXED]: 31 everywhere. ([VANILLA] also passes on the v1.48 ROM, which has the real read past the table.) | P1 | R/f | 2 |
+| FAC-14 | FACTORY GLITCH leaves Noland alone | `lobby:factory`, flag 0x2C set | `call GetFrontierBrainStatus` at streaks 42 to 48 with 0, 1 and 2 symbols; `call FillFactoryBrainParty` at 20, 41, 62, 83 and 42 | 0 (no Noland) at all of 42 to 48; his IVs are 15, 31, 31, 31, and random at 42, where the game never calls it (shows that the option was read) | P1 | R/f | |
 | PIK-01 | Pike run, every room type | `lobby:pike` | 3 Pokemon; before each of the 7 doors write the hint byte and take the hinted door; walk each room (section 7.9). Case A: single, NPC, status, full heal, wild, part heal, double. Case B: hard, then single six times. | Round-end set: `SB2+0xE04` = 14, `SB2+0xE0C` = 1, BP +1, active bit 10; each room's map is the type's map; the wild room has a battle with the Pike flag in `gBattleTypeFlags`; the status room leaves a status on at least one Pokemon and the full-heal room, one door later, clears it and restores HP | P0 | R/q | 2 |
 | PIK-02 | Pike run, rooms as the game picks them | `lobby:pike`, `gRngValue` written in the corridor | Always the center door | The run ends (won or lost) with a consistent state: won gives the round-end set; lost gives status 0 and the active bit clear | P1 | R/f | |
 | PIK-03 | HP carries between rooms | inside PIK-01 case A | Take damage in room 1 | The party's HP in room 2 equals HP at the end of room 1 | P1 | R/f | |
@@ -821,7 +824,7 @@ Uses the drivers of parts 6 and 7. KEEP STREAK setup, per facility: in the lobby
 | `tools/headless/fixtures/v1.48-save.gz` (MD5 unpacked `bf6e7f7bac1d58998954df4609e11dc1`) | yes | NEW GAME and one save in the v1.48 ROM [fix: one slot, counter 1, 14 of 14 checksums, VANILLA+, party of six at L50, 225 box Pokemon, streaks all 0] |
 | `tools/headless/fixtures/v1.46-gcc-save.gz` (MD5 `1e5cbcb1bf6c19b0ef940d4e2cfe6b1b`) | yes | the same from v1.46's source built with `make modern` [fix: same shape] |
 | `tools/regress/fixtures/v1.46-rel-save.gz` | **no** | Once, on Andrew's PC: `bash tools/regress/setup.sh --clean-rom <the clean ROM>`, then `bash tools/regress/run.sh --make-fixture v1.46-rel`. That plays NEW GAME in the patched v1.46 ROM with the v1.48 tag's `newgame.txt` (`git show v1.48:tools/headless/newgame.txt`; fixed timing, because this ROM has no ELF) [confirm the press count on its screenshots], saves from the START menu, checks the file with `sav.py` (14 of 14 checksums, six L50 Pokemon, 225 in the boxes, badge bytes) and writes the `.gz`. Andrew reviews and commits that one file. A save holds no ROM data. |
-| "Played" variants of all three | generated at run time | `sav.py` rewrites a plain fixture: every option row non-default, flags 0x27 to 0x2B mixed (0x27, 0x29, 0x2B set), a distinct streak and record in every facility array, Petalburg City as the heal location (a real one, which CONTINUE must not replace), BP 1234, box 3 renamed, one box Pokemon moved, a second slot with counter 2 that differs in BP only, in sectors 0 to 13 where the game would put it (section 7.10); checksums recomputed. Nothing to commit. |
+| "Played" variants of all three | generated at run time | `sav.py` rewrites a plain fixture: every option row non-default, flags 0x27 to 0x2C mixed (0x27, 0x29, 0x2B, 0x2C set), a distinct streak and record in every facility array, Petalburg City as the heal location (a real one, which CONTINUE must not replace), BP 1234, box 3 renamed, one box Pokemon moved, a second slot with counter 2 that differs in BP only, in sectors 0 to 13 where the game would put it (section 7.10); checksums recomputed. Nothing to commit. |
 
 Until `v1.46-rel-save.gz` exists, SAV-04 and the v1.46-rel case of SAV-05 report SKIP ("fixture missing: see section 8.10"), are counted in the summary, and never show as PASS.
 
@@ -833,7 +836,7 @@ Until `v1.46-rel-save.gz` exists, SAV-04 and the v1.46-rel case of SAV-05 report
 | SAV-04 | v1.46 release (agbcc) save loads | v1.46-rel fixture | the same | the same | P0 | O/q | |
 | SAV-05 | Played saves load with every field | the three played variants (only the v1.46 release one needs the optional fixture; the other two always run) | CONTINUE | The field set equals the file, including the newest slot's BP; speed bits read 0 | P1 | O/f | 3 |
 | SAV-06 | An old save can be saved again | v1.48 and v1.46-gcc fixtures | As SAV-02 (status check first), then SAVE, `sav_out` | `sav.py`: 14 of 14 checksums in the written slot, its counter is the old one + 1, the other slot's bytes are untouched, the field set equals the old file's, all 64 game statistics among it: statistic 0, the saves made, is one higher | P0 | R/q | 2 |
-| SAV-07 | A new save has every field where the layout says | `overworld:modern`. Every value is written by the game, never by a raw poke (a poke lands at the same offset wherever a field moved): the MODERN preset itself (its 2x speed is left alone); then, in this order, one Tower singles round won through the lobby (streak 7, BP +1); BP raised to 1234 with `gSpecialVar_0x8004` = 1233 and `call GiveFrontierBattlePoints` (`src/field_specials.c:2944`); every OPTION row except BATTLE SPEED and the five flag rows set through the menu to a value that differs from MODERN's; flags 0x27 to 0x2B through `call FlagSet` | SAVE, `sav_out` | `sav.py` finds each value at its offset of section 7, among them `0x15` & 0xC0 == 0x40 and `0x18` to `0x1A` == 00 01 DA; sizes used are 3884, 15752 and 33744 | P0 | R/q | |
+| SAV-07 | A new save has every field where the layout says | `overworld:modern`. Every value is written by the game, never by a raw poke (a poke lands at the same offset wherever a field moved): the MODERN preset itself (its 2x speed is left alone); then, in this order, one Tower singles round won through the lobby (streak 7, BP +1); BP raised to 1234 with `gSpecialVar_0x8004` = 1233 and `call GiveFrontierBattlePoints` (`src/field_specials.c:2944`); every OPTION row except BATTLE SPEED and the six flag rows set through the menu to a value that differs from MODERN's; flags 0x27 to 0x2C through `call FlagSet` | SAVE, `sav_out` | `sav.py` finds each value at its offset of section 7, among them `0x15` & 0xC0 == 0x40 and `0x18` to `0x1A` == 00 01 DA; sizes used are 3884, 15752 and 33744 | P0 | R/q | |
 | SAV-08 | The older slot loads when the newer is damaged | played v1.48 variant, one byte within the first 3884 of the newer slot's SaveBlock2 sector flipped | Boot | `gSaveFileStatus` is 0xFF and CONTINUE shows the older slot's BP. Streaks are not compared: the game resets them in this case (`src/overworld.c:1714`). | P1 | R/f | |
 | SAV-09 | A challenge save leaves the PC alone | Tower challenge after a won battle, at the menu. Before the REST a marker byte is written at `SB1+0x27CA` (`padding4`, in the sector with id 3) and at `SB1+0x3598` (`unused_3598`, id 4): no code of the game uses either, and a battle changes nothing certain in these two sectors | `sav_out` before and after | Every sector but those with ids 0 to 4 is byte-equal; slot, counter and sector places are the same; ids 0 to 4 are rewritten with 14 of 14 checksums: ids 0 to 2 have new contents (play time, position, game statistics under a new key), ids 3 and 4 hold the markers | P1 | R/f | |
 | SAV-10 | A paused challenge and a recording from v1.48 continue | v1.48 ROM rebuilt at setup: Tower, win 1, RECORD, REST; `sav_out` | Load in the new build; CONTINUE; finish the round; play the recording the way the `recorded battles` case does (it calls the game's playback functions directly) | Resumes at battle 2; round-end set with streak 7; the recording plays to the end at 1x: as many frames with BATTLE SPEED 3x as with 1x, and the same `gBattleResults` as in v1.48 (the game clears `gBattleOutcome` when a playback ends) | P1 | O/f | |
@@ -910,8 +913,8 @@ Every line of the README's "What's in it" and every changelog entry, mapped to t
 | Free move services | TUT-01, TUT-02, TUT-05, TUT-06 |
 | Starting items | NG-09, NG-10 |
 | All eight badges (HMs in the field, other OT obeys) | NG-06, NG-15, NG-16; Mew and Deoxys: NG-19 |
-| Fixes: Factory IVs | FAC-08, FAC-09 |
-| OPTION toggles, GUIDE | OPT-01, OPT-08, INF-11, INF-03, EDT-10, TUT-03, FAC-08, KS-01, KS-02, PRV-04 |
+| Fixes: Factory IVs | FAC-08, FAC-09, FAC-12 to FAC-14 |
+| OPTION toggles, GUIDE | OPT-01, OPT-08, INF-11, INF-03, EDT-10, TUT-03, FAC-08, FAC-13, KS-01, KS-02, PRV-04 |
 | Title screen | TTL-01 to TTL-03; the look: M-01 |
 | Debug menu | MNU-02, MNU-03, EDT-13 |
 
@@ -953,7 +956,7 @@ Every line of the README's "What's in it" and every changelog entry, mapped to t
 | v1.1: lots of items; free tutors and move services | NG-09, TUT-01, TUT-05, TUT-06 |
 | v1.0: start at the Frontier, pick a team, pre-filled boxes, debug menu | NG-01, NG-08, STY-01, BOX-03, MNU-02 |
 
-All seven facilities (requested, and implied by "every facility open"): the doors NG-17 and NG-18; TWR-01 to TWR-08, DOM-01 to DOM-04, PAL-01 to PAL-04, ARE-01 to ARE-03, FAC-01 to FAC-12, PIK-01 to PIK-05, PYR-01 to PYR-09, KS-01 to KS-05, BRN-01, XFC-01. Save and reload: OPT-03, BOX-08, EDT-12, SAV-06, SAV-07, TWR-06.
+All seven facilities (requested, and implied by "every facility open"): the doors NG-17 and NG-18; TWR-01 to TWR-08, DOM-01 to DOM-04, PAL-01 to PAL-04, ARE-01 to ARE-03, FAC-01 to FAC-14, PIK-01 to PIK-05, PYR-01 to PYR-09, KS-01 to KS-05, BRN-01, XFC-01. Save and reload: OPT-03, BOX-08, EDT-12, SAV-06, SAV-07, TWR-06.
 
 ## 11. Mutation proof
 
@@ -989,7 +992,7 @@ Line numbers are for `bd0047a87`; MUT-101 and up are for v1.50 and name the func
 | MUT-16 | `src/option_menu.c:594` | Writes `optionsDamagePreviewOff` instead of `optionsInfoStartYours` | OPT-01[INFO START] |
 | MUT-17 | `src/option_menu.c:587` | Delete the line | OPT-01[BATTLE SPEED], SPD-26, SPD-27 |
 | MUT-18 | `src/option_menu.c:827` | `FRAME_TILES` becomes `0x1A2` (the old bug) | OPT-06 |
-| MUT-19 | `src/option_menu.c:984` | Delete `PutWindowTilemap(WIN_CANCEL)` | OPT-07 |
+| MUT-19 | `src/option_menu.c:984` | Delete `PutWindowTilemap(WIN_BOTTOM)` | OPT-07 |
 | MUT-20 | `src/preset_parties.c:761` | `ARCHETYPE_STALL` becomes `ARCHETYPE_BALANCED` | STY-02[STALL] |
 | MUT-21 | `src/preset_parties.c:787` | Slot 2 becomes 3 | STY-01 |
 | MUT-22 | `src/preset_parties.c:852` | `otId` becomes `BAKED_OT_ID` | BOX-03 |
@@ -1077,6 +1080,12 @@ Line numbers are for `bd0047a87`; MUT-101 and up are for v1.50 and name the func
 | MUT-110 | `src/battle_info_damage.c`, `DamageCalc_InitMon` | `GetAbilityBySpecies` again | INF-07 |
 | MUT-111 | `src/battle_speed.c`, `IsPlayerChoosing` | The YES/NO box is never seen | SPX-14, SPX-15 |
 | MUT-112 | `src/overworld.c`, `CB2_ContinueSavedGame` | The heal location is set without looking whether one is there | SAV-05[v1.48], SAV-05[v1.46-gcc], SAV-08 |
+| MUT-113 | `src/option_menu.c`, `DrawOptionMenuTexts` | GUIDE and CANCEL are printed in `WIN_OPTIONS`, at y 257 and 273 | OPT-11, OPT-07 |
+| MUT-114 | `src/option_menu.c`, `tBattleSpeed` | Slot 15 again, which FACTORY GLITCH now uses | OPT-01[FACTORY GLITCH] |
+| MUT-115 | `src/option_menu.c`, `ApplySettingsPreset` | Delete the FACTORY GLITCH line | PRE-01, PRE-02, PRE-03 |
+| MUT-116 | `src/battle_factory.c`, `GetFactoryMonFixedIV` | The option is never read as set | FAC-12[VANILLA], FAC-13[VANILLA], FAC-14 |
+| MUT-117 | the same | The option is always read as set | FAC-12[FIXED], FAC-13[FIXED] |
+| MUT-118 | the same | `==` becomes `>=`: the glitch stays after the ninth round | FAC-12[VANILLA], FAC-14 |
 
 ### 11.3 Mutants not to use
 
@@ -1099,7 +1108,7 @@ CAN-01 to CAN-08 (section 8.12) are the cheap subset: no rebuild, a few minutes 
 | Wording: guide, preset text, confirm text | Tests check that the ROM's text is shown, not that it reads well. | M-13 |
 | Other emulators and flash carts | Only libmgba 0.10.2 is used. | M-08, M-14 |
 | Out-of-memory paths of the info screen and editor | Reachable only by filling the heap by hand. Low value. | none |
-| High streaks (Factory 56 and up, ribbons) | Reachable only by poking. The IV lookup at those streaks: FAC-12. | none |
+| High streaks (Factory 56 and up, ribbons) | Reachable only by poking. The IV lookup at those streaks: FAC-12 to FAC-14. | none |
 
 Manual checklist (about 15 minutes in mGBA with a release candidate):
 

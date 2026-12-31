@@ -223,7 +223,7 @@ def played(save):
     struct.pack_into('<HH', sb2, POINTS, 1234, 4321)
     sb1[0x1C:0x24] = PETALBURG
     sb1[0x1274] |= 0x80                          # flag 0x27
-    sb1[0x1275] = sb1[0x1275] & 0xF0 | 0x02 | 0x08  # 0x29 and 0x2B; 0x28 and 0x2A clear
+    sb1[0x1275] = sb1[0x1275] & 0xE0 | 0x02 | 0x08 | 0x10  # 0x29, 0x2B and 0x2C; 0x28 and 0x2A clear
     pc[0x8344 + 9 * 3:0x8344 + 9 * 4] = bytes([0xBB, 0xBC, 0xBD, 0xA2, 0xFF, 0, 0, 0, 0])  # ABC1
     first, last = 4, 4 + (13 * 30 + 29) * 80
     pc[last:last + 80], pc[first:first + 80] = pc[first:first + 80], bytes(80)
@@ -300,7 +300,7 @@ def layout(t, _):
     # Each unlike MODERN's: MID, scene off, 2x with R held, SHIFT, mono, L=A, frame 6, info screen on yours, no preview
     values = {'TEXT SPEED': 1, 'BATTLE SCENE': 1, 'R BOOST': 1, 'BATTLE STYLE': 0, 'SOUND': 0, 'BUTTON MODE': 2, 'FRAME': 5, 'INFO START': 1, 'DMG PREVIEW': 1}
     set_options(g, values)
-    for flag in range(0x27, 0x2C):
+    for flag in range(0x27, 0x2D):
         g.call('FlagSet', flag)
     party, count = party_bytes('fac_strong')
     save = reader(t, g.save_game())
@@ -316,7 +316,7 @@ def layout(t, _):
             ('streak bits at 0xCDC', sb2[0xCDC:0xCE0].hex(), '01000000'), ('challenge status at 0xCA8', sb2[STATUS], 0),
             ('Battle Points at 0xEB8', u16s(sb2, 0xEB8, 2), [1234, 1]),
             ('location at SB1+4', sb1[4:6].hex(), '1a05'), ('party count at SB1+0x234', sb1[0x234], count),
-            ('L+R INFO at SB1+0x1274', sb1[0x1274], 0x80), ('EDIT, tutors, Factory IVs, KEEP STREAK at SB1+0x1275', sb1[0x1275] & 0x0F, 0x0F),
+            ('L+R INFO at SB1+0x1274', sb1[0x1274], 0x80), ('EDIT, tutors, Factory IVs, KEEP STREAK, FACTORY GLITCH at SB1+0x1275', sb1[0x1275] & 0x1F, 0x1F),
             ('money', struct.unpack_from('<I', sb1, 0x490)[0] ^ struct.unpack_from('<I', sb2, 0xAC)[0], 3000),
             ('PC items', u16s(sb1, 0x498, 4), [13, 1, 0, 0]),
             ('Master Balls', (u16s(sb1, 0x650, 1)[0], u16s(sb1, 0x652, 1)[0] ^ u16s(sb2, 0xAC, 1)[0]), (1, 99)),

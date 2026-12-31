@@ -29,10 +29,9 @@
 #define tWindowFrameType data[6]
 #define tDamagePreviewOff data[7]
 #define tInfoStartYours data[8]
-#define tArrowTaskId data[9]
-#define tBattleSpeed data[15]
-// data[] is full, so R BOOST lives in sBoost2x
-#define tFlagOptions(i) data[10 + (i)] // v1.39: the flag options, as left (0) / right (1)
+#define tBattleSpeed data[9]
+// data[] is full, so R BOOST and the arrows' task live in sBoost2x and sArrowTaskId
+#define tFlagOptions(i) data[10 + (i)] // v1.39: the flag options, as left (0) / right (1); 10 to 15
 
 enum
 {
@@ -50,6 +49,7 @@ enum
     MENUITEM_EDITMENU,
     MENUITEM_FREETUTORS,
     MENUITEM_FACTORYIVS,
+    MENUITEM_FACTORYGLITCH,
     MENUITEM_KEEPSTREAK,
     MENUITEM_GUIDE,
     MENUITEM_CANCEL,
@@ -61,7 +61,7 @@ enum
     WIN_HEADER,
     WIN_OPTIONS,
     WIN_GUIDE, // v1.41: the Frontier Start overview, over the bottom of the list
-    WIN_CANCEL, // its own window: text is placed with a u8 y, and row 16 would be at 257
+    WIN_BOTTOM, // GUIDE and CANCEL: text is placed with a u8 y, and row 16 would be at 257
 };
 
 #define YPOS_TEXTSPEED    (MENUITEM_TEXTSPEED * 16)
@@ -77,6 +77,7 @@ enum
 
 // v1.37: more options than fit, so the list scrolls 7 rows at a time
 #define VISIBLE_ITEMS     7
+#define TOP_WINDOW_ITEMS  16 // rows in WIN_OPTIONS; the rest are in WIN_BOTTOM and can't have choices
 #define LIST_TOP_Y        40
 #define SCROLL_ARROW_TAG  0x1100
 
@@ -122,6 +123,7 @@ static void DrawBgWindowFrames(void);
 EWRAM_DATA static bool8 sArrowPressed = FALSE;
 EWRAM_DATA static u16 sScrollTop = 0;
 EWRAM_DATA static u8 sBoost2x = 0;
+EWRAM_DATA static u8 sArrowTaskId = 0;
 
 static const u8 sText_DamagePreview[] = _("DMG PREVIEW");
 static const u8 sText_BattleSpeed[] = _("BATTLE SPEED");
@@ -140,6 +142,7 @@ static const u8 sText_InfoScreen[] = _("L+R INFO");
 static const u8 sText_EditMenu[] = _("EDIT MENU");
 static const u8 sText_FreeTutors[] = _("FREE TUTORS");
 static const u8 sText_FactoryIVs[] = _("FACTORY IVS");
+static const u8 sText_FactoryGlitch[] = _("FACTORY GLITCH");
 static const u8 sText_KeepStreak[] = _("KEEP STREAK");
 static const u8 sText_Fixed[] = _("{COLOR GREEN}{SHADOW LIGHT_GREEN}FIXED");
 static const u8 sText_Vanilla[] = _("{COLOR GREEN}{SHADOW LIGHT_GREEN}VANILLA");
@@ -192,7 +195,12 @@ static const struct FlagOption sFlagOptions[] =
     {MENUITEM_FREETUTORS, FLAG_OPT_TUTOR_COSTS_BP,     gText_BattleSceneOn, gText_BattleSceneOff, FALSE},
     {MENUITEM_FACTORYIVS, FLAG_OPT_FACTORY_IV_VANILLA, sText_Fixed,         sText_Vanilla,        FALSE},
     {MENUITEM_KEEPSTREAK, FLAG_OPT_KEEP_STREAK,        gText_BattleSceneOn, gText_BattleSceneOff, TRUE},
+    {MENUITEM_FACTORYGLITCH, FLAG_OPT_FACTORY_GLITCH,  sText_Fixed,         sText_Vanilla,        FALSE},
 };
+
+// tFlagOptions has room for 6, and only WIN_OPTIONS' rows can have choices
+STATIC_ASSERT(ARRAY_COUNT(sFlagOptions) <= NUM_TASK_DATA - 10, TooManyFlagOptions);
+STATIC_ASSERT(MENUITEM_GUIDE == TOP_WINDOW_ITEMS, OptionRowsOutsideTheirWindow);
 
 static const u16 sOptionMenuText_Pal[] = INCGFX_U16("graphics/interface/option_menu_text.pal", ".gbapal");
 // note: this is only used in the Japanese release
@@ -214,6 +222,7 @@ static const u8 *const sOptionMenuItemsNames[MENUITEM_COUNT] =
     [MENUITEM_EDITMENU]    = sText_EditMenu,
     [MENUITEM_FREETUTORS]  = sText_FreeTutors,
     [MENUITEM_FACTORYIVS]  = sText_FactoryIVs,
+    [MENUITEM_FACTORYGLITCH] = sText_FactoryGlitch,
     [MENUITEM_KEEPSTREAK]  = sText_KeepStreak,
     [MENUITEM_GUIDE]       = sText_Guide,
     [MENUITEM_CANCEL]      = gText_OptionMenuCancel,
@@ -235,7 +244,7 @@ static const struct WindowTemplate sOptionMenuWinTemplates[] =
         .tilemapLeft = 2,
         .tilemapTop = 0, // v1.39: the list is taller than the screen; BG0 is scrolled to place it
         .width = 26,
-        .height = MENUITEM_CANCEL * 2,
+        .height = TOP_WINDOW_ITEMS * 2,
         .paletteNum = 1,
         .baseBlock = 0x36
     },
@@ -248,14 +257,14 @@ static const struct WindowTemplate sOptionMenuWinTemplates[] =
         .paletteNum = 1,
         .baseBlock = GUIDE_TILES
     },
-    [WIN_CANCEL] = {
+    [WIN_BOTTOM] = {
         .bg = 0,
         .tilemapLeft = 2,
-        .tilemapTop = MENUITEM_CANCEL * 2,
+        .tilemapTop = TOP_WINDOW_ITEMS * 2,
         .width = 26,
-        .height = 2,
+        .height = (MENUITEM_COUNT - TOP_WINDOW_ITEMS) * 2,
         .paletteNum = 1,
-        .baseBlock = 0x36 + 26 * MENUITEM_CANCEL * 2
+        .baseBlock = 0x36 + 26 * TOP_WINDOW_ITEMS * 2
     },
     DUMMY_WIN_TEMPLATE
 };
@@ -413,10 +422,9 @@ void CB2_InitOptionMenu(void)
                 FlagOption_DrawChoices(i, gTasks[taskId].tFlagOptions(i));
             }
         }
-        DrawOptionMenuChoice(sText_GuideRead, GetStringRightAlignXOffset(FONT_NORMAL, sText_GuideRead, 198), MENUITEM_GUIDE * 16, 0);
         sScrollTop = 0;
         ChangeBgY(0, 0, BG_COORD_SET);
-        gTasks[taskId].tArrowTaskId = AddScrollIndicatorArrowPairParameterized(SCROLL_ARROW_UP, DISPLAY_WIDTH / 2, LIST_TOP_Y - 6,
+        sArrowTaskId = AddScrollIndicatorArrowPairParameterized(SCROLL_ARROW_UP, DISPLAY_WIDTH / 2, LIST_TOP_Y - 6,
                                                                               LIST_TOP_Y + VISIBLE_ITEMS * 16 + 5, MENUITEM_COUNT - VISIBLE_ITEMS,
                                                                               SCROLL_ARROW_TAG, SCROLL_ARROW_TAG, &sScrollTop);
         HighlightOptionMenuItem(gTasks[taskId].tMenuSelection);
@@ -545,6 +553,7 @@ static void Task_OptionMenuProcessInput(u8 taskId)
         case MENUITEM_EDITMENU:
         case MENUITEM_FREETUTORS:
         case MENUITEM_FACTORYIVS:
+        case MENUITEM_FACTORYGLITCH:
         case MENUITEM_KEEPSTREAK:
         {
             u8 i;
@@ -592,7 +601,7 @@ static void Task_OptionMenuSave(u8 taskId)
     gSaveBlock2Ptr->optionsWindowFrameType = gTasks[taskId].tWindowFrameType;
     gSaveBlock2Ptr->optionsDamagePreviewOff = gTasks[taskId].tDamagePreviewOff;
     gSaveBlock2Ptr->optionsInfoStartYours = gTasks[taskId].tInfoStartYours;
-    RemoveScrollIndicatorArrowPair(gTasks[taskId].tArrowTaskId);
+    RemoveScrollIndicatorArrowPair(sArrowTaskId);
     {
         u8 i;
 
@@ -976,13 +985,16 @@ static void DrawOptionMenuTexts(void)
     u8 i;
 
     FillWindowPixelBuffer(WIN_OPTIONS, PIXEL_FILL(1));
-    for (i = 0; i < MENUITEM_CANCEL; i++)
+    for (i = 0; i < TOP_WINDOW_ITEMS; i++)
         AddTextPrinterParameterized(WIN_OPTIONS, FONT_NORMAL, sOptionMenuItemsNames[i], 8, (i * 16) + 1, TEXT_SKIP_DRAW, NULL);
     CopyWindowToVram(WIN_OPTIONS, COPYWIN_FULL);
-    FillWindowPixelBuffer(WIN_CANCEL, PIXEL_FILL(1));
-    AddTextPrinterParameterized(WIN_CANCEL, FONT_NORMAL, sOptionMenuItemsNames[MENUITEM_CANCEL], 8, 1, TEXT_SKIP_DRAW, NULL);
-    PutWindowTilemap(WIN_CANCEL);
-    CopyWindowToVram(WIN_CANCEL, COPYWIN_FULL);
+    FillWindowPixelBuffer(WIN_BOTTOM, PIXEL_FILL(1));
+    for (i = TOP_WINDOW_ITEMS; i < MENUITEM_COUNT; i++)
+        AddTextPrinterParameterized(WIN_BOTTOM, FONT_NORMAL, sOptionMenuItemsNames[i], 8, (i - TOP_WINDOW_ITEMS) * 16 + 1, TEXT_SKIP_DRAW, NULL);
+    AddTextPrinterParameterized(WIN_BOTTOM, FONT_NORMAL, sText_GuideRead, GetStringRightAlignXOffset(FONT_NORMAL, sText_GuideRead, 198),
+                                (MENUITEM_GUIDE - TOP_WINDOW_ITEMS) * 16 + 1, TEXT_SKIP_DRAW, NULL);
+    PutWindowTilemap(WIN_BOTTOM);
+    CopyWindowToVram(WIN_BOTTOM, COPYWIN_FULL);
 }
 
 #define TILE_TOP_CORNER_L (FRAME_TILES + 0)
@@ -1079,6 +1091,7 @@ struct SettingsPreset
     bool8 editOff;           // FLAG_OPT_EDIT_OFF
     bool8 tutorsCostBP;      // FLAG_OPT_TUTOR_COSTS_BP
     bool8 factoryIVVanilla;  // FLAG_OPT_FACTORY_IV_VANILLA
+    bool8 factoryGlitch;     // FLAG_OPT_FACTORY_GLITCH
     bool8 keepStreak;        // FLAG_OPT_KEEP_STREAK
 };
 
@@ -1099,6 +1112,7 @@ static const struct SettingsPreset sSettingsPresets[] =
         .editOff = TRUE,
         .tutorsCostBP = TRUE,
         .factoryIVVanilla = TRUE,
+        .factoryGlitch = TRUE,
         .keepStreak = FALSE,
     },
     [SETTINGS_PRESET_VANILLA_PLUS] =
@@ -1115,6 +1129,7 @@ static const struct SettingsPreset sSettingsPresets[] =
         .editOff = FALSE,
         .tutorsCostBP = FALSE,
         .factoryIVVanilla = FALSE,
+        .factoryGlitch = FALSE,
         .keepStreak = FALSE,
     },
     [SETTINGS_PRESET_MODERN] =
@@ -1132,6 +1147,7 @@ static const struct SettingsPreset sSettingsPresets[] =
         .editOff = FALSE,
         .tutorsCostBP = FALSE,
         .factoryIVVanilla = FALSE,
+        .factoryGlitch = FALSE,
         .keepStreak = TRUE,
     },
 };
@@ -1166,6 +1182,7 @@ void ApplySettingsPreset(void)
     SetFlagTo(FLAG_OPT_EDIT_OFF, preset->editOff);
     SetFlagTo(FLAG_OPT_TUTOR_COSTS_BP, preset->tutorsCostBP);
     SetFlagTo(FLAG_OPT_FACTORY_IV_VANILLA, preset->factoryIVVanilla);
+    SetFlagTo(FLAG_OPT_FACTORY_GLITCH, preset->factoryGlitch);
     SetFlagTo(FLAG_OPT_KEEP_STREAK, preset->keepStreak);
 
     SetPokemonCryStereo(gSaveBlock2Ptr->optionsSound);

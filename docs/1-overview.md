@@ -64,6 +64,7 @@ Every change the hack makes to how the game plays can be switched back:
 | EDIT MENU | EDIT in the party menu and PC |
 | FREE TUTORS | OFF makes the Frontier tutors charge Battle Points, as in the original |
 | FACTORY IVS | VANILLA brings back the original Battle Factory bug (opponent strength based on your Battle Tower streak instead of your Factory streak) |
+| FACTORY GLITCH | VANILLA brings back another original Battle Factory bug: around the ninth round in a row, rentals and opponents get random IVs instead of perfect ones, and the last opponent can have 0 in every IV |
 | KEEP STREAK | Keep your win streak if you turn the game off mid-challenge without saving |
 | GUIDE | Shows the overview again |
 

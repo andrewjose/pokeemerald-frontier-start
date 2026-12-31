@@ -20,7 +20,7 @@ from test_fac_a import check_progress, progress, rest_and_continue
 PART = 7
 FILES = ['tools/headless/parties/fac_*.txt']
 SB2 = '*gSaveBlock2Ptr+'
-INFO_OFF, FACTORY_IVS_VANILLA = 0x27, 0x2A  # flags
+INFO_OFF, FACTORY_IVS_VANILLA, FACTORY_GLITCH = 0x27, 0x2A, 0x2C  # flags
 
 
 # --- Battle Factory: states --------------------------------------------------
@@ -658,9 +658,62 @@ def pyramid_no_edit(t, _):
 IV_TABLE = [(3, 6), (6, 9), (9, 12), (12, 15), (15, 18), (21, 31), (31, 31), (31, 31)]  # sFixedIVTable: (battles 1 to 6, battle 7)
 
 
-@test('FAC-12', 'Factory IV lookup stays inside its table', 'P1', 'R/q')
-def iv_lookup(t, _):
+RANDOM = 32  # USE_RANDOM_IVS: a caller that gets more than 31 draws each IV
+
+
+@test('FAC-12', 'Factory IV lookup stays inside its table', 'P1', 'R/q', cases=[('FIXED', 0), ('VANILLA', 1)])
+def iv_lookup(t, glitch):
     g = t.game('overworld:vanilla+')
+    g.flag(FACTORY_GLITCH, glitch)
     for challenge in (*range(12), 255):
-        want = IV_TABLE[min(challenge, 7)]
+        want = (RANDOM, 0) if glitch and challenge == 8 else IV_TABLE[min(challenge, 7)]
         t.equal(tuple(g.call('GetFactoryMonFixedIV', challenge, last) for last in (0, 1)), want, f'IVs after {challenge} challenges won, before and in the last battle')
+
+
+def iv_kinds(mons):
+    """'31' for a Pokemon with that number in every IV, 'random' for one with different IVs."""
+    return [str(m.ivs[0]) if len(set(m.ivs)) == 1 else 'random' for m in mons]
+
+
+@test('FAC-13', 'FACTORY GLITCH in a challenge', 'P1', 'R/f', cases=[('FIXED', 0), ('VANILLA', 1)])
+def glitch_in_challenge(t, glitch):
+    g = t.game('lobby:factory')
+    odd, last = ('random', '0') if glitch else ('31', '31')
+    g.flag(FACTORY_GLITCH, glitch)
+    g.w32(SB2 + '0xCDC', g.r32(SB2 + '0xCDC') | 1 << 8)
+    g.w16(SB2 + '0xDF2', 15)  # rents: the first of the six is a better one
+    g.snap()
+    for streak, want in ((49, [odd] + ['31'] * 5), (56, ['31'] + [odd] * 5)):
+        g.back()
+        g.w16(SB2 + '0xDE2', streak)
+        f = Factory(g)
+        f.enter()
+        f.to_rentals()
+        t.equal(iv_kinds(mon.Mon(o['mon']) for o in f.offered()), want, f'IVs of the rentals at a streak of {streak}')
+    t.require(f.to_battle(), 'the first battle starts')
+    t.equal(iv_kinds(mon.decode(g.rd('gEnemyParty', 300))), [odd] * 3, 'IVs of the first opponent')
+    t.equal(f.next_battle(), WON, 'outcome of battle 1')
+    t.require(f.to_menu(), 'the menu between battles opens')
+    g.w16(SB2 + '0xCB2', 6)
+    t.require(f.to_battle(), 'the last battle starts')
+    t.equal(iv_kinds(mon.decode(g.rd('gEnemyParty', 300))), [last] * 3, 'IVs of the last opponent')
+
+
+@test('FAC-14', 'FACTORY GLITCH leaves Noland alone', 'P1', 'R/f')
+def glitch_noland(t, _):
+    """His IVs are those of two rounds on. He comes at 21, 42 and every 21 after that, never in the round where that is the ninth."""
+    g = t.game('lobby:factory')
+    g.flag(FACTORY_GLITCH, 1)
+    g.w8(SB2 + '0xCA9', 0)
+    g.var(0x40CE, 0)
+    g.var(0x40CF, 4)
+    for symbols, flags in ((0, (0, 0)), (1, (1, 0)), (2, (1, 1))):
+        g.flag(0x8CC, flags[0])
+        g.flag(0x8CD, flags[1])
+        for streak in range(42, 49):
+            g.w16(SB2 + '0xDE2', streak)
+            t.equal(g.call('GetFrontierBrainStatus'), 0, f'Noland with {symbols} symbols at a streak of {streak}')
+    for streak, want in ((20, '15'), (41, '31'), (62, '31'), (83, '31'), (42, 'random')):  # the last shows that the option was read
+        g.w16(SB2 + '0xDE2', streak)
+        g.call('FillFactoryBrainParty')
+        t.equal(iv_kinds(mon.decode(g.rd('gEnemyParty', 300))), [want] * 3, f"IVs of Noland's team at a streak of {streak}")
