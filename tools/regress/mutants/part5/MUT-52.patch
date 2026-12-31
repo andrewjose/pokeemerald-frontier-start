@@ -1,0 +1,13 @@
+diff --git a/src/palette.c b/src/palette.c
+index 81254eaf8..29fabed3a 100644
+--- a/src/palette.c
++++ b/src/palette.c
+@@ -118,8 +118,6 @@ bool32 PaletteFade_CanStepWithoutVBlank(void)
+         return FALSE;
+     // Only UpdateBlendRegisters, at VBlank, can finish a hardware fade. hardwareFadeFinishing is
+     // one bit that the update increments: another update before VBlank would turn it off again.
+-    if (gPaletteFade.active && gPaletteFade.mode == HARDWARE_FADE && gPaletteFade.hardwareFadeFinishing)
+-        return FALSE;
+     return TRUE;
+ }
+ 

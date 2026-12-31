@@ -1,0 +1,13 @@
+diff --git a/src/battle_speed.c b/src/battle_speed.c
+index 342c9609a..7e9a92560 100644
+--- a/src/battle_speed.c
++++ b/src/battle_speed.c
+@@ -130,7 +130,7 @@ static u32 BaseSpeed(void)
+ 
+ static u32 BoostSpeed(void)
+ {
+-    return gSaveBlock2Ptr->optionsBoost2x ? OPTIONS_BATTLE_SPEED_2X : OPTIONS_BATTLE_SPEED_3X;
++    return gSaveBlock2Ptr->optionsBoost2x ? OPTIONS_BATTLE_SPEED_3X : OPTIONS_BATTLE_SPEED_2X;
+ }
+ 
+ // The speed holding R would give this battle, or 0 if holding it changes nothing

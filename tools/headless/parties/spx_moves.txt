@@ -1,0 +1,5 @@
+# Beats enemy_single without losing a Pokemon: with style SHIFT the game asks "switch?" after each foe but the last (SPX-14).
+# Four moves to put in another order; whichever is chosen does the damage.
+#          LV  MOVE                                     HP  ATK DEF SPE SPA SPD
+SWAMPERT   100 SURF,EARTHQUAKE,STRENGTH,WATERFALL       900 600 300 300 600 300
+SALAMENCE  100 AERIAL_ACE                               300 200 150 150 200 150

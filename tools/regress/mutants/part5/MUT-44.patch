@@ -1,0 +1,13 @@
+diff --git a/src/battle_speed.c b/src/battle_speed.c
+index 342c9609a..4d46766df 100644
+--- a/src/battle_speed.c
++++ b/src/battle_speed.c
+@@ -125,7 +125,7 @@ static u32 BaseSpeed(void)
+ {
+     u32 speed = gSaveBlock2Ptr->optionsBattleSpeed;
+ 
+-    return speed > OPTIONS_BATTLE_SPEED_3X ? OPTIONS_BATTLE_SPEED_1X : speed;
++    return OPTIONS_BATTLE_SPEED_1X;
+ }
+ 
+ static u32 BoostSpeed(void)

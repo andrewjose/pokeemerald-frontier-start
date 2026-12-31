@@ -1,0 +1,13 @@
+diff --git a/src/battle_speed.c b/src/battle_speed.c
+index 342c9609a..092054e11 100644
+--- a/src/battle_speed.c
++++ b/src/battle_speed.c
+@@ -136,7 +136,7 @@ static u32 BoostSpeed(void)
+ // The speed holding R would give this battle, or 0 if holding it changes nothing
+ u32 BattleSpeed_BoostAvailable(void)
+ {
+-    if (!IsBattleKindEligible() || BoostSpeed() <= BaseSpeed())
++    if (!IsBattleKindEligible() || BoostSpeed() < BaseSpeed())
+         return 0;
+     return BoostSpeed() + 1;
+ }

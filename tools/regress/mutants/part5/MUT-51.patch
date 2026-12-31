@@ -1,0 +1,13 @@
+diff --git a/src/battle_anim.c b/src/battle_anim.c
+index 55e360cd6..0b558d08a 100644
+--- a/src/battle_anim.c
++++ b/src/battle_anim.c
+@@ -491,7 +491,7 @@ static void Cmd_end(void)
+     // Finish the sound effects.
+     if (IsSEPlaying())
+     {
+-        if (gBattleSpeedSubStep == 0) // count frames, not steps
++        if (TRUE) // count frames, not steps
+             sSoundAnimFramesToWait++;
+         if (sSoundAnimFramesToWait <= 90) // Wait 90 frames, then halt the sound effect.
+         {

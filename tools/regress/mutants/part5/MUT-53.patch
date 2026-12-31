@@ -1,0 +1,13 @@
+diff --git a/src/battle_transition_frontier.c b/src/battle_transition_frontier.c
+index e2f390cc6..18b8fa095 100644
+--- a/src/battle_transition_frontier.c
++++ b/src/battle_transition_frontier.c
+@@ -378,8 +378,6 @@ static bool8 Circles_Init(struct Task *task)
+     {
+         // Loading has to start on a video frame's first step: the DISPCNT write above reaches
+         // the screen only at VBlank (battle speed)
+-        if (gBattleSpeedSubStep != 0)
+-            return FALSE;
+ 
+         LoadLogoGfx();
+         SetGpuReg(REG_OFFSET_BLDCNT, BLDCNT_TGT1_BG0 | BLDCNT_EFFECT_BLEND | BLDCNT_TGT2_ALL);

@@ -1,0 +1,4 @@
+# Loses to enemy_single (SPX-13). Two of them, so that a new one is sent out on the way.
+#          LV  MOVE         HP  ATK DEF SPE SPA SPD
+SWAMPERT   100 TACKLE       200 20  60  50  20  60
+SALAMENCE  100 TACKLE       200 20  60  50  20  60

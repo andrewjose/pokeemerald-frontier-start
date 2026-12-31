@@ -1,0 +1,13 @@
+diff --git a/src/battle_speed.c b/src/battle_speed.c
+index 342c9609a..198a9c020 100644
+--- a/src/battle_speed.c
++++ b/src/battle_speed.c
+@@ -153,7 +153,7 @@ u32 BattleSpeed_BeginFrame(void)
+ 
+     speed = BaseSpeed();
+     // Read every frame, so pressing or letting go of R takes effect at once. It never slows a battle down.
+-    if ((gMain.heldKeysRaw & R_BUTTON) && BoostSpeed() > speed)
++    if (FALSE && BoostSpeed() > speed)
+         speed = BoostSpeed();
+     if (speed == OPTIONS_BATTLE_SPEED_1X && !BATTLE_SPEED_STATS)
+         return 1;
