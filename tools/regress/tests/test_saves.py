@@ -10,7 +10,7 @@ import sav
 import test_options as options
 import text
 from drive import party_bytes
-from drivers.lobby import GO_ON_MENU, GO_ON_NO_RECORD_MENU, PAUSED, SAVING, STATUS, WON, YES_NO_MENU
+from drivers.lobby import GO_ON_MENU, GO_ON_NO_RECORD_MENU, PAUSED, SAVING, STATUS, TEMP_STATUS, WON, YES_NO_MENU
 from drivers.tower import Tower
 from errors import Fail, Stuck
 from registry import test
@@ -169,7 +169,14 @@ def fast_save(t):
 
 
 class PlainTower(Tower):
-    """Plays its battles with the options the save has: the driver's shortcut writes them straight into the save block."""
+    """Nothing here writes to the save block, or needs a field of SaveBlock2 to be in its place (that is what SAV-07 checks).
+
+    The battles are played with the options the save has.
+    """
+
+    def over(self):
+        """The seventh battle is over, and so is the lobby's script."""
+        return len(self.outcomes) == self.info.battles and self.in_lobby() and self.g.var(TEMP_STATUS) == 0xFF and self.g.in_field()
 
     def fight(self):
         self.g.autobattle()
@@ -271,7 +278,8 @@ def layout(t, _):
     g = t.game('overworld:modern')
     tower = PlainTower(g)
     tower.enter('singles')
-    t.require(tower.finish_round() and tower.over(), f'the Tower round is won (outcomes {tower.outcomes})')
+    tower.finish_round()
+    t.equal(tower.outcomes, [WON] * 7, 'outcomes of the Tower round')
     g.w16('gSpecialVar_0x8004', 1233)
     g.call('GiveFrontierBattlePoints')
     # Each unlike MODERN's: MID, scene off, 2x with R held, SHIFT, mono, L=A, frame 6, info screen on yours, no preview
@@ -293,7 +301,8 @@ def layout(t, _):
             ('Battle Points at 0xEB8', u16s(sb2, 0xEB8, 2), [1234, 1]),
             ('location at SB1+4', sb1[4:6].hex(), '1a05'), ('party count at SB1+0x234', sb1[0x234], count),
             ('L+R INFO at SB1+0x1274', sb1[0x1274], 0x80), ('EDIT, tutors, Factory IVs, KEEP STREAK at SB1+0x1275', sb1[0x1275] & 0x0F, 0x0F),
-            ('money', struct.unpack_from('<I', sb1, 0x490)[0] ^ struct.unpack_from('<I', sb2, 0xAC)[0], 3000), ('PC items', u16s(sb1, 0x498, 4), [13, 1, 0, 0]),
+            ('money', struct.unpack_from('<I', sb1, 0x490)[0] ^ struct.unpack_from('<I', sb2, 0xAC)[0], 3000),
+            ('PC items', u16s(sb1, 0x498, 4), [13, 1, 0, 0]),
             ('Master Balls', (u16s(sb1, 0x650, 1)[0], u16s(sb1, 0x652, 1)[0] ^ u16s(sb2, 0xAC, 1)[0]), (1, 99)),
             ('national dex var', u16s(sb1, 0x1428, 1), [0x302]), ('Pokemon in the boxes', sum(not m.empty for m in mon.decode(pc[4:0x8344], 80)), 225),
             ('name of box 1', pc[0x8344:0x834D], text.encode('OFFENSE', 9))):
