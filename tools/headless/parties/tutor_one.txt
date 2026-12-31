@@ -1,0 +1,3 @@
+# The move tutors' house: a Pokemon with one move, which no tutor there teaches. It has forgotten most of its level-up moves.
+#          LV MOVE         HP  ATK DEF SPE SPA SPD
+SWAMPERT   50 TACKLE       180 120 100 100 120 100

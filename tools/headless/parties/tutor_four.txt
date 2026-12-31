@@ -1,0 +1,3 @@
+# For "replace a move?": four moves, so a new one needs a place.
+#          LV MOVE                                     HP  ATK DEF SPE SPA SPD
+SWAMPERT   50 TACKLE,MUDDY_WATER,EARTHQUAKE,ICE_BEAM   180 120 100 100 120 100
