@@ -1,0 +1,12 @@
+diff --git a/data/maps/BattleFrontier_BattleTowerLobby/scripts.inc b/data/maps/BattleFrontier_BattleTowerLobby/scripts.inc
+index 5106a926e..533a5ab5d 100644
+--- a/data/maps/BattleFrontier_BattleTowerLobby/scripts.inc
++++ b/data/maps/BattleFrontier_BattleTowerLobby/scripts.inc
+@@ -50,7 +50,6 @@ BattleFrontier_BattleTowerLobby_EventScript_QuitWithoutSaving::
+ 	faceplayer
+ 	msgbox BattleFrontier_BattleTowerLobby_Text_DidntSaveBeforeQuitting, MSGBOX_DEFAULT
+ 	closemessage
+-	goto_if_set FLAG_OPT_KEEP_STREAK, BattleFrontier_BattleTowerLobby_EventScript_KeepStreak @ v1.39: OPTION > KEEP STREAK
+ 	tower_set TOWER_DATA_WIN_STREAK, 0
+ 	tower_set TOWER_DATA_WIN_STREAK_ACTIVE, FALSE
+ BattleFrontier_BattleTowerLobby_EventScript_KeepStreak::

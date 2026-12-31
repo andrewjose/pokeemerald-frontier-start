@@ -1,0 +1,12 @@
+diff --git a/data/maps/BattleFrontier_BattlePikeLobby/scripts.inc b/data/maps/BattleFrontier_BattlePikeLobby/scripts.inc
+index 1e8483203..154e3d2fb 100644
+--- a/data/maps/BattleFrontier_BattlePikeLobby/scripts.inc
++++ b/data/maps/BattleFrontier_BattlePikeLobby/scripts.inc
+@@ -29,7 +29,6 @@ BattleFrontier_BattlePikeLobby_EventScript_QuitWithoutSaving::
+ 	lockall
+ 	msgbox BattleFrontier_BattlePikeLobby_Text_FailedToSaveBeforeQuitting, MSGBOX_DEFAULT
+ 	closemessage
+-	goto_if_set FLAG_OPT_KEEP_STREAK, BattleFrontier_BattlePikeLobby_EventScript_KeepStreak @ v1.39: OPTION > KEEP STREAK
+ 	pike_set PIKE_DATA_WIN_STREAK, 0
+ 	pike_set PIKE_DATA_WIN_STREAK_ACTIVE, FALSE
+ BattleFrontier_BattlePikeLobby_EventScript_KeepStreak::

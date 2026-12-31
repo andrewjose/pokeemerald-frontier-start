@@ -1,0 +1,12 @@
+diff --git a/data/maps/BattleFrontier_BattleFactoryLobby/scripts.inc b/data/maps/BattleFrontier_BattleFactoryLobby/scripts.inc
+index 610dc5479..27f3e3b00 100644
+--- a/data/maps/BattleFrontier_BattleFactoryLobby/scripts.inc
++++ b/data/maps/BattleFrontier_BattleFactoryLobby/scripts.inc
+@@ -29,7 +29,6 @@ BattleFrontier_BattleFactoryLobby_EventScript_QuitWithoutSaving::
+ 	msgbox BattleFrontier_BattleFactoryLobby_Text_DidntSaveBeforeQuitting, MSGBOX_DEFAULT
+ 	closemessage
+ 	factory_setswapped
+-	goto_if_set FLAG_OPT_KEEP_STREAK, BattleFrontier_BattleFactoryLobby_EventScript_KeepStreak @ v1.39: OPTION > KEEP STREAK
+ 	factory_set FACTORY_DATA_WIN_STREAK_SWAPS, 0
+ 	factory_set FACTORY_DATA_WIN_STREAK, 0
+ 	factory_set FACTORY_DATA_WIN_STREAK_ACTIVE, FALSE

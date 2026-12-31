@@ -1,0 +1,53 @@
+# Battle speed
+[[mutant]]
+id = "MUT-54"
+patch = "MUT-54.patch"
+must_fail = ["XFC-01[Pyramid trainer]", "XFC-04"]
+stats = true
+
+# Each lobby's KEEP STREAK
+[[mutant]]
+id = "MUT-55"
+patch = "MUT-55.patch"
+must_fail = ["KS-01[Tower]"]
+
+[[mutant]]
+id = "MUT-56"
+patch = "MUT-56.patch"
+must_fail = ["KS-01[Dome]"]
+
+[[mutant]]
+id = "MUT-57"
+patch = "MUT-57.patch"
+must_fail = ["KS-01[Palace]"]
+
+[[mutant]]
+id = "MUT-58"
+patch = "MUT-58.patch"
+must_fail = ["KS-01[Arena]"]
+
+[[mutant]]
+id = "MUT-59"
+patch = "MUT-59.patch"
+must_fail = ["KS-01[Factory]"]
+
+[[mutant]]
+id = "MUT-60"
+patch = "MUT-60.patch"
+must_fail = ["KS-01[Pike]"]
+
+[[mutant]]
+id = "MUT-61"
+patch = "MUT-61.patch"
+must_fail = ["KS-01[Pyramid]"]
+
+[[mutant]]
+id = "MUT-93"
+patch = "MUT-93.patch"
+must_fail = ["KS-02[Tower]"]
+
+# The Brain's Battle Points
+[[mutant]]
+id = "MUT-92"
+patch = "MUT-92.patch"
+must_fail = ["BRN-01"]

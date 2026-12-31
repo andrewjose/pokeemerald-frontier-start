@@ -1,0 +1,12 @@
+diff --git a/data/maps/BattleFrontier_BattlePalaceLobby/scripts.inc b/data/maps/BattleFrontier_BattlePalaceLobby/scripts.inc
+index 96365f708..6a4d00aaf 100644
+--- a/data/maps/BattleFrontier_BattlePalaceLobby/scripts.inc
++++ b/data/maps/BattleFrontier_BattlePalaceLobby/scripts.inc
+@@ -28,7 +28,6 @@ BattleFrontier_BattlePalaceLobby_EventScript_QuitWithoutSaving::
+ 	lockall
+ 	msgbox BattleFrontier_BattlePalaceLobby_Text_FailedToSaveBeforeEndingChallenge, MSGBOX_DEFAULT
+ 	closemessage
+-	goto_if_set FLAG_OPT_KEEP_STREAK, BattleFrontier_BattlePalaceLobby_EventScript_KeepStreak @ v1.39: OPTION > KEEP STREAK
+ 	palace_set PALACE_DATA_WIN_STREAK, 0
+ 	palace_set PALACE_DATA_WIN_STREAK_ACTIVE, FALSE
+ BattleFrontier_BattlePalaceLobby_EventScript_KeepStreak::

@@ -1,0 +1,12 @@
+diff --git a/data/maps/BattleFrontier_BattleDomeLobby/scripts.inc b/data/maps/BattleFrontier_BattleDomeLobby/scripts.inc
+index cebf23775..d038b1478 100644
+--- a/data/maps/BattleFrontier_BattleDomeLobby/scripts.inc
++++ b/data/maps/BattleFrontier_BattleDomeLobby/scripts.inc
+@@ -33,7 +33,6 @@ BattleFrontier_BattleDomeLobby_EventScript_QuitWithoutSaving::
+ 	lockall
+ 	msgbox BattleFrontier_BattleDomeLobby_Text_DidntSaveBeforeQuitting, MSGBOX_DEFAULT
+ 	closemessage
+-	goto_if_set FLAG_OPT_KEEP_STREAK, BattleFrontier_BattleDomeLobby_EventScript_KeepStreak @ v1.39: OPTION > KEEP STREAK
+ 	dome_set DOME_DATA_WIN_STREAK, 0
+ 	dome_set DOME_DATA_WIN_STREAK_ACTIVE, FALSE
+ BattleFrontier_BattleDomeLobby_EventScript_KeepStreak::

@@ -1,0 +1,13 @@
+diff --git a/src/battle_speed.c b/src/battle_speed.c
+index 342c9609a..2bdb98615 100644
+--- a/src/battle_speed.c
++++ b/src/battle_speed.c
+@@ -98,7 +98,7 @@ static bool32 IsBattleKindEligible(void)
+     if (gBattleTypeFlags & BATTLE_SPEED_EXCLUDED)
+         return FALSE;
+     // Outside the Frontier, VBlank draws random numbers: a shorter battle would be a different one
+-    return (gBattleTypeFlags & BATTLE_TYPE_FRONTIER) || DEBUG_FRONTIER_RULES;
++    return (gBattleTypeFlags & BATTLE_TYPE_FRONTIER_NO_PYRAMID) || DEBUG_FRONTIER_RULES;
+ }
+ 
+ // The battle itself, or the screen transition on the field that leads into it

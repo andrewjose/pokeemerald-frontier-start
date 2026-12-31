@@ -1,0 +1,12 @@
+diff --git a/data/maps/BattleFrontier_BattlePyramidLobby/scripts.inc b/data/maps/BattleFrontier_BattlePyramidLobby/scripts.inc
+index 88ab457fb..f23589f3b 100644
+--- a/data/maps/BattleFrontier_BattlePyramidLobby/scripts.inc
++++ b/data/maps/BattleFrontier_BattlePyramidLobby/scripts.inc
+@@ -32,7 +32,6 @@ BattleFrontier_BattlePyramidLobby_EventScript_QuitWithoutSaving::
+ 	playse SE_EXP_MAX
+ 	waitse
+ 	closemessage
+-	goto_if_set FLAG_OPT_KEEP_STREAK, BattleFrontier_BattlePyramidLobby_EventScript_KeepStreak @ v1.39: OPTION > KEEP STREAK
+ 	pyramid_set PYRAMID_DATA_WIN_STREAK, 0
+ 	pyramid_set PYRAMID_DATA_WIN_STREAK_ACTIVE, FALSE
+ BattleFrontier_BattlePyramidLobby_EventScript_KeepStreak::
