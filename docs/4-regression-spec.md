@@ -15,15 +15,15 @@ bash tools/regress/run.sh        # every time, offline: runs the suite and print
 
 **How many tests.** 285 test IDs that expand to 680 cases: 99 are P0 (a release must not ship with one failing), 150 are P1 and 36 are P2. The 50 existing battle speed cases are among them, unchanged. A test of a known bug can be marked as expected to fail (section 9); at v1.50 there is none.
 
-**How long.** Measured on 4 cores, nothing cached: the quick tier (all P0 and the cheap P1 and P2 rows, 242 cases with the expected failures) 6 and a half minutes, everything (680 cases) 15 minutes. A second run with nothing changed takes 15 seconds. The mutation run builds the ROM 111 times and needs about 40 minutes of work. A run that is interrupted picks up where it stopped.
+**How long.** Measured on 4 cores, nothing cached: the quick tier (all P0 and the cheap P1 and P2 rows, 242 cases with the expected failures) 6 and a half minutes, everything (680 cases) 15 minutes. A second run with nothing changed takes 15 seconds. The mutation run builds the ROM 112 times and needs about 40 minutes of work. A run that is interrupted picks up where it stopped.
 
 **What a green run tells you.** The features in the README work as the code says, in the emulator, for the inputs tested. Old saves from v1.48 and from v1.46 built with GCC load with every field intact.
 
 **What it can't tell you.** How anything looks or sounds (the banner, colors, flicker at 2x and 3x, cut-off sounds), real hardware timing, link play, and PokeDaisy itself. Section 12 lists these with a 15 minute manual checklist. A save from the released v1.46 ROM is tested only after you make that save once on your PC (section 8.10); until then those tests show as SKIP, not PASS.
 
-**Proof that it can fail.** Section 11 lists 111 deliberate small breaks, at least one for every feature group and every facility. The mutation run applies each one in a scratch copy and requires the named tests to go red. Eight cheaper breaks that need no rebuild run inside every normal run as canaries.
+**Proof that it can fail.** Section 11 lists 112 deliberate small breaks, at least one for every feature group and every facility. The mutation run applies each one in a scratch copy and requires the named tests to go red. Eight cheaper breaks that need no rebuild run inside every normal run as canaries.
 
-**State.** Built and run on 2026-12-31 for v1.50 (arm-none-eabi-gcc 13.2.1): the ROM has MD5 `dfaa99a1b312fcfce906f3e8ebdc6cb4`, the statistics ROM `277b443d6c31e7ed6eedf7b06ba4233b`. The tests of the fixed bugs and those that follow from them ran: 53 pass, 3 are skipped (they need the v1.46 release, section 8.10); MUT-47, MUT-50 and MUT-101 to MUT-111 are killed. The full suite and all 111 mutants have not been run on this ROM here. The last full run was at v1.49 (source `bd0047a87`): 665 pass, none fail, 11 fail as expected, 5 skipped, all 100 mutants of that time killed. Two reviewers who had not written any of it looked for tests that could not fail; what they found is fixed. It has not run on WSL yet, only on Ubuntu 24.04. Claims are labeled by how they are known (section 2.1), and section 15 has what the build confirmed.
+**State.** Built and run on 2026-12-31 for v1.50 (arm-none-eabi-gcc 13.2.1): the ROM has MD5 `dfaa99a1b312fcfce906f3e8ebdc6cb4`, the statistics ROM `277b443d6c31e7ed6eedf7b06ba4233b`. The full suite ran on this ROM (`--force`): 675 pass, none fail, 5 are skipped: three need the v1.46 release (section 8.10), and nobody has approved the two pictures of INF-16 yet. It took 30 minutes on 2 cores. All 112 mutants are killed. Two reviewers who had not written any of it looked for tests that could not fail; what they found is fixed. It has not run on WSL yet, only on Ubuntu 24.04. Claims are labeled by how they are known (section 2.1), and section 15 has what the build confirmed.
 
 ## 2. Conventions
 
@@ -821,7 +821,7 @@ Uses the drivers of parts 6 and 7. KEEP STREAK setup, per facility: in the lobby
 | `tools/headless/fixtures/v1.48-save.gz` (MD5 unpacked `bf6e7f7bac1d58998954df4609e11dc1`) | yes | NEW GAME and one save in the v1.48 ROM [fix: one slot, counter 1, 14 of 14 checksums, VANILLA+, party of six at L50, 225 box Pokemon, streaks all 0] |
 | `tools/headless/fixtures/v1.46-gcc-save.gz` (MD5 `1e5cbcb1bf6c19b0ef940d4e2cfe6b1b`) | yes | the same from v1.46's source built with `make modern` [fix: same shape] |
 | `tools/regress/fixtures/v1.46-rel-save.gz` | **no** | Once, on Andrew's PC: `bash tools/regress/setup.sh --clean-rom <the clean ROM>`, then `bash tools/regress/run.sh --make-fixture v1.46-rel`. That plays NEW GAME in the patched v1.46 ROM with the v1.48 tag's `newgame.txt` (`git show v1.48:tools/headless/newgame.txt`; fixed timing, because this ROM has no ELF) [confirm the press count on its screenshots], saves from the START menu, checks the file with `sav.py` (14 of 14 checksums, six L50 Pokemon, 225 in the boxes, badge bytes) and writes the `.gz`. Andrew reviews and commits that one file. A save holds no ROM data. |
-| "Played" variants of all three | generated at run time | `sav.py` rewrites a plain fixture: every option row non-default, flags 0x27 to 0x2B mixed (0x27, 0x29, 0x2B set), a distinct streak and record in every facility array, BP 1234, box 3 renamed, one box Pokemon moved, a second slot with counter 2 that differs in BP only, in sectors 0 to 13 where the game would put it (section 7.10); checksums recomputed. Nothing to commit. |
+| "Played" variants of all three | generated at run time | `sav.py` rewrites a plain fixture: every option row non-default, flags 0x27 to 0x2B mixed (0x27, 0x29, 0x2B set), a distinct streak and record in every facility array, Petalburg City as the heal location (a real one, which CONTINUE must not replace), BP 1234, box 3 renamed, one box Pokemon moved, a second slot with counter 2 that differs in BP only, in sectors 0 to 13 where the game would put it (section 7.10); checksums recomputed. Nothing to commit. |
 
 Until `v1.46-rel-save.gz` exists, SAV-04 and the v1.46-rel case of SAV-05 report SKIP ("fixture missing: see section 8.10"), are counted in the summary, and never show as PASS.
 
@@ -1076,6 +1076,7 @@ Line numbers are for `bd0047a87`; MUT-101 and up are for v1.50 and name the func
 | MUT-109 | `src/battle_info_screen.c`, `GatherPageData` | `GetAbilityBySpecies` again | INF-07 |
 | MUT-110 | `src/battle_info_damage.c`, `DamageCalc_InitMon` | `GetAbilityBySpecies` again | INF-07 |
 | MUT-111 | `src/battle_speed.c`, `IsPlayerChoosing` | The YES/NO box is never seen | SPX-14, SPX-15 |
+| MUT-112 | `src/overworld.c`, `CB2_ContinueSavedGame` | The heal location is set without looking whether one is there | SAV-05[v1.48], SAV-05[v1.46-gcc], SAV-08 |
 
 ### 11.3 Mutants not to use
 

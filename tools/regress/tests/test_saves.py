@@ -44,6 +44,7 @@ CHANGES = {
 
 NO_HEAL_LOCATION = bytes(8)                                 # new games up to v1.49, until the first visit to the Pokemon Center
 HEAL_LOCATION = struct.pack('<bbbxhh', 26, 14, -1, 3, 52)  # what CONTINUE makes of it since v1.50 (BUG-05)
+PETALBURG = struct.pack('<bbbxhh', 0, 0, -1, 20, 17)       # a real one, and the one most like a missing one: CONTINUE must leave it alone
 
 
 def u16s(data, at, count):
@@ -220,6 +221,7 @@ def played(save):
         value += count
     sb2[0xD08] = 0xA5  # the Dome's attempted and won bits
     struct.pack_into('<HH', sb2, POINTS, 1234, 4321)
+    sb1[0x1C:0x24] = PETALBURG
     sb1[0x1274] |= 0x80                          # flag 0x27
     sb1[0x1275] = sb1[0x1275] & 0xF0 | 0x02 | 0x08  # 0x29 and 0x2B; 0x28 and 0x2A clear
     pc[0x8344 + 9 * 3:0x8344 + 9 * 4] = bytes([0xBB, 0xBC, 0xBD, 0xA2, 0xFF, 0, 0, 0, 0])  # ABC1

@@ -2,7 +2,7 @@
 
 For the agent that builds it and the one that reviews it. Base: branch `v1.50-bugfixes` (v1.49 plus the regression suite). The nine bugs are the rows XF-01 to XF-09 in section 9 of [4-regression-spec.md](4-regression-spec.md).
 
-Everything below was tried in a scratch copy before this was written: it builds without warnings, all eleven XF cases turned into XPASS, and the full suite with the test changes of section 4 gives 674 PASS, 5 SKIP, 1 ERROR. The ERROR (PYR-04) is a flaw in that test and passes after the change in section 4.3. "Checked" means seen in that copy; "read" means from the source only.
+Everything below was tried in a scratch copy before this was written: it builds without new warnings, all eleven XF cases turned into XPASS, and the full suite with the test changes of section 4 gives 674 PASS, 5 SKIP, 1 ERROR. The ERROR (PYR-04) is a flaw in that test and passes after the change in section 4.3. "Checked" means seen in that copy; "read" means from the source only.
 
 ## 1. Summary
 
@@ -178,7 +178,7 @@ This test picks a spot 4 tiles away with the path finder, which takes the border
 
 Two patches no longer apply and must be made again with the same meaning: **MUT-47** (`GetStopReason`, now `IsPlayerChoosing()`) and **MUT-50** (`UpdateBoostPrompt`, the same). The other 98 still apply (checked with `patch --dry-run -F0`).
 
-Eleven new ones. All thirteen were killed in the scratch copy.
+Eleven new ones. All thirteen were killed in the scratch copy. The review added a twelfth, MUT-112: no save in the suite had a real heal location, so a repair that overwrote every one would have passed. The played saves of SAV-05 and SAV-08 now have Petalburg City's.
 
 | ID | Part | Change | Must fail |
 |---|---|---|---|
@@ -193,6 +193,7 @@ Eleven new ones. All thirteen were killed in the scratch copy.
 | MUT-109 | 4 | `GatherPageData` calls `GetAbilityBySpecies` again | INF-07 |
 | MUT-110 | 4 | `DamageCalc_InitMon` calls `GetAbilityBySpecies` again | INF-07 |
 | MUT-111 | 5 | `gBattleCommunication[0] == 1` becomes `== 2`; `stats = true` | SPX-14, SPX-15 |
+| MUT-112 | 9 | `overworld.c`: set the location without the test | SAV-05[v1.48], SAV-05[v1.46-gcc], SAV-08 |
 
 ## 5. Documents
 
@@ -234,7 +235,7 @@ Changelog entry:
 3. `bash tools/regress/run.sh --mutants MUT-47,MUT-50,MUT-101,MUT-102,MUT-103,MUT-104,MUT-105,MUT-106,MUT-107,MUT-108,MUT-109,MUT-110,MUT-111` (about 4 minutes): 13 of 13 killed.
 4. The other documents.
 5. `bash tools/regress/run.sh --tier quick`, then `bash tools/regress/run.sh` (about 30 minutes). A command in the foreground is cut off after 10 minutes: run it in the background and start it again if it stops; it continues where it was. Accept: 675 PASS, 5 SKIP (the three above and the two pictures of INF-16), 0 of everything else, 680 of 680 cases.
-6. Before the release, once: `--mutants` without a list, 111 of 111 (well over an hour here). A new ROM makes every old verdict stale. It can be left to the reviewer.
+6. Before the release, once: `--mutants` without a list, 112 of 112 (well over an hour here). A new ROM makes every old verdict stale. It can be left to the reviewer.
 
 **For the reviewer.** Look hardest at: the condition in `CB2_ContinueSavedGame` (it writes to old saves); that nothing in `IsMonDisobedient` but the removed test changed; that `same_fields` adjusts only WANT; that no test accepts the old result any more. Run the program of section 3.1 again yourself, as BOX-10[all trainer IDs] does.
 

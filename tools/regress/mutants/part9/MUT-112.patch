@@ -1,0 +1,14 @@
+--- a/src/overworld.c
++++ b/src/overworld.c
+@@ -1717,10 +1717,7 @@
+ 
+     // v1.50: new games made before it have no heal location at all, which reads as Petalburg City's corner.
+     // A real one never looks like that: SetWarpData gives it warpId WARP_ID_NONE (-1).
+-    if (gSaveBlock1Ptr->lastHealLocation.mapGroup == 0 && gSaveBlock1Ptr->lastHealLocation.mapNum == 0
+-     && gSaveBlock1Ptr->lastHealLocation.warpId == 0
+-     && gSaveBlock1Ptr->lastHealLocation.x == 0 && gSaveBlock1Ptr->lastHealLocation.y == 0)
+-        SetLastHealLocationWarp(HEAL_LOCATION_BATTLE_FRONTIER_OUTSIDE_EAST);
++    SetLastHealLocationWarp(HEAL_LOCATION_BATTLE_FRONTIER_OUTSIDE_EAST);
+ 
+     LoadSaveblockMapHeader();
+     ClearDiveAndHoleWarps();
