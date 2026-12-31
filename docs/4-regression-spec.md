@@ -711,7 +711,7 @@ Setup, steps and checks are those in `tools/headless/battle_speed.py` and its RE
 | ID | Name | Setup | Steps | Check | Pri | Tier | Cases |
 |---|---|---|---|---|---|---|---|
 | SPX-01 | The 50 cases on the statistics ROM | stats ROM | `battle_speed.py pokeemerald_modern_stats.gba` | 50 of 50, including its dropped-frame limits | P1 | T/f | |
-| SPX-02 | Steps per frame are what the setting says | stats ROM, debug single, seed 1 | Play at 1x, 2x, 3x; read `gBattleSpeedStats` | `stepsHist` (+0x0C): 1x has [2] == [3] == 0; 2x has [2] > 0 and [3] == 0; 3x has [3] > 0. `lostStarts` (+0x6E) at 2x and at 3x is not above its value at 1x (two sounds in one frame count even at 1x, `src/m4a.c:632`) [confirm]. | P0 | T/q | 3 |
+| SPX-02 | Steps per frame are what the setting says | stats ROM, debug single, seed 1 | Play at 1x, 2x, 3x; read `gBattleSpeedStats` | `stepsHist` (+0x0C): 1x has [2] == [3] == 0; 2x has [2] > 0 and [3] == 0; 3x has [3] > 0. `lostStarts` (+0x6E) at 2x and at 3x is not above its value at 1x (two sounds in one frame count even at 1x, `src/m4a.c:632`). | P0 | T/q | 3 |
 | SPX-03 | Not eligible means not counted | stats ROM | A debug battle with `gDebugFrontierRules` 0 at 3x; a recorded playback at 3x, with zeros written over the 0x72 bytes of `gBattleSpeedStats` at the playback's first `BattleMainCB2` frame (the battle that made the recording counted) | `frames` (+0x00) == 0 in both | P1 | T/f | 2 |
 | SPX-04 | R gives the larger of the two speeds | debug single, seed 1, R held from the first frame; base 1x, 2x, 3x by boost 2x, 3x | `autobattle ... keys=R` | Result hash equals the 1x run's; frames at most 0.80 of 1x when the effective speed is 2x and 0.75 when 3x; on the stats ROM the highest non-zero `stepsHist` index equals max(base, boost) | P1 | R+T/f | 6 |
 | SPX-05 | Pressing and releasing R mid-battle | debug double, seed 2, 1x | `autobattle ... keys=R/97` | Result hash, cries and menu hashes equal the plain 1x run's | P1 | R/f | |
@@ -720,10 +720,10 @@ Setup, steps and checks are those in `tools/headless/battle_speed.py` and its RE
 | SPX-08 | A stored speed of 3 runs at 1x in battle | debug single, `SB2+0x15` \|= 0xC0 | `autobattle` | Frame count and result identical to 1x | P1 | R/f | |
 | SPX-09 | HOLD R prompt: all seven cells and the art | debug single at 1x and 2x with boost 3x and 2x where the prompt shows | Idle and with R held, read 7 tilemap words from `0x0600C4EA` and the tiles at `0x06000C00` (0x380 bytes) | Low bytes are base + 0..6 with base 0x60 (2x), 0x67 (2x held), 0x6E (3x), 0x75 (3x held); the tile data equals ROM `sBoostPromptGfx` | P1 | R/q | 3 |
 | SPX-10 | No prompt when R would not help | 3x with boost 2x; 3x with boost 3x; non-Frontier battle; recorded playback | Wait 200 frames in a message | All 7 cells read 0x0F | P1 | R/f | 4 |
-| SPX-11 | Every Frontier transition works at speed | Tower lobby reached with the `facility_battle('Tower single')` script of `battle_speed.py`, stopped before the battle room | Write `gRngValue` just before `GetSpecialBattleTransition` draws, so that each of the 12 entries of `sBattleTransitionTable_BattleFrontier` is chosen in turn (D3, field rule) [confirm the write point]; enter the battle at 1x and at 3x, writing `gRngValue` again at `BattleMainCB2` | The first action menu is reached within budget; the transition takes fewer frames at 3x; palette and VRAM hash at the first menu equal 1x. The known one-frame flickers listed in `docs/3-technical.md` are not asserted. (Dome and Pyramid tables: XFC-03.) | P1 | R/f | 12 |
-| SPX-12 | Circles transition shows no half-drawn logo | one FRONTIER_CIRCLES transition at 3x | Screenshot every frame of the transition at 1x and at 3x | Every 3x frame's logo region equals some 1x frame's region (set inclusion, in memory, no stored image) [confirm] | P2 | R/f | |
+| SPX-11 | Every Frontier transition works at speed | Tower lobby reached with the `facility_battle('Tower single')` script of `battle_speed.py`, stopped before the battle room | Stop at the first instruction of `GetSpecialBattleTransition` (`runto`) and write `gRngValue` there, so that each of the 12 entries of `sBattleTransitionTable_BattleFrontier` is chosen in turn (one draw: no VBlank falls between); enter the battle at 1x and at 3x, writing `gRngValue` again at `BattleMainCB2` | The first action menu is reached within budget; the transition takes fewer frames at 3x; palette and VRAM hash at the first menu equal 1x. The known one-frame flickers listed in `docs/3-technical.md` are not asserted. (Dome and Pyramid tables: XFC-03.) | P1 | R/f | 12 |
+| SPX-12 | Circles transition shows no half-drawn logo | one FRONTIER_CIRCLES transition at 3x | Screenshot every frame of the transition at 1x and at 3x | Every 3x frame equals some 1x frame, the whole picture (set inclusion, in memory, no stored image) | P2 | R/f | |
 | SPX-13 | A lost battle is the same at every speed | debug single with a party that loses | 1x, 2x, 3x | `gBattleOutcome` is "lost" and `compare()` finds nothing | P1 | R/f | |
-| SPX-14 | The yes/no and move-switch menus stay at 1x | debug single, SHIFT style, 3x | Driver answers "switch?" with B; reorders moves with SELECT | Same result as the same choices at 1x; one press answers once | P2 | R/f | |
+| SPX-14 | The yes/no and move-switch menus stay at 1x | debug single, SHIFT style, 3x | Driver answers "switch?" with B; reorders moves with SELECT; every press lasts one frame | Same result as the same choices at 1x; one press answers once | P2 | R/f | |
 
 ### 8.7 Part 6: Tower, Dome, Palace, Arena (TWR, DOM, PAL, ARE)
 
@@ -949,7 +949,7 @@ All seven facilities (requested, and implied by "every facility open"): the door
 
 Cost [est]: a one-file change rebuilds in 10 to 30 seconds, a change to `include/global.h` recompiles nearly everything (1 to 3 minutes). With the tests, about 1 to 2 minutes per mutant.
 
-**Acceptance.** (1) Baseline green. (2) Each mutant builds, except those whose expected result is a failed build. (3) Each mutant is **killed**: at least the tests in its "Must fail" column report FAIL. ERROR does not count (a check that waits reports FAIL when it runs out, section 5.3), except for MUT-52, whose column says "times out". A named test whose part is not marked built yet is left out and listed; part 11 runs the full list. (4) For each mutant the control test HAR-09 still passes (the ROM boots to the title screen and the protocol works), which shows the build is not simply broken. A mutant that survives makes the mutation run exit 3 and is listed by name. A survivor means a test is too weak or the mutant is equivalent: fix the test or replace the mutant, and say which in the commit.
+**Acceptance.** (1) Baseline green. (2) Each mutant builds, except those whose expected result is a failed build. (3) Each mutant is **killed**: at least the tests in its "Must fail" column report FAIL. ERROR does not count (a check that waits reports FAIL when it runs out, section 5.3). A named test whose part is not marked built yet is left out and listed; part 11 runs the full list. (4) For each mutant the control test HAR-09 still passes (the ROM boots to the title screen and the protocol works), which shows the build is not simply broken. A mutant that survives makes the mutation run exit 3 and is listed by name. A survivor means a test is too weak or the mutant is equivalent: fix the test or replace the mutant, and say which in the commit.
 
 ### 11.2 Mutants
 
@@ -1007,9 +1007,9 @@ Line numbers are for `bd0047a87`. Each patch carries three lines of context so i
 | MUT-48 | `src/battle_speed.c:133` | Swap 2X and 3X | SPD-29, SPD-30, SPX-09 |
 | MUT-49 | `src/battle_speed.c:139` | `<=` becomes `<` | SPD-32, SPD-33, SPX-10 |
 | MUT-50 | `src/battle_speed.c:275` | Drop `&& !PlayerControllerWantsInput()` | SPD-29, INF-15 |
-| MUT-51 | `src/battle_anim.c:494` | Condition always true | SPD-17 [confirm] |
-| MUT-52 | `src/palette.c:121` | Remove the hardware-fade test (two lines) | SPD-02 or another battle case times out [confirm which] |
-| MUT-53 | `src/battle_transition_frontier.c:381` | Remove the first-step guard | SPX-12 [confirm] |
+| MUT-51 | `src/battle_anim.c:494` | Condition always true | SPD-07, SPD-12, SPD-17: at 2x and 3x long sounds are stopped too early (SPD-02 has none) |
+| MUT-52 | `src/palette.c:121` | Remove the hardware-fade test (two lines) | SPD-02, SPD-07, SPD-12, SPD-17: at 2x and 3x the first fade to a move's background never ends, and `battle_speed.py` reports the battle that runs out of frames as FAIL |
+| MUT-53 | `src/battle_transition_frontier.c:381` | Remove the first-step guard | SPX-12 |
 | MUT-54 | `src/battle_speed.c:101` | `BATTLE_TYPE_FRONTIER` becomes `BATTLE_TYPE_FRONTIER_NO_PYRAMID` | XFC-01[Pyramid trainer], XFC-04 |
 | MUT-55 to MUT-61 | `data/maps/BattleFrontier_Battle<X>Lobby/scripts.inc`: Tower :53, Dome :36, Palace :31, Arena :31, Factory :32, Pike :32, Pyramid :35 | Delete that lobby's `goto_if_set FLAG_OPT_KEEP_STREAK` (one mutant per lobby) | KS-01[that facility] |
 | MUT-62 | `src/battle_tower.c:1841` | Condition always true | FAC-08[flag clear cases] |
@@ -1152,10 +1152,10 @@ Until each of these is confirmed, the row that depends on it reports ERROR with 
 | 7 | Frame budgets: 300 (NG-02: 29 used), 600 (BOX-09: 33 used), 2000 per floor (PYR-01) | those rows |
 | 8 | A screenshot after closing the info screen equals one from before it opened (yes, 40 frames after the menu takes over each time) | INF-10 |
 | 9 | Brain triggers with the preset streaks | BRN-01 |
-| 10 | `lostStarts` at 2x and 3x is not above its 1x value | SPX-02 |
-| 11 | Where to write `gRngValue` so a chosen transition is drawn | SPX-11, XFC-03 |
-| 12 | Which tests the uncertain mutants and canaries kill: MUT-47 (INF-13[f], confirmed), MUT-51, MUT-52, MUT-53, MUT-94 (BOX-08, confirmed: CONTINUE still works), CAN-01. Replace any that survive. | section 11 |
-| 13 | SPX-12's set-inclusion check of the circles transition holds at 3x | SPX-12 |
+| 10 | `lostStarts` at 2x and 3x is not above its 1x value. **Confirmed**: 0 at every speed in SPX-02's battle. | SPX-02 |
+| 11 | Where to write `gRngValue` so a chosen transition is drawn. **Confirmed**: at the first instruction of `GetSpecialBattleTransition`, for one draw. | SPX-11, XFC-03 |
+| 12 | Which tests the uncertain mutants and canaries kill: MUT-47 (INF-13[f], confirmed), MUT-51 to MUT-53 (section 11.2, confirmed), MUT-94 (BOX-08, confirmed: CONTINUE still works), CAN-01. Replace any that survive. | section 11 |
+| 13 | SPX-12's set-inclusion check of the circles transition holds at 3x. **Confirmed** for all 8 circles transitions, over the whole picture. | SPX-12 |
 | 14 | The v1.46 ROM's new game needs the same presses as v1.48's `newgame.txt` | SAV-04 fixture |
 | 15 | mGBA passes the game's debug output to `logs` | `logs` (optional) |
 | 16 | Confirmed: the list of fields allowed to differ after CONTINUE is in section 8.10 | SAV field set |
