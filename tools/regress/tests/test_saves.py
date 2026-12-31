@@ -5,13 +5,18 @@ import zlib
 
 import env
 import make_fixture
+import mon
 import sav
 import test_options as options
+import text
+from drive import party_bytes
+from drivers.lobby import GO_ON_MENU, GO_ON_NO_RECORD_MENU, PAUSED, SAVING, STATUS, WON, YES_NO_MENU
+from drivers.tower import Tower
 from errors import Fail, Stuck
 from registry import test
 
 PART = 9
-FILES = ['tools/headless/fixtures/*.gz', 'tools/regress/fixtures/*.gz', *options.FILES]
+FILES = ['tools/headless/fixtures/*.gz', 'tools/regress/fixtures/*.gz', *options.FILES, 'tools/headless/parties/fac_strong.txt']
 MD5 = {'v1.48': 'bf6e7f7bac1d58998954df4609e11dc1', 'v1.46-gcc': '1e5cbcb1bf6c19b0ef940d4e2cfe6b1b'}
 SLOT_BYTES = sav.SLOT_SECTORS * sav.SECTOR
 OK, ONE_SLOT_DAMAGED = 1, 0xFF  # gSaveFileStatus
@@ -163,6 +168,23 @@ def fast_save(t):
     return new
 
 
+class PlainTower(Tower):
+    """Plays its battles with the options the save has: the driver's shortcut writes them straight into the save block."""
+
+    def fight(self):
+        self.g.autobattle()
+        self.outcomes.append(self.g.r8('gBattleOutcome') & 0x7F)
+        self.g.wait_cb2('CB2_Overworld', 1200)
+        return self.outcomes[-1]
+
+
+def nothing_past_the_end(t, save, slot):
+    """No sector of the slot holds anything after the bytes in use: the sizes of section 7.10."""
+    for index in slot['where'].values():
+        sector_id, *_, data = save.sector(index)
+        t.check(not any(data[sav.used(sector_id):]), f'nothing is stored past the {sav.used(sector_id)} bytes in use of sector id {sector_id}')
+
+
 def played(save):
     """A plain fixture as if it had been played with: nothing left at its default, and two slots, the older with fewer Battle Points."""
     sb2, sb1, pc = (bytearray(save.block(name)) for name in ('SB2', 'SB1', 'PC'))
@@ -198,9 +220,7 @@ def fixtures_intact(t, name):
     for slot in slots:
         t.equal((slot['counters'], sorted(slot['where'])), ({1}, list(range(sav.SLOT_SECTORS))), 'counter and sector ids')
         t.equal(slot['good'], sav.SLOT_SECTORS, 'sectors with a good checksum')
-        for index in slot['where'].values():
-            sector_id, *_, data = save.sector(index)
-            t.check(not any(data[sav.used(sector_id):]), f'nothing is stored past the {sav.used(sector_id)} bytes in use of sector id {sector_id}')
+        nothing_past_the_end(t, save, slot)
         t.equal([len(save.block(b, slot)) for b in ('SB2', 'SB1', 'PC')], [3884, 15752, 33744], 'sizes of the three blocks')
 
 
@@ -245,6 +265,42 @@ def saved_again(t, name):
     t.check(play_time(new.block('SB2')) >= play_time(old.block('SB2')), 'the play time is not lower')
 
 
+@test('SAV-07', 'A new save has every field where the layout says', 'P0', 'R/q')
+def layout(t, _):
+    """The game writes every value itself: a poke would land at the same offset wherever a field had moved to."""
+    g = t.game('overworld:modern')
+    tower = PlainTower(g)
+    tower.enter('singles')
+    t.require(tower.finish_round() and tower.over(), f'the Tower round is won (outcomes {tower.outcomes})')
+    g.w16('gSpecialVar_0x8004', 1233)
+    g.call('GiveFrontierBattlePoints')
+    # Each unlike MODERN's: MID, scene off, 2x with R held, SHIFT, mono, L=A, frame 6, info screen on yours, no preview
+    values = {'TEXT SPEED': 1, 'BATTLE SCENE': 1, 'R BOOST': 1, 'BATTLE STYLE': 0, 'SOUND': 0, 'BUTTON MODE': 2, 'FRAME': 5, 'INFO START': 1, 'DMG PREVIEW': 1}
+    set_options(g, values)
+    for flag in range(0x27, 0x2C):
+        g.call('FlagSet', flag)
+    party, count = party_bytes('fac_strong')
+    save = reader(t, g.save_game())
+    nothing_past_the_end(t, save, save.newest())
+    sb2, sb1, pc = (save.block(name) for name in ('SB2', 'SB1', 'PC'))
+    for what, got, want in (
+            ('name', sb2[:8], text.encode('TESTER', 8)), ('gender', sb2[8], 0), ('trainer ID', sb2[0xA:0xE].hex(), '78563412'),
+            ('button mode at 0x13', sb2[0x13], 2), ('text speed and frame at 0x14', sb2[0x14], 1 | 5 << 3),
+            ('sound, style, scene, zoom at 0x15', sb2[0x15] & 0x0F, 0x04), ('preview and info start at 0x15', sb2[0x15] & 0x30, 0x30),
+            ('BATTLE SPEED at 0x15', sb2[0x15] & 0xC0, 0x40), ('R BOOST at 0x16', sb2[0x16], 1), ('Pokedex order, mode, magic at 0x18', sb2[0x18:0x1B].hex(), '0001da'),
+            ('Tower streaks at 0xCE0', u16s(sb2, 0xCE0, 8), [7] + [0] * 7), ('Tower records at 0xCF0', u16s(sb2, 0xCF0, 8), [7] + [0] * 7),
+            ('streak bits at 0xCDC', sb2[0xCDC:0xCE0].hex(), '01000000'), ('challenge status at 0xCA8', sb2[STATUS], 0),
+            ('Battle Points at 0xEB8', u16s(sb2, 0xEB8, 2), [1234, 1]),
+            ('location at SB1+4', sb1[4:6].hex(), '1a05'), ('party count at SB1+0x234', sb1[0x234], count),
+            ('L+R INFO at SB1+0x1274', sb1[0x1274], 0x80), ('EDIT, tutors, Factory IVs, KEEP STREAK at SB1+0x1275', sb1[0x1275] & 0x0F, 0x0F),
+            ('money', struct.unpack_from('<I', sb1, 0x490)[0] ^ struct.unpack_from('<I', sb2, 0xAC)[0], 3000), ('PC items', u16s(sb1, 0x498, 4), [13, 1, 0, 0]),
+            ('Master Balls', (u16s(sb1, 0x650, 1)[0], u16s(sb1, 0x652, 1)[0] ^ u16s(sb2, 0xAC, 1)[0]), (1, 99)),
+            ('national dex var', u16s(sb1, 0x1428, 1), [0x302]), ('Pokemon in the boxes', sum(not m.empty for m in mon.decode(pc[4:0x8344], 80)), 225),
+            ('name of box 1', pc[0x8344:0x834D], text.encode('OFFENSE', 9))):
+        t.equal(got, want, what)
+    t.equal([m.species for m in mon.decode(sb1[0x238:0x490])], [m.species for m in mon.decode(party)], 'party at SB1+0x238')
+
+
 @test('SAV-08', 'The older slot loads when the newer is damaged', 'P1', 'R/f')
 def older_slot(t, _):
     save = played(fixture(t, 'v1.48'))
@@ -257,6 +313,72 @@ def older_slot(t, _):
     same_fields(t, live_fields(g), file_fields(save, older), "in RAM, from the older slot",
                 but=('Frontier data', *(name for name in STREAKS if name.endswith('streaks'))))
     t.equal(g.r16(f'*gSaveBlock2Ptr+0x{POINTS:X}'), 1234, "Battle Points, the older slot's")
+
+
+def sector_bytes(save, index):
+    return bytes(save.data[index * sav.SECTOR:(index + 1) * sav.SECTOR])
+
+
+@test('SAV-09', 'A challenge save leaves the PC alone', 'P1', 'R/f')
+def challenge_save(t, _):
+    g = t.game('lobby:tower')
+    tower = Tower(g)
+    tower.enter('singles')
+    t.equal(tower.next_battle(), WON, 'outcome')
+    t.require(tower.to_menu(), 'the menu between battles opens')
+    before = reader(t, g.sav(), 'before.sav')
+    after = reader(t, tower.rest(), 'after.sav')
+    old, new = before.newest(), after.newest()
+    t.equal((new['number'], new['counter'], new['where']), (old['number'], old['counter'], old['where']), 'slot, counter and places of the sectors')
+    t.equal((before.block('SB2')[STATUS], after.block('SB2')[STATUS]), (SAVING, PAUSED), 'challenge status in the file, before and after')
+    rewritten = {index for sector_id, index in old['where'].items() if sector_id < 5}
+    for index in range(32):
+        same = sector_bytes(before, index) == sector_bytes(after, index)
+        if index not in rewritten:
+            t.check(same, f'sector {index} (id {before.sector(index)[0]}) is byte for byte as before')
+    # The position and the play time are in these two; the three others hold nothing that a battle changes
+    for sector_id in 0, 1:
+        t.check(sector_bytes(before, old['where'][sector_id]) != sector_bytes(after, old['where'][sector_id]), f'sector id {sector_id} is written again')
+
+
+@test('SAV-10', 'A paused challenge and a recording from v1.48 continue', 'P1', 'O/f', needs=('v1.48',))
+def paused_in_148(t, _):
+    g = t.game('lobby:tower', rom_kind='v1.48')
+    old = PlainTower(g)
+    old.enter('singles')
+    t.equal(old.next_battle(), WON, 'outcome of the first battle, in v1.48')
+    result = g.rd('gBattleResults', g.rom.size('gBattleResults'))
+    t.equal(tuple(result[:2]), (0, 3), 'Pokemon that fainted: own, foes')
+    t.require(old.to_menu() and g.multichoice() == GO_ON_MENU, 'the menu with RECORD opens')
+    g.choose(GO_ON_MENU, 1)
+    g.read_text(lambda: g.multichoice() == YES_NO_MENU, 1200)
+    g.choose(YES_NO_MENU, 0)
+    g.read_text(lambda: g.multichoice() == GO_ON_NO_RECORD_MENU, 3000)  # RECORD is gone: it was done
+    save = old.rest()
+
+    g = t.game()
+    new = Tower(g)
+    new.resume(save)
+    new.start = old.start
+    t.equal(new.statuses, [PAUSED, SAVING], 'challenge status after CONTINUE')
+    t.equal((new.snapshot().battle, new.snapshot().trainers), (1, old.snapshot(save, 0, 0).trainers), 'battles won, and the opponents drawn in v1.48')
+    t.check(new.finish_round(), 'the round is won')
+    t.equal(new.outcomes, [WON] * 6, 'outcomes of the other six battles')
+    t.equal(new.check_round_end(t, 1).streak, 7, 'streak')
+
+    g.snap(0)
+    frames = {}
+    for speed in 0, 2:
+        g.back(0)
+        g.set_speed(speed)
+        g.w32('gMain', 0)
+        g.w32('gMain+4', g.rom.fn('PlayRecordedBattle'))
+        g.wait_cb2('BattleMainCB2', 1500, check='the recording from v1.48 plays')
+        t.equal(g.r8('gBattleTypeFlags+3') & 1, 1, 'BATTLE_TYPE_RECORDED')
+        frames[speed] = g.autobattle()
+        # The game clears gBattleOutcome when a playback ends; faints, turns and last moves stay
+        t.equal(g.rd('gBattleResults', g.rom.size('gBattleResults')), result, f'gBattleResults after the recording, BATTLE SPEED {speed + 1}x, against v1.48')
+    t.equal(frames[2], frames[0], 'frames of the playback, BATTLE SPEED 3x against 1x')
 
 
 @test('SAV-11', 'A new save still loads in v1.48', 'P1', 'O/f', needs=('v1.48',))
