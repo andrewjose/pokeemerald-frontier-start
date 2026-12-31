@@ -1,0 +1,13 @@
+diff --git a/src/battle_info_damage.c b/src/battle_info_damage.c
+index 957c9b480..32e0bb2ed 100644
+--- a/src/battle_info_damage.c
++++ b/src/battle_info_damage.c
+@@ -606,7 +606,7 @@ static void CalcMoveInternal(const struct DamageCalcMon *attacker, const struct
+                 result->kind = DMG_CALC_IMMUNE;
+                 return;
+             }
+-            lo += ApplyRoll(normal, 85);
++            lo += ApplyRoll(normal, 86);
+             critLo += ApplyRoll(crit, 85);
+ 
+             if (powerMax != 0)

@@ -1,0 +1,69 @@
+[[mutant]]  # the lowest roll
+id = "MUT-30"
+patch = "MUT-30.patch"
+must_fail = ["CALC-01"]
+
+[[mutant]]  # a global that is not put back
+id = "MUT-31"
+patch = "MUT-31.patch"
+must_fail = ["CALC-10"]
+
+[[mutant]]  # the bonus for the user's own type
+id = "MUT-32"
+patch = "MUT-32.patch"
+must_fail = ["CALC-01[special STAB]"]
+
+[[mutant]]  # the side it opens on
+id = "MUT-33"
+patch = "MUT-33.patch"
+must_fail = ["INF-01", "INF-03"]
+
+[[mutant]]  # OPTION > L+R INFO
+id = "MUT-34"
+patch = "MUT-34.patch"
+must_fail = ["INF-11"]
+
+[[mutant]]  # the frames L waits for R under L=A
+id = "MUT-35"
+patch = "MUT-35.patch"
+must_fail = ["INF-13[a]", "INF-13[b]"]
+
+[[mutant]]  # the end of the forecast
+id = "MUT-36"
+patch = "MUT-36.patch"
+must_fail = ["PRV-01"]
+
+[[mutant]]  # OPTION > DMG PREVIEW
+id = "MUT-37"
+patch = "MUT-37.patch"
+must_fail = ["PRV-04"]
+
+[[mutant]]  # the bar is not put back after A
+id = "MUT-38"
+patch = "MUT-38.patch"
+must_fail = ["PRV-06"]
+
+[[mutant]]  # menus at more than one step a frame
+id = "MUT-47"
+patch = "MUT-47.patch"
+must_fail = ["INF-13[f]"]
+
+[[mutant]]  # two opponents' names
+id = "MUT-86"
+patch = "MUT-86.patch"
+must_fail = ["INF-06[multi]"]
+
+[[mutant]]  # the EV column
+id = "MUT-96"
+patch = "MUT-96.patch"
+must_fail = ["INF-17"]
+
+[[mutant]]  # the target of the numbers
+id = "MUT-97"
+patch = "MUT-97.patch"
+must_fail = ["INF-18[after SELECT]"]
+
+[[mutant]]  # the target's icon
+id = "MUT-98"
+patch = "MUT-98.patch"
+must_fail = ["INF-04"]

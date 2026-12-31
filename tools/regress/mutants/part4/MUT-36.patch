@@ -1,0 +1,13 @@
+diff --git a/src/battle_damage_preview.c b/src/battle_damage_preview.c
+index bfe960d87..45725de2f 100644
+--- a/src/battle_damage_preview.c
++++ b/src/battle_damage_preview.c
+@@ -187,7 +187,7 @@ static void SetUpBar(const struct DamageCalcMon *attacker, u8 target, u16 move)
+     bar->now = CountFilledPixels((const u8 *)bar->saved);
+ 
+     afterMin = HpToPixels(hp - lo, maxHp);
+-    afterMax = HpToPixels(hp - hi, maxHp);
++    afterMax = HpToPixels(hp - lo, maxHp);
+     if (afterMin > bar->now)
+         afterMin = bar->now;
+     if (afterMax > afterMin)

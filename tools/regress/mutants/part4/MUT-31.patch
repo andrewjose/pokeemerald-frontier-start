@@ -1,0 +1,12 @@
+diff --git a/src/battle_info_damage.c b/src/battle_info_damage.c
+index 957c9b480..b8b008d4d 100644
+--- a/src/battle_info_damage.c
++++ b/src/battle_info_damage.c
+@@ -74,7 +74,6 @@ static void RestoreGlobals(const struct SavedGlobals *saved, u8 attackerBattler)
+     gBattlerTarget = saved->battlerTarget;
+     gBattleMovePower = saved->movePower;
+     gCritMultiplier = saved->critMultiplier;
+-    gLastUsedAbility = saved->lastUsedAbility;
+     gBattleResources->flags->flags[attackerBattler] = saved->attackerResourceFlags;
+ }
+ 

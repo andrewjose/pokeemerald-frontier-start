@@ -1,0 +1,13 @@
+diff --git a/src/battle_info_screen.c b/src/battle_info_screen.c
+index a052766a7..65e12493d 100644
+--- a/src/battle_info_screen.c
++++ b/src/battle_info_screen.c
+@@ -382,7 +382,7 @@ static u8 CheckCombo(bool8 enabled)
+ // For the battle action/move menus. Disabled in link battles and recorded-battle playback.
+ u8 BattleInfoScreen_CheckCombo(void)
+ {
+-    return CheckCombo(!(gBattleTypeFlags & (BATTLE_TYPE_LINK | BATTLE_TYPE_RECORDED)) && !FlagGet(FLAG_OPT_INFO_SCREEN_OFF));
++    return CheckCombo(!(gBattleTypeFlags & (BATTLE_TYPE_LINK | BATTLE_TYPE_RECORDED)));
+ }
+ 
+ // For menus outside battle (Battle Factory rental/swap screens).

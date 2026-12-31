@@ -1,0 +1,13 @@
+diff --git a/src/battle_info_screen.c b/src/battle_info_screen.c
+index a052766a7..d8ed80c28 100644
+--- a/src/battle_info_screen.c
++++ b/src/battle_info_screen.c
+@@ -1174,7 +1174,7 @@ static void DrawRightPanel(const struct InfoPageData *data)
+         PrintText(WIN_RIGHT, COL_LABEL, y, labelColor, sStatNames[stat]);
+         PrintNumberRightAligned(WIN_RIGHT, COL_STAT, y, sColor_Normal, data->stats[stat], 3);
+         PrintNumberRightAligned(WIN_RIGHT, COL_IV, y, data->ivs[stat] == MAX_PER_STAT_IVS ? sColor_Green : sColor_Normal, data->ivs[stat], 2);
+-        PrintNumberRightAligned(WIN_RIGHT, COL_EV, y, sColor_Normal, data->evs[stat], 3);
++        PrintNumberRightAligned(WIN_RIGHT, COL_EV, y, sColor_Normal, data->ivs[stat], 3);
+         evTotal += data->evs[stat];
+ 
+         if (data->active && stat != STAT_HP)

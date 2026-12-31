@@ -191,8 +191,8 @@ def header_names(t, kind):
         """(class, name), from the ROM's tables."""
         number = g.r16(f'gTrainerBattleOpponent_{which}')
         if kind == 'Tower singles':
-            facility_class, name = g.rom.read(g.rom.addr('gBattleFrontierTrainers') + 52 * number, 12)[::4][0], g.rom.read(g.rom.addr('gBattleFrontierTrainers') + 52 * number + 4, 8)
-            trainer_class = g.rom.read('gFacilityClassToTrainerClass')[facility_class]
+            row = g.rom.read(g.rom.addr('gBattleFrontierTrainers') + 52 * number, 12)
+            trainer_class, name = g.rom.read('gFacilityClassToTrainerClass')[row[0]], row[4:]
         else:
             row = g.rom.read(g.rom.addr('gTrainers') + 40 * number, 16)
             trainer_class, name = row[1], row[4:]

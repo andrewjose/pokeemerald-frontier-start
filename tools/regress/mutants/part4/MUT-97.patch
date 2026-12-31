@@ -1,0 +1,13 @@
+diff --git a/src/battle_info_screen.c b/src/battle_info_screen.c
+index a052766a7..f8c916d44 100644
+--- a/src/battle_info_screen.c
++++ b/src/battle_info_screen.c
+@@ -1476,7 +1476,7 @@ static void DrawDamagePanel(const struct InfoPageData *data)
+     }
+ 
+     // The target is whichever Pokemon is selected on the other side
+-    targetIndex = sInfo->slots[targetSide][sInfo->cursor[targetSide]];
++    targetIndex = sInfo->slots[targetSide][0];
+     DamageCalc_InitMon(&attacker, GetSideParty(side), partyIndex, GetBattlerSideFor(side), GetActiveBattlerForSlot(side, partyIndex));
+     DamageCalc_InitMon(&defender, GetSideParty(targetSide), targetIndex, GetBattlerSideFor(targetSide), GetActiveBattlerForSlot(targetSide, targetIndex));
+     target = &defender.mon;

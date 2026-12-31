@@ -1,0 +1,13 @@
+diff --git a/src/battle_info_screen.c b/src/battle_info_screen.c
+index a052766a7..08d6ca6d3 100644
+--- a/src/battle_info_screen.c
++++ b/src/battle_info_screen.c
+@@ -801,7 +801,7 @@ static void BuildBattleSideLists(void)
+     }
+ 
+     // v1.37: the foe's side first, unless OPTION > INFO START is YOURS
+-    sInfo->side = gSaveBlock2Ptr->optionsInfoStartYours ? INFO_SIDE_PLAYER : INFO_SIDE_FOE;
++    sInfo->side = gSaveBlock2Ptr->optionsInfoStartYours ? INFO_SIDE_FOE : INFO_SIDE_PLAYER;
+ }
+ 
+ static void BuildListSideLists(u8 startSide, u8 startSlot)

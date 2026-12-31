@@ -8,7 +8,8 @@ from types import SimpleNamespace
 
 from battle import following, seed_for
 from drivers import calculator as calc
-from drivers.calculator import ABILITY, END, FAILS, FAST, HIT, IMMUNE, ITEM, MOVE, OHKO, ROLL, SLOW, STATUS, VARIES, battler, by_hand, mon, party, stage, status
+from drivers.calculator import (ABILITY, END, FAILS, FAST, HIT, IMMUNE, ITEM, MOVE, OHKO, ROLL, SLOW, STATUS, VARIES, battler, by_hand, mon, party,
+                                stage, status)
 from registry import test
 
 PART = 4
@@ -23,7 +24,7 @@ FLAG_BADGE01_GET = 0x867
 def case(moves, me='SNORLAX', foe='SUICUNE', foe_moves='SPLASH', mine=None, its=None, before=(), do=(), undo=(), crit=False, **want):
     """One battle. The first of MOVES is the one compared. MINE and ITS: other fields of the two Pokemon.
     BEFORE: move slots really used in the turns before. DO: written to the battle's memory at the menu. UNDO: written on top of that
-    to take a modifier away again, for PERCENT. WANT: more about the result (percent, kind, damage, hits, base)."""
+    to take a modifier away again, for PERCENT. WANT: more about the result (hand, percent, kind, effect, power, damage, hits)."""
     return SimpleNamespace(moves=moves, me=me, foe=foe, foe_moves=foe_moves, mine=mine or {}, its=its or {}, before=before, do=do, undo=undo, crit=crit, **want)
 
 
@@ -121,7 +122,9 @@ def badge_boost(t, name):
         from test_harness import legacy_tower
         legacy_tower(t, g)
         g.next_menu('action')
-        g.w16(battler(0, 6), 999)  # the player's Pokemon goes first
+        # Who the opponent is depends on the way to the battle room: make them harmless, and the player's Pokemon first
+        calc.poke(g, (battler(0, 6), struct.pack('<H', 999)), (battler(1, 0x0C), struct.pack('<4H', MOVE['MOVE_SPLASH'], 0, 0, 0)),
+                  ability(1, 'NONE'), item(1, 'NONE'))
     else:
         g.debug_battle('single', party(mon('SNORLAX', 'ROCK_SLIDE', FAST)), party(mon('SUICUNE', 'SPLASH', SLOW)), rules=0, speed=2)
     move = g.r16(battler(0, 0x0C))
@@ -309,7 +312,8 @@ def multi_hit(t, c):
     g = t.game('overworld:vanilla+')
     team = [mon(c.me, c.moves, FAST)]
     if c.name == 'Beat Up':  # one that fainted and one with a status problem don't take part
-        team += [mon('TAUROS', 'SPLASH', FAST), mon('MACHAMP', 'SPLASH', FAST, hp=0), mon('GENGAR', 'SPLASH', FAST, status=BURN), mon('ONIX', 'SPLASH', FAST)]
+        team += [mon('TAUROS', 'SPLASH', FAST), mon('MACHAMP', 'SPLASH', FAST, hp=0), mon('GENGAR', 'SPLASH', FAST, status=BURN),
+                 mon('ONIX', 'SPLASH', FAST)]
     g.debug_battle('single', party(*team), party(mon(c.foe, 'SPLASH', SLOW)), speed=2)
     move = MOVE['MOVE_' + c.moves]
     predicted = calc.predict(g, move)

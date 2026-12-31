@@ -1,0 +1,13 @@
+diff --git a/src/battle_info_screen.c b/src/battle_info_screen.c
+index a052766a7..eda458400 100644
+--- a/src/battle_info_screen.c
++++ b/src/battle_info_screen.c
+@@ -331,7 +331,7 @@ static const u8 sColor_Header[]     = {COLOR_TRANSPARENT, COLOR_WHITE, COLOR_DAR
+ // selectable in OPTION), a lone L press counts as A. Hold that A back for a few frames so that
+ // L landing slightly before R opens this screen instead of choosing FIGHT or a
+ // move. A real A press, or letting go of L, delivers it immediately.
+-#define L_EQUALS_A_GRACE_FRAMES 5
++#define L_EQUALS_A_GRACE_FRAMES 1
+ 
+ static EWRAM_DATA u8 sLEqualsAGraceFrames = 0;
+ static EWRAM_DATA bool8 sDamageViewLastUsed = FALSE; // reopen on the view used last

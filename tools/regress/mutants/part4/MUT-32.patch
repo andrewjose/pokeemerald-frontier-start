@@ -1,0 +1,13 @@
+diff --git a/src/battle_info_damage.c b/src/battle_info_damage.c
+index 957c9b480..19d04ef94 100644
+--- a/src/battle_info_damage.c
++++ b/src/battle_info_damage.c
+@@ -178,7 +178,7 @@ static s32 ApplyTypeCalc(s32 damage, const struct DamageCalcMon *attacker, const
+         return damage;
+ 
+     if (attacker->mon.types[0] == moveType || attacker->mon.types[1] == moveType)
+-        damage = damage * 15 / 10;
++        damage = damage * 2;
+ 
+     if (def->ability == ABILITY_LEVITATE && moveType == TYPE_GROUND)
+     {

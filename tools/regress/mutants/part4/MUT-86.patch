@@ -1,0 +1,13 @@
+diff --git a/src/battle_info_screen.c b/src/battle_info_screen.c
+index a052766a7..aa0a81a34 100644
+--- a/src/battle_info_screen.c
++++ b/src/battle_info_screen.c
+@@ -442,7 +442,7 @@ static void SetOpponentNames(void)
+     {
+         SetSideNames(INFO_SIDE_FOE, sText_Wild, sText_WildShort);
+     }
+-    else if (gBattleTypeFlags & BATTLE_TYPE_TWO_OPPONENTS)
++    else if (FALSE)
+     {
+         BattleStringExpandPlaceholders(sText_TwoTrainers, full);
+         SetSideNames(INFO_SIDE_FOE, full, full);
