@@ -1,6 +1,6 @@
 # Battle Frontier Start: technical reference
 
-For ROM hackers and decomp contributors who want to study, port or extend the hack. Everything here refers to the `frontier-start` branch at v1.48, plus what is on its way into the next version (battle speed, the PKDAISY table).
+For ROM hackers and decomp contributors who want to study, port or extend the hack. Everything here refers to the `frontier-start` branch at v1.49.
 
 ## Base and build
 

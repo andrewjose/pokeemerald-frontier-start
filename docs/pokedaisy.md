@@ -38,7 +38,7 @@ recheck the two `+0x` field offsets.
 
 ## For ROM hackers (the details)
 
-**Layout** (little-endian, 4-byte aligned, `.rodata`; v1.48+table build: at `0x087833DC`):
+**Layout** (little-endian, 4-byte aligned, `.rodata`; v1.49 release: at `0x08784278`):
 
 | Offset | Type | Field |
 | --- | --- | --- |
