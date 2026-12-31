@@ -119,11 +119,13 @@ def declared(test):
 def guard(test):
     """Refuses to open a repo file the test didn't declare: its result would not be in the journal key."""
     allowed = set(declared(test)) | {os.path.abspath(p) for p in states.SHARED}
+    if env.SRC != env.ROOT:  # a mutant's tree: what lib/ reads (party files, constants) it reads from the real one, where it is the same
+        allowed |= {os.path.join(env.ROOT, os.path.relpath(p, env.SRC)) for p in allowed if p.startswith(os.path.abspath(env.SRC) + '/')}
     for kind in test.roms + list(test.needs):
         if kind in ('R', 'T'):
             base = rom(kind).path[:-3]
             allowed.update(base + e for e in ('gba', 'elf', 'map'))
-    free = tuple(os.path.abspath(p) + '/' for p in (env.LIB, env.WORK, env.BUILD, env.ROOT + '/.git'))
+    free = tuple(os.path.abspath(p) + '/' for p in (env.LIB, env.SUITE + '/offsets/private', env.WORK, env.BUILD, env.ROOT + '/.git'))  # lib/ and the tables are in every key
     for builder, _, files in states.BUILDERS.values():
         allowed.update(os.path.join(env.ROOT, f) for f in files)
     roots = tuple({os.path.abspath(env.ROOT) + '/', os.path.abspath(env.SRC) + '/'})

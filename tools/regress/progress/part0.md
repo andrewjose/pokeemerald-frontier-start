@@ -18,3 +18,4 @@
 | `.gitignore`: `__pycache__/` | done | this | `git ls-files \| grep pyc` | nothing | from part 6: compiled Python files had been committed by several parts and made every rebase conflict |
 | `drive.py`: names, `start_playing` | done | this | `run.sh --only NG-03 --force` | 4 PASS | from part 1: `type_name`; the default name is really taken (START came before the naming screen listened, and the name was AAAAAAA); `start_playing` is `new_game` from the name's YES/NO on; `start_menu(check=...)` |
 | `main.py`: `--strict` | done | this | `run.sh --only SAV-05 --strict` | exit 0 | from part 9: a single case may also skip for the missing v1.46 release save (`needs` covers only whole tests) |
+| `context.py`: the guard | done | this | `run.sh --only INF-01,CALC-01 --force` | PASS | from part 4: `context.guard` lets a test read `offsets/private/` (it is in every key), and in a mutation run the real tree's copy of the files the test declares |
