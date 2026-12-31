@@ -1,0 +1,2 @@
+{"struct": "sBars", "symbol": "sBars", "pointer": false, "size": "0xC8", "count": 4, "owner": "part4",
+ "fields": {"active": "0x0", "healthbarSpriteId": "0x1", "now": "0x2", "afterMin": "0x3", "afterMax": "0x4", "saved": "0x8"}}

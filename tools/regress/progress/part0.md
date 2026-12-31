@@ -1,0 +1,17 @@
+# Part 0: harness. built: no
+
+"built" turns to yes at gate 0b, after the other parts. Gate 0a is open: the other parts can build on this.
+
+| step | status | commit | verify command | verified result | note |
+|---|---|---|---|---|---|
+| 0.1 vendored libmgba | done | 448c4d9 | `cd tools/regress/vendor && sha256sum -c *.sha256` | OK | `cinema/` left out, see VENDORED.md. The library is the same byte for byte with and without it. |
+| 0.2 setup.sh | done | this | `bash tools/regress/setup.sh --no-apt` | Ready in 99 s from nothing; second run 25 s | v1.48 rebuilds to its released MD5 with gcc 13.2.1 (section 15, 4). v1.46 needs Andrew's clean ROM. |
+| 0.3 interactive gbarun | done | this | `run.sh --only HAR-03,HAR-09 --force` | 2 PASS | `runto` was added: it stops at a function's first instruction, so a random number can be written for the very call that draws it |
+| 0.4 call stub | done | this | `run.sh --only HAR-10 --force` | PASS | six arguments checked with CreateMon |
+| 0.5 sym, sav, mon, text, probe, private tables | done | this | `run.sh --only HAR-07,HAR-08 --force` | 3 PASS | `read_window` reads the info screen (section 15, 6). O and 0 are drawn alike: compare with `font.canon`. |
+| 0.6 drive, route, battle, states | done | this | `run.sh --only HAR-11 --force` | PASS | new game to free roam: 2,273 frames, 2 s |
+| 0.7 registry, journal, report, run.sh | done | this | `run.sh --only HAR-04,HAR-13 --force` | 4 PASS | |
+| 0.8 wrapper, SPD mapping | done | this | `run.sh --only SPD,HAR-14 --force` | 51 PASS, 233 s on 4 cores | |
+| 0.9 offline | done | this | `run.sh --only HAR-01,HAR-02,HAR-06 --force` | 4 PASS | |
+| 0.10 mutate.py, MUT-87 | done | this | `run.sh --mutants MUT-87` | killed by SPD-28 | OPT-01[R BOOST] joins when part 2 is built |
+| 0b HAR-05, HAR-12, HAR-13 over all parts | todo | | `run.sh --only HAR --force` | | written, waits for the other parts' tests |

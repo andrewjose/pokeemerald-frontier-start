@@ -1,0 +1,5 @@
+{"struct": "factory", "owner": "part7",
+ "select": {"symbol": "sFactorySelectScreen", "pointer": true, "fields": {"cursorPos": "0x3", "selectingMonsState": "0x5", "mons": "0xC"},
+            "mon": {"size": "0x6C", "monId": "0x0", "ballSpriteId": "0x2", "selectedId": "0x4", "data": "0x8"}},
+ "swap": {"symbol": "sFactorySwapScreen", "pointer": true, "fields": {"cursorPos": "0x3", "playerMonId": "0x12", "enemyMonId": "0x13",
+          "inEnemyScreen": "0x14", "actionsCount": "0x17", "monSwapped": "0x20", "fromInfoScreen": "0x31", "infoReturnCursor": "0x32"}}}

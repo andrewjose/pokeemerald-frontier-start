@@ -1,0 +1,4 @@
+{"struct": "sInfo", "symbol": "sInfo@battle_info_screen.o", "pointer": true, "size": "0x8B4", "owner": "part4",
+ "fields": {"exitCallback": "0x0", "inBattle": "0x804", "numSides": "0x805", "parties": "0x808", "titles": "0x812", "shortNames": "0x852",
+            "picks": "0x876", "asHealed": "0x882", "side": "0x884", "count": "0x885", "slots": "0x887", "cursor": "0x893",
+            "targetIconId": "0x89C", "damageView": "0x89E"}}

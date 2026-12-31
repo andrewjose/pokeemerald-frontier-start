@@ -1,0 +1,5 @@
+{"struct": "sEd", "symbol": "sEd", "pointer": true, "size": "0x954", "owner": "part3",
+ "fields": {"work": "0x804", "orig": "0x868", "mode": "0x8CC", "state": "0x8CD", "cursor": "0x8CE", "slot": "0x8CF", "boxId": "0x8D0",
+            "noRoom": "0x8D4", "pickShowAll": "0x8D9", "pickCount": "0x8DC", "pickCursor": "0x8DE", "pickIds": "0x8E4"},
+ "cells": {"NICK": 0, "SPECIES": 1, "LEVEL": 2, "GENDER": 3, "NATURE": 4, "ABILITY": 5, "ITEM": 6, "BALL": 7, "HPTYPE": 8, "MOVE1": 9, "PP1": 13,
+           "IV1": 17, "EV1": 23, "MAXIV": 29, "SHINY": 30, "FRIEND": 31}}

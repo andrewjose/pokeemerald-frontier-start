@@ -1,0 +1,3 @@
+{"struct": "option menu", "owner": "part2", "task": "Task_OptionMenuProcessInput", "row": 0,
+ "slots": {"TEXT SPEED": 1, "BATTLE SCENE": 2, "BATTLE STYLE": 3, "SOUND": 4, "BUTTON MODE": 5, "FRAME": 6, "DMG PREVIEW": 7, "INFO START": 8,
+           "L+R INFO": 10, "EDIT MENU": 11, "FREE TUTORS": 12, "FACTORY IVS": 13, "KEEP STREAK": 14, "BATTLE SPEED": 15}}

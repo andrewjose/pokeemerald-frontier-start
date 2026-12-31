@@ -1,0 +1,4 @@
+[[mutant]]
+id = "MUT-87"
+patch = "MUT-87.patch"
+must_fail = ["SPD-28", "OPT-01[R BOOST]"]

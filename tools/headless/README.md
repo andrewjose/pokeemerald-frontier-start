@@ -39,6 +39,37 @@ One per line; `#` starts a comment. Addresses and values can be numbers or, afte
 | `trace32 ADDR FILE`, `trace_off` | write the word at ADDR to FILE after every frame (up to 16 at once); stop all traces |
 | `dump ADDR LEN FILE`, `sav_out FILE` | raw memory / battery save to a file |
 
+## Interactive mode
+
+```
+gbarun ROM -i [--symbols NM.txt] [--map LINK.map] [--save FILE] [--rtc MS] [--stub FILE]
+```
+
+Reads one command per line from stdin and answers each with exactly one line: `OK [values]`, `FAIL got=.. want=..`, `TIMEOUT frames=N what` (a wait ran out; the emulator stays where it is) or `ERR reason` (nothing was changed). It starts with `READY gbarun 2 mgba=<version> mcore=<size> rom=<md5>`. The regression suite (`tools/regress/`) drives the game this way. `NM.txt` is the output of `arm-none-eabi-nm`, with or without `-S`. With `--map`, `NAME@file.o` is the definition in that object file; a name that two files define is an error without it.
+
+All script commands above work here too. These are new, and also work in scripts (where `FAIL`, `TIMEOUT` and `ERR` fail the run):
+
+| Command | Effect |
+|---|---|
+| `rtc MS` | a fixed cartridge clock, milliseconds since 1970 UTC (also `--rtc`, `GBARUN_RTC_MS`) |
+| `run N [KEYS]`, `press KEYS [DOWN UP]` | N frames with KEYS held; a press of 4 frames, 8 up |
+| `rd ADDR LEN`, `wr ADDR HEX` | up to 4096 bytes as hex |
+| `r8/r16/r32 ADDR [COUNT]` | values |
+| `waitfor8/16 ADDR MASK VAL MAX [KEYS]`, `waitfor32 ADDR VAL MAX [KEYS]` | until memory has the value (`!VAL`: another one). KEYS are tapped 4 frames in 24, never once too often. |
+| `waittask`, `waittaskgone FUNC MAX [KEYS]` | until a task with that function runs, or none does |
+| `waittaskdata FUNC IDX VAL MAX [KEYS]` | until such a task's `data[IDX]` is VAL |
+| `task FUNC`, `tasks` | a task's id and data; the functions of all tasks |
+| `sym NAME`, `symat ADDR` | address and size; the name at an address |
+| `call FUNC MAX [A0 .. A5]` | calls a game function from inside the main loop and returns r0. Needs `--stub` (`tools/regress/stub/call.s`) and a ROM with the PKDAISY table. |
+| `runto FUNC MAX [KEYS]` | stops at FUNC's first instruction, in the middle of a frame |
+| `battle MAX` | no keys, but A for text that waits, until the player must act: `state=action/move/target/switch/yesno/party/bag/end/other` |
+| `autobattle MAX [FILE] [info] [keys=KEYS[/N]]` | as above; `info` opens and closes the L+R screen at every action menu; `keys` holds keys throughout, or for N frames in every 2N |
+| `hash ADDR LEN`, `hashvram`, `hashpal` | the hashes `autobattle` writes |
+| `snap SLOT`, `back SLOT` | savestates in memory, slots 0 to 7 |
+| `reset [SAVE]` | power off and on, with that battery save or an erased one |
+| `frameskip N` | draw one frame in N + 1; `shot` still gives a whole picture |
+| `logs` | the game's own debug output since the last call |
+
 ## Notes
 
 - Addresses change with every build. Get them from the ELF (`arm-none-eabi-nm pokeemerald_modern.elf`) and add 1 for THUMB functions.

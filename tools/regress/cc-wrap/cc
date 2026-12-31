@@ -1,0 +1,5 @@
+#!/bin/sh
+# First on PATH for tools/headless/battle_speed.py and smoke_newgame.sh only: they compile their runner with
+# plain `cc ... -lmgba`, and this makes that mean the vendored library and its own headers.
+mgba=${REGRESS_MGBA:-$(cd "$(dirname "$0")/../../.." && pwd)/build/regress/mgba}
+exec "${REGRESS_CC:-/usr/bin/cc}" -I"$mgba/build/include" -I"$mgba/src/include" -L"$mgba/build" "$@"
