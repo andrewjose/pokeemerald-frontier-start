@@ -70,6 +70,7 @@ void ResetBattleAnimBg(bool8 toBG2);
 // battle_intro.c
 void DrawBattlerOnBg(int bgId, u8 x, u8 y, u8 battlerPosition, u8 paletteId, u8 *tiles, u16 *tilemap, u16 tilesOffset);
 void HandleIntroSlide(u8 environment);
+bool32 IsBattleIntroSliding(void);
 
 // battle_anim_mons.c
 void TranslateSpriteInEllipse(struct Sprite *sprite);

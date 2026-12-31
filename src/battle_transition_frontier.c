@@ -3,6 +3,7 @@
 #include "decompress.h"
 #include "battle_transition_frontier.h"
 #include "battle_transition.h"
+#include "battle_speed.h"
 #include "task.h"
 #include "palette.h"
 #include "trig.h"
@@ -375,6 +376,11 @@ static bool8 Circles_Init(struct Task *task)
     }
     else
     {
+        // Loading has to start on a video frame's first step: the DISPCNT write above reaches
+        // the screen only at VBlank (battle speed)
+        if (gBattleSpeedSubStep != 0)
+            return FALSE;
+
         LoadLogoGfx();
         SetGpuReg(REG_OFFSET_BLDCNT, BLDCNT_TGT1_BG0 | BLDCNT_EFFECT_BLEND | BLDCNT_TGT2_ALL);
         SetGpuReg(REG_OFFSET_BLDALPHA, BLDALPHA_BLEND(0, 16));

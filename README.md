@@ -19,7 +19,7 @@ Current version: **v1.48**. Download the patch from [Releases](../../releases).
 - **Fighting styles:** Recommended (Latios, Metagross, Swampert, Salamence, Snorlax, Suicune), Offense, Stall, Speed Control, Trick Room, Rain, Sun and Sand. A Balanced team is in the PC too.
 - **Settings presets:** **VANILLA** uses Emerald's own settings with the new features off. **VANILLA+** turns the new features on and uses FAST text. **MODERN** turns everything on and adds INSTANT text, 2x battle speed, SET battles, and keeping your streak on save-and-quit.
 - **INSTANT text speed** in OPTION: each text box appears all at once, in battle too.
-- **Battle speed** in OPTION: 1x, 2x or 3x for Battle Frontier battles, with every animation still shown and the same results. Menus, music and cries keep their normal speed.
+- **Battle speed** in OPTION: 1x, 2x or 3x for Battle Frontier battles, including the screen wipe into them and the sliding intro, with every animation still shown and the same results. Menus, music and cries keep their normal speed.
 - **Hold R to speed up**: in a Frontier battle, holding R runs it at 2x or 3x (OPTION > R BOOST, default 3x). A small **HOLD R** tab on the message box shows when it will help, and turns red while held.
 - **In-battle info (L+R):** see IVs, EVs, nature, stats, stat stages, ability, item, status and moves for every Pokémon on both sides, plus damage estimates for each move. It also works on the Battle Factory rental and swap screens.
 - **Damage preview:** when you highlight a move, the foe's HP bar shows the range of damage it could do.
@@ -73,6 +73,7 @@ Tools that aren't part of the build:
 
 ### Next version (not released)
 - **BATTLE SPEED** in OPTION: 1x, 2x or 3x for Battle Frontier battles. The default is 1x, and older saves load at 1x. The MODERN preset is now 2x with battle animations on (they were off).
+- **Faster openings**: the screen transition into a Frontier battle (Brain face-offs too) and the intro slide follow BATTLE SPEED and hold R.
 - **R BOOST**: hold R in a Frontier battle to run it at 2x or 3x (set in OPTION, default 3x), with a **HOLD R** prompt on the message box.
 - Every build has the PKDAISY table, so PokeDaisy works with it right away ([docs/pokedaisy.md](docs/pokedaisy.md)).
 - Fixed: changing FRAME in OPTION changed only the frame's colors until you reopened the menu.

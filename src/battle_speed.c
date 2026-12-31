@@ -1,8 +1,10 @@
 #include "global.h"
 #include "battle.h"
+#include "battle_anim.h"
 #include "battle_controllers.h"
 #include "battle_main.h"
 #include "battle_speed.h"
+#include "battle_transition.h"
 #include "bg.h"
 #include "dma3.h"
 #include "m4a.h"
@@ -15,7 +17,7 @@
 // Battle speed (OPTION > BATTLE SPEED): at 2x and 3x, a Battle Frontier battle takes up to
 // two or three steps (gMain.callback1, then callback2) per video frame instead of one.
 // Everything in a battle counts steps, so all of it speeds up together and nothing in the
-// battle's own code has to know.
+// battle's own code has to know. The screen transition into the battle is sped up the same way.
 //
 // Code written for one step per frame assumes that VBlank has dealt with whatever the last
 // step left for it: queued VRAM copies, scanline effects, the start of a sound. So another
@@ -99,6 +101,26 @@ static bool32 IsBattleKindEligible(void)
     return (gBattleTypeFlags & BATTLE_TYPE_FRONTIER) || DEBUG_FRONTIER_RULES;
 }
 
+// The battle itself, or the screen transition on the field that leads into it
+static bool32 IsSpeedPhase(void)
+{
+    if (gMain.inBattle)
+        return IsBattleMainLoopRunning();
+    return IsBattleTransitionAnimating();
+}
+
+// The intro's sliding background keeps a scanline effect running all along, and so does the
+// Battle Pyramid's darkness under the transition, which doesn't touch it. The others are left
+// at one step per frame.
+static bool32 IsScanlineEffectWaiting(void)
+{
+    if (gScanlineEffect.state == 0)
+        return FALSE;
+    if (gScanlineEffect.state != 1) // 3: about to stop
+        return TRUE;
+    return gMain.inBattle && !IsBattleIntroSliding();
+}
+
 static u32 BaseSpeed(void)
 {
     u32 speed = gSaveBlock2Ptr->optionsBattleSpeed;
@@ -126,7 +148,7 @@ u32 BattleSpeed_BeginFrame(void)
 
     gBattleSpeedSubStep = 0;
     sTiming = FALSE;
-    if (!gMain.inBattle || !IsBattleMainLoopRunning() || !IsBattleKindEligible())
+    if (!IsSpeedPhase() || !IsBattleKindEligible())
         return 1;
 
     speed = BaseSpeed();
@@ -151,13 +173,15 @@ u32 BattleSpeed_BeginFrame(void)
 
 static u32 GetStopReason(u32 now, u32 vblanks)
 {
-    if (!IsBattleMainLoopRunning())
+    if (!IsSpeedPhase())
         return STOP_NOT_IN_BATTLE;
-    if (PlayerControllerWantsInput())
+    if (gMain.inBattle && PlayerControllerWantsInput())
         return STOP_MENU;
-    if (gScanlineEffect.state != 0)
+    if (IsScanlineEffectWaiting())
         return STOP_SCANLINE;
-    if (IsDma3RequestPending())
+    // A transition's queued copies all come from buffers that outlive it and run in order, so
+    // they may pile up for one VBlank. Without this the squares wipes hardly speed up.
+    if (gMain.inBattle && IsDma3RequestPending())
         return STOP_DMA3;
     if (AreSpriteCopyRequestsPending())
         return STOP_SPRITE_COPY;

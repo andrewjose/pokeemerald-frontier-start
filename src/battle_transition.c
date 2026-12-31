@@ -1053,6 +1053,14 @@ bool8 IsBattleTransitionDone(void)
     }
 }
 
+// TRUE while a transition is on screen, FALSE once it only waits to be cleaned up
+bool32 IsBattleTransitionAnimating(void)
+{
+    u8 taskId = FindTaskIdByFunc(Task_BattleTransition);
+
+    return taskId != TASK_NONE && !gTasks[taskId].tTransitionDone;
+}
+
 static void LaunchBattleTransitionTask(u8 transitionId)
 {
     u8 taskId = CreateTask(Task_BattleTransition, 2);

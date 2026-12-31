@@ -134,7 +134,7 @@ It works on the healthbox's bar sprite (`hMain_HealthBarSpriteId`, `data[5]`). T
 
 `optionsBattleSpeed` 1 or 2 lets a frame of a Frontier battle run `gMain.callback1` + `gMain.callback2` up to 2 or 3 times before `WaitForVBlank`. `gMain`'s callbacks keep their real values throughout (PokeDaisy reads them), `struct Main` and `struct BattleStruct` are unchanged, and `m4aSoundMain`, `ReadKeys`, `PlayTimeCounter_Update` and `MapMusicMain` still run once per frame.
 
-`CallCallbacks` (`main.c`): `BattleSpeed_BeginFrame` returns the most steps this frame may take, `BattleSpeed_StepDone` says after each step whether another may run, `BattleSpeed_PrepareNextStep` sets one up, `BattleSpeed_EndFrame` cleans up. `BeginFrame` returns 1 unless `gMain.inBattle`, both callbacks are the battle's (`IsBattleMainLoopRunning`), `gBattleTypeFlags & BATTLE_TYPE_FRONTIER` is set and `BATTLE_TYPE_RECORDED`/`BATTLE_TYPE_LINK` are clear. Then nothing below applies and the frame is exactly a vanilla one. The Frontier test isn't cosmetic: elsewhere `VBlankIntr` and `VBlankCB_Battle` call `Random()`, so a battle's length changes its outcome.
+`CallCallbacks` (`main.c`): `BattleSpeed_BeginFrame` returns the most steps this frame may take, `BattleSpeed_StepDone` says after each step whether another may run, `BattleSpeed_PrepareNextStep` sets one up, `BattleSpeed_EndFrame` cleans up. `BeginFrame` returns 1 unless it is in a speed phase (`IsSpeedPhase`: the battle's two callbacks while `gMain.inBattle`, else `IsBattleTransitionAnimating`), `gBattleTypeFlags & BATTLE_TYPE_FRONTIER` is set and `BATTLE_TYPE_RECORDED`/`BATTLE_TYPE_LINK` are clear. Then nothing below applies and the frame is exactly a vanilla one. The Frontier test isn't cosmetic: elsewhere `VBlankIntr` and `VBlankCB_Battle` call `Random()`, so a battle's length changes its outcome.
 
 `GetStopReason` ends a frame's steps, in this order, when:
 
@@ -142,8 +142,8 @@ It works on the healthbox's bar sprite (`hMain_HealthBarSpriteId`, `data[5]`). T
 |---|---|---|
 | `NOT_IN_BATTLE` | `callback1`/`callback2` changed | bag, party menu, info screen and battle end would run at 2x |
 | `MENU` | a battler's controller function is `HandleInputChooseAction`, `ChooseMove`, `ChooseTarget`, `HandleMoveSwitching` or `PlayerHandleYesNoInput` | L=A's 60-call D-pad hold, the L+R grace window and the HP-bar preview count calls |
-| `SCANLINE` | `gScanlineEffect.state != 0` | half-written buffers; `state = 3` is only acted on at VBlank |
-| `DMA3` | `sDma3Requests[cursor].size != 0` | a queued copy reads its source at VBlank; `CreateAdditionalMonSpriteForMoveAnim` has freed it by then, and a later step may reuse the memory |
+| `SCANLINE` | `gScanlineEffect.state != 0`, except state 1 in a transition (the Pyramid's darkness) or while `IsBattleIntroSliding` | half-written buffers; `state = 3` is only acted on at VBlank |
+| `DMA3` | in battle only: `sDma3Requests[cursor].size != 0` | a queued copy reads its source at VBlank; `CreateAdditionalMonSpriteForMoveAnim` has freed it by then, and a later step may reuse the memory |
 | `SPRITE_COPY` | `sSpriteCopyRequestCount != 0` | a stale frame copied over tiles loaded since |
 | `HARDWARE_FADE` | hardware fade with `hardwareFadeFinishing` set, or `bufferTransferDisabled` | that field is one bit and gets incremented: a second update clears it and the fade never ends (the battle hangs at 2x) |
 | `SOUND_START` | a `MusicPlayerInfo.status == 0` (`gMPlayTable`, `gPokemonCryMusicPlayers`) | `MPlayStart` leaves 0 until `MPlayMain` runs at VBlank, so `IsSEPlaying` and `IsPokemonCryPlaying` say no; the send-out code then clears `gPokemonCrySongs` and the cry is lost |
@@ -163,7 +163,11 @@ A repeated step draws straight into video memory (HP bars, sprite sheets, palett
 
 **Prompt** (`UpdateBoostPrompt`, called from `BattleSpeed_EndFrame`, once per video frame). 7 tiles at BG0 row 19, columns 21-27, from `graphics/battle_interface/boost_prompt.png` (rows: 2x, 2x held, 3x, 3x held) loaded at BG0 tiles 0x60-0x7B by `LoadBattleMenuWindowGfx`, between the Arena referee's box (0x30) and `B_WIN_MSG` (0x90). Palette 0, indices 1, 9, 13, 15. The cell at column 21 is the state: 0x0F (plain border) or one of our tiles may be rewritten; anything else is left alone. Writes go to the tilemap buffer and straight to VRAM, because `CopyBgTilemapBufferToVram` would queue DMA3 and end a boosted frame. It is cleared while `PlayerControllerWantsInput()`. In a multi battle the AI can make the frame that opens the action menu about 20 video frames long, so the cells are reset that much later; they are off screen, and `gbarun`'s VRAM hash skips them.
 
-Stays at 1x: recorded playback, the intro slide and every other scanline effect, menus. Not designed for: link battles.
+**Transition.** Phase = `Task_BattleTransition` exists and `tTransitionDone` is clear, under `CB2_OverworldBasic`, so scripts, tasks, sprites and tileset animations step along. Without the DMA3 exemption `FrontierSquaresScroll` and `FrontierSquaresSpiral` (`CopyBgTilemapBufferToVram` each step) barely sped up. At 3x a debug battle's transition plus loading went from 180 to 94 video frames and the intro slide from 161 to 59 (transition ids 3, 4, 12-16 and 29-41 forced by patching `GetWildBattleTransition`).
+
+`Circles_Init` waits for `gBattleSpeedSubStep == 0` before loading the logo: run in the same frame as the `DISPCNT` write that hides BG0, it showed half a logo in the old palette for one frame. Known cosmetic effects at speed: the grid-squares wipe (Pyramid wild battles) flickers thin lines for one frame at its start (`GridSquares_Init`; the same first-step guard did not cure it), a squares wipe can tear for one frame where tiles are swapped mid-screen, and some field tile animation frames are skipped.
+
+Stays at 1x: recorded playback, every other scanline effect, menus, the battle's loading. Not designed for: link battles.
 
 To add something that counts frames in a battle and must stay in real time, test `gBattleSpeedSubStep == 0`. To add something that finishes at VBlank and that the next step relies on, add a stop. After either, run `tools/headless/battle_speed.py`.
 

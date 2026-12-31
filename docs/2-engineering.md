@@ -78,6 +78,8 @@ One example of what goes wrong without that: a cry is started, and the next step
 
 **Tests.** `tools/headless/battle_speed.py` plays the same battles in an emulator library at all three speeds and compares the random number state, both parties, the outcome, the cries, and what video memory holds at every menu. That is the regression test to run after touching battle code.
 
+**Openings.** The wipe into a battle runs before the battle exists, under the overworld's main loop, so it counts as a second speed phase. It has one extra liberty: it may repeat while copies to video memory are queued, because they all come from buffers that outlive the wipe. The intro slide shifts the screen line by line (a scanline effect), which normally ends a frame's steps; the slide rewrites all of its per-line values every step, so repeating it just keeps the newest.
+
 **Hold R.** The speed is chosen afresh every frame, so a held button can raise it: the loop reads R and uses the R BOOST speed if that is higher than the BATTLE SPEED setting. It never lowers it. Menus still run at 1x, because the same checks end the frame there.
 
 The "HOLD R" prompt is not a sprite or a window. It is seven background tiles swapped into the bottom border of the message box. The box's own page scrolls off screen when a menu opens, so the prompt hides and returns with it at no cost, and the tilemap entry itself records what is showing: anything that redraws the box resets the prompt, and the next frame puts it back.

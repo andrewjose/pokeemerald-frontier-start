@@ -98,7 +98,7 @@ def new_game(preset=''):
 FROM_OVERWORLD = 'state_load @TOP@/overworld/overworld.ss\nwait 30\ntap B\nwait 30\n'  # the first press after a load can be lost
 
 
-def debug_battle(kind, speed=None, seed=SEEDS[0], frontier_rules=1, start=FROM_OVERWORLD, text=None):
+def debug_battle(kind, speed=None, seed=SEEDS[0], frontier_rules=1, start=FROM_OVERWORLD, text=None, before=''):
     """From the overworld to the first frame of a debug-menu battle."""
     entry, player, enemy = KINDS[kind]
     count = make_party.party(f'{HERE}/parties/{player}.txt')[1]
@@ -114,7 +114,7 @@ def debug_battle(kind, speed=None, seed=SEEDS[0], frontier_rules=1, start=FROM_O
             + f'setbits8 {OPTIONS} 0x02 0x02\n'            # SET: no "switch POKeMON?" prompt
             + (f'setbits8 {OPTIONS} 0xC0 {speed << 6}\n' if speed is not None else '')
             + (f'setbits8 *gSaveBlock2Ptr+0x14 0x07 {text}\n' if text is not None else '')
-            + 'tap A\nwaitfor32 gMain+4 BattleMainCB2|1 1500\n'
+            + before + 'tap A\nwaitfor32 gMain+4 BattleMainCB2|1 1500\n'
             + f'poke32 gRngValue {seed}\nmark start\n')
 
 
@@ -211,6 +211,35 @@ def compare(runs, thresholds=True):
             if MAX_DROPPED[speed] and run.stats and run.stats['dropped'] > MAX_DROPPED[speed] * base.stats['dropped']:
                 wrong.append(f'{name} dropped {run.stats["dropped"]} frames, 1x {base.stats["dropped"]}')
     return wrong
+
+
+def opening(bench, tag, speed, hold='', patch=''):
+    """Video frames of the screen transition (with the battle's loading) and of the intro slide."""
+    before = hold + patch + 'trace32 gMain+4 @OUT@/cb2.txt\ntrace32 gScanlineEffect+0x14 @OUT@/scanline.txt\n'
+    script = debug_battle('single', speed, before=before) + 'wait 400\ntrace_off\nkeys\n' + UNTIL_ACTION + 'wait 40\nshot @OUT@/action.ppm\n'
+    folder, _ = bench.run(tag, script)
+    cb2 = [int(x, 16) for x in open(f'{folder}/cb2.txt')]
+    start = cb2.index(cb2[-1])  # BattleMainCB2
+    slide = [(int(x, 16) >> 8) & 0xFF for x in open(f'{folder}/scanline.txt')][start:]
+    return start, sum(1 for state in slide if state == 1), folder
+
+
+def test_opening(bench, seeds):
+    """The screen transition and the intro slide follow the speed, and holding R."""
+    def one():
+        cases = {'1x': (0, ''), '2x': (1, ''), '3x': (2, ''), 'held': (0, 'keys R\n')}
+        seen = {name: opening(bench, f'opening-{name}', speed, hold) for name, (speed, hold) in cases.items()}
+        base = seen['1x']
+        report = [f'{name}: transition {t} frames, slide {s}' for name, (t, s, _) in seen.items()]
+        wrong = []
+        for name in ('2x', '3x', 'held'):
+            t, s, folder = seen[name]
+            if t >= 0.8 * base[0] or s >= 0.75 * base[1]:
+                wrong.append(f'{name} is not faster: {report}')
+            if open(f'{folder}/action.ppm', 'rb').read() != open(f'{base[2]}/action.ppm', 'rb').read():
+                wrong.append(f'the first menu looks different at {name}')
+        return report, wrong
+    yield 'transition and intro slide', one
 
 
 # --- Tests: each yields (name, function); a function returns (report lines, problems) ---
@@ -501,7 +530,7 @@ def test_other_battles(bench, seeds):
     yield 'battles outside the Frontier', one
 
 
-TESTS = {'repeatable': test_repeatable, 'battles': test_battles, 'instant': test_instant, 'options': test_options, 'boost': test_boost, 'saves': test_old_saves, 'presets': test_presets,
+TESTS = {'repeatable': test_repeatable, 'battles': test_battles, 'instant': test_instant, 'options': test_options, 'boost': test_boost, 'opening': test_opening, 'saves': test_old_saves, 'presets': test_presets,
          'input': test_input, 'screens': test_screens, 'facilities': test_facilities, 'playback': test_playback, 'others': test_other_battles}
 
 

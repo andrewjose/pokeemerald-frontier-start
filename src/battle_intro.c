@@ -69,6 +69,17 @@ void HandleIntroSlide(u8 environment)
     gTasks[taskId].data[6] = 0;
 }
 
+// TRUE from HandleIntroSlide until the slide is over. Battle speed may repeat steps meanwhile:
+// each step of these either rewrites its scanline values in full or leaves them alone. The link
+// slide is left out.
+bool32 IsBattleIntroSliding(void)
+{
+    return FuncIsActiveTask(BattleIntroSlide1)
+        || FuncIsActiveTask(BattleIntroSlide2)
+        || FuncIsActiveTask(BattleIntroSlide3)
+        || FuncIsActiveTask(BattleIntroSlidePartner);
+}
+
 static void BattleIntroSlideEnd(u8 taskId)
 {
     DestroyTask(taskId);
