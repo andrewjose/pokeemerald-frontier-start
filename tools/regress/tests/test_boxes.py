@@ -250,7 +250,7 @@ def girl(t, _):
 @test('BOX-07', 'PC screen works on the boxes', 'P1', 'R/f')
 def pc_screen(t, _):
     g = t.game('overworld:vanilla+')
-    before, party = pc.storage(g), g.rd('gPlayerParty', 600)
+    before, party = pc.storage(g), pc.party(g)
     free = next(s for s in range(pc.IN_BOX) if (0, s) not in LEVELS)
     pc.open_pc(g, check='the debug menu opens the PC')
     pc.pc_party(g)
@@ -261,7 +261,7 @@ def pc_screen(t, _):
     g.wait8('*sStorage', 1, 300)
     g.press_until('A', lambda: not g.task('Task_DepositMenu'), 300, what='box 1')  # the box it proposes
     pc.wait_pc(g)
-    t.equal(g.r8('gPlayerPartyCount') and g.rd('gPlayerParty', 500), party[:500], 'the other five Pokemon in the party')
+    t.equal(pc.party(g)[:580], party[:500] + bytes(80), 'the party without its last Pokemon')
     g.press_until('B', lambda: not g.task('Task_PokeStorageMain'), 300, what='closing the party panel')
     pc.wait_pc(g)
     pc.pc_box_slot(g, 0)
@@ -272,8 +272,9 @@ def pc_screen(t, _):
     withdrawn, want[0, free], want[0, 0] = want[0, 0], party[500:580], bytes(80)
     for place in want:
         t.equal(after[place], want[place], f'box {place[0]} slot {place[1]}')
-    t.equal(g.rd('gPlayerParty', 500), party[:500], 'party slots 0 to 4')
-    t.equal(g.rd('gPlayerParty+500', 80), withdrawn, 'party slot 5')
+    now = pc.party(g)
+    t.equal(now[:500], party[:500], 'party slots 0 to 4')
+    t.equal(now[500:580], withdrawn, 'party slot 5')
     bad = [place for place, raw in after.items() if raw[0x13] & 1]
     t.equal(bad, [], 'bad eggs')
 

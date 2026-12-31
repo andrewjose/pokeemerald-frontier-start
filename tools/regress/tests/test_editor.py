@@ -7,6 +7,7 @@ import sav
 import text
 from drive import party_bytes
 from drivers import pc
+from make_party import ITEMS, MOVES, SPECIES
 from mon import NATURES, Mon
 from registry import test
 from states import state
@@ -19,7 +20,6 @@ PP_UPS = {GENGAR: (2, 1, 3, 0)}
 NAVIGATE, NUMBER, LIST, PROMPT = range(4)  # sEd->state
 SHOWN = (0, 1, 2, 4, 5, 3)  # the IV and EV rows are HP, Atk, Def, Sp. Atk, Sp. Def, Speed; the data has Speed fourth
 EDIT_OFF = 0x28  # option flag
-STATS_AT = 100 - 12  # of a Pokemon's bytes: from max HP on, all computed
 
 
 # --- Driver -----------------------------------------------------------------
@@ -86,8 +86,13 @@ class Editor:
         self.g.run(2)
         return self
 
+    def raw(self):
+        """The Pokemon being edited, as bytes."""
+        pc.settle(self.g)
+        return self.g.rd(self.ed.at('work'), 100)
+
     def mon(self):
-        return Mon(self.g.rd(self.ed.at('work'), 100))
+        return Mon(self.raw())
 
     def go(self, name):
         """The cursor to a cell, on the shortest way the cells' neighbors allow."""
@@ -111,8 +116,8 @@ class Editor:
     def toggle(self, name):
         """A on a cell that changes at once. The Pokemon after it."""
         self.go(name)
-        before = bytes(self.g.rd(self.ed.at('work'), 100))
-        self.g.press_until('A', lambda: self.g.rd(self.ed.at('work'), 100) != before, 60, 40, what=name, check=f'A on {name} changes the Pokemon')
+        before = self.raw()
+        self.g.press_until('A', lambda: self.raw() != before, 60, 40, check=f'A on {name} changes the Pokemon')
         self.g.run(4)
         return self.mon()
 
@@ -178,10 +183,10 @@ def check_same(t, before, after, what, *but):
             t.equal(b[name], a[name], f'{what}: {name} as before')
 
 
-def check_sound(t, dex, m, what, level=None):
+def check_sound(t, dex, m, what):
     """A valid checksum, and level and stats that follow from the rest."""
     t.check(m.valid, f'{what}: checksum')
-    t.equal(m.level, level or dex.level(m), f'{what}: level')
+    t.equal(m.level, dex.level(m), f'{what}: level')
     t.equal(dex.stored_stats(m), dex.stats(m), f'{what}: stats')
 
 
@@ -219,7 +224,7 @@ def heap_free(g):
 def open_and_leave(t, _):
     g = t.game('overworld:vanilla+')
     t.equal(g.r32('sEd'), 0, 'sEd before')
-    before = g.rd('gPlayerParty', 600)
+    before = pc.party(g)
     g.start_choose('POKEMON')
     pc.wait_party_menu(g)
     free = heap_free(g)
@@ -241,7 +246,7 @@ def open_and_leave(t, _):
     g.press_until('B', lambda: ed.state == NAVIGATE, 120, what='closing the list')
     g.run(4)
     editor.leave('B')
-    t.equal(g.rd('gPlayerParty', 600), before, 'the party after B')
+    t.equal(pc.party(g), before, 'the party after B')
     t.equal(g.r32('sEd'), 0, 'sEd after')
     t.equal(heap_free(g), free, 'free heap, as before')
 
@@ -249,7 +254,7 @@ def open_and_leave(t, _):
 @test('EDT-02', 'EDIT from the PC', 'P1', 'R/f')
 def edit_from_pc(t, _):
     g = t.game('overworld:vanilla+')
-    before, party = pc.slots(pc.storage(g)), g.rd('gPlayerParty', 600)
+    before, party = pc.slots(pc.storage(g)), pc.party(g)
     pc.open_pc(g)
     pc.pc_box_slot(g, 0)
     actions = pc.pc_actions(g)
@@ -270,31 +275,31 @@ def edit_from_pc(t, _):
     t.check(m.valid, 'checksum')
     check_same(t, Mon(before.pop((0, 0))), m, 'box 0 slot 0', 'exp')
     t.equal(after, before, 'all other slots')
-    t.equal(g.rd('gPlayerParty', 600), party, 'the party')
+    t.equal(pc.party(g), party, 'the party')
 
 
 @test('EDT-03', 'Save prompt', 'P1', 'R/f', cases=['B then A', 'B then SELECT', 'B then B', 'START'])
 def save_prompt(t, case):
     editor = open_editor(t, SNORLAX)
-    g, before = editor.g, editor.g.rd('gPlayerParty', 600)
+    g, before = editor.g, pc.party(editor.g)
     changed = editor.number('LEVEL', ['UP'])
     t.equal(changed.level, 51, 'level in the editor')
     if case == 'START':
         editor.leave('START')
     else:
         g.press_until('B', lambda: editor.ed.state == PROMPT, 120, what='B', check='B with a change asks')
-        t.equal(g.rd('gPlayerParty', 600), before, 'the party while the question is open')
+        t.equal(pc.party(g), before, 'the party while the question is open')
         g.run(4)
         if case == 'B then B':
             g.press_until('B', lambda: editor.ed.state == NAVIGATE, 120, check='B goes back to editing')
             g.run(60)
             t.check(g.r32('sEd') and g.task('Task_EditorInput'), 'the editor is still open')
             t.equal(editor.mon().raw, changed.raw, 'the change is still there')
-            t.equal(g.rd('gPlayerParty', 600), before, 'nothing is saved')
+            t.equal(pc.party(g), before, 'nothing is saved')
             return
         editor.leave('A' if case == 'B then A' else 'SELECT')
     want = before if case == 'B then SELECT' else changed.raw + before[100:]
-    t.equal(g.rd('gPlayerParty', 600), want, 'the party afterwards')
+    t.equal(pc.party(g), want, 'the party afterwards')
 
 
 @test('EDT-10', 'EDIT MENU off hides EDIT', 'P0', 'R/q', cases=['party', 'PC'])
@@ -334,14 +339,14 @@ def not_in_facility(t, case):
 @test('EDT-13', 'Debug menu entries open the editor', 'P2', 'R/f', cases=['party edit', 'give Pokemon (new)'])
 def from_debug_menu(t, case):
     g = t.game('overworld:vanilla+')
-    before, party = pc.slots(pc.storage(g)), g.rd('gPlayerParty', 600)
+    before, party = pc.slots(pc.storage(g)), pc.party(g)
     if case == 'party edit':
         g.debug_menu(('DebugTask_HandleMenuInput_Main', 5), ('DebugTask_HandleMenuInput_PkmCreator', 1))
         editor = Editor(g).wait(check='Party edit opens the editor')
         t.equal((editor.ed.mode, editor.ed.slot), (0, 0), 'mode, slot')
         t.equal(editor.mon().raw, party[:100], 'the first Pokemon of the party')
         editor.leave('B', lambda g: g.wait_field())
-        t.equal(g.rd('gPlayerParty', 600), party, 'the party')
+        t.equal(pc.party(g), party, 'the party')
         return
     g.debug_menu(('DebugTask_HandleMenuInput_Main', 4), ('DebugTask_HandleMenuInput_Give', 3))
     editor = Editor(g).wait(check='Give Pokemon opens the editor')
@@ -357,13 +362,13 @@ def from_debug_menu(t, case):
     t.equal((given.otid, given.otname), (g.r32('*gSaveBlock2Ptr+0xA'), g.rd('*gSaveBlock2Ptr', 7)), 'OT ID and name')
     check_same(t, made, given, 'the new Pokemon', 'metlevel')
     t.equal(given.metlevel, made.level, 'met level')
-    t.equal(g.rd('gPlayerParty', 600), party, 'the full party')
+    t.equal(pc.party(g), party, 'the full party')
 
 
 @test('EDT-14', 'L and R move to the next Pokemon', 'P2', 'R/f')
 def neighbors(t, _):
     editor = open_editor(t, SNORLAX)
-    g, party = editor.g, editor.g.rd('gPlayerParty', 600)
+    g, party = editor.g, pc.party(editor.g)
     g.w8('gLastViewedMonIndex', 5)  # so that the 0 at the end is the editor's
     for key, slot in (('R', 1), ('L', 0)):
         g.press_until(key, lambda: editor.ed.slot == slot, 120, 60, check=f'{key} moves to slot {slot}')
@@ -372,7 +377,7 @@ def neighbors(t, _):
     editor.leave('B')
     t.equal(g.r8('gLastViewedMonIndex'), 0, 'gLastViewedMonIndex')
     t.equal(g.s8('gPartyMenu+9'), 0, 'the party menu\'s cursor')
-    t.equal(g.rd('gPlayerParty', 600), party, 'the party')
+    t.equal(pc.party(g), party, 'the party')
 
 
 # --- Personality ------------------------------------------------------------
@@ -478,7 +483,7 @@ def species(t, case):
     dex, old = editor.dex, editor.mon()
     default = text.decode(old.nickname) == text.decode(dex.species_name(old.species))
     t.equal(default, case == 'default name', 'the fixture has its species\' name')
-    target = species_id(t, 'SWAMPERT' if default else 'SALAMENCE')
+    target = SPECIES['SPECIES_SWAMPERT' if default else 'SPECIES_SALAMENCE']
     growth = dex.species(target)['growth']
     t.check(growth != dex.species(old.species)['growth'], 'the two species grow differently')
     new = editor.pick('SPECIES', target)
@@ -490,16 +495,6 @@ def species(t, case):
     t.equal((new.nature, new.shiny), (old.nature, old.shiny), 'nature and shiny')
     check_same(t, old, new, 'species', 'species', 'exp', 'nickname', 'pid', 'ability')
     check_sound(t, dex, new, 'species')
-
-
-def species_id(t, name):
-    from make_party import SPECIES
-    return SPECIES[f'SPECIES_{name}']
-
-
-def move_id(name):
-    from make_party import MOVES
-    return MOVES[f'MOVE_{name}']
 
 
 def check_moves(t, editor, before, want, what):
@@ -520,12 +515,11 @@ def moves(t, case):
     t.equal([ups for _, _, ups in known], list(PP_UPS[GENGAR]), 'PP Ups of the fixture')
     if case == 'new move':
         for slot, name in ((0, 'SLUDGE_BOMB'), (2, 'PSYCHIC')):
-            move = move_id(name)
+            move = MOVES[f'MOVE_{name}']
             t.check(dex.move(move)['pp'] != dex.move(known[slot][0])['pp'], 'the new move has another base PP')
-            editor.open_list(f'MOVE{slot + 1}')
+            ids = editor.open_list(f'MOVE{slot + 1}')
             t.equal(editor.ed.pickShowAll, 0, 'the list shows what it can learn')
-            g = editor.g
-            editor.take(g.r16(g.r32(editor.ed.at('pickIds')), g.r16(editor.ed.at('pickCount'))).index(move))
+            editor.take(ids.index(move))
             known[slot] = move, max_pp(dex, move, known[slot][2]), known[slot][2]
             check_moves(t, editor, old, known, name)
     elif case == 'clear':
@@ -572,16 +566,16 @@ def hidden_power(t, case):
 def other_cells(t, case):
     editor = open_editor(t, SNORLAX)
     g, dex, old = editor.g, editor.dex, editor.mon()
-    before = g.rd('gPlayerParty', 600)
+    before = pc.party(g)
     if case == 'ABILITY':
         t.check(dex.species(old.species)['abilities'][1], 'the species has two abilities')
         want = {'ability': old.ability ^ 1}
         editor.toggle('ABILITY')
     elif case == 'ITEM':
-        want = {'item': item_id('CHOICE_BAND')}
+        want = {'item': ITEMS['ITEM_CHOICE_BAND']}
         editor.pick('ITEM', want['item'])
     elif case == 'BALL':
-        want = {'ball': item_id('LUXURY_BALL')}
+        want = {'ball': ITEMS['ITEM_LUXURY_BALL']}
         editor.pick('BALL', want['ball'])
     elif case == 'NICK':
         want = {'nickname': 'ZIGGY'}
@@ -601,7 +595,7 @@ def other_cells(t, case):
         want = {'ppups': old.ppups | 1, 'pp': [max_pp(dex, old.moves[0], 1), *old.pp[1:]]}
         editor.toggle('PP1')
     editor.leave('START')
-    party = g.rd('gPlayerParty', 600)
+    party = pc.party(g)
     new = Mon(party[:100])
     for name, value in want.items():
         got = getattr(new, name)
@@ -611,28 +605,23 @@ def other_cells(t, case):
     t.equal(party[100:], before[100:], 'the other five Pokemon')
 
 
-def item_id(name):
-    from make_party import ITEMS
-    return ITEMS[f'ITEM_{name}']
-
-
 # --- Afterwards -------------------------------------------------------------
 
 @test('EDT-12', 'An edit survives save and reload', 'P1', 'R/f')
 def survives(t, _):
     editor = open_editor(t, GENGAR)
     g, dex, old = editor.g, editor.dex, editor.mon()
-    nature, move = (old.nature + 3) % 25, move_id('SLUDGE_BOMB')
+    nature, move = (old.nature + 3) % 25, MOVES['MOVE_SLUDGE_BOMB']
     editor.pick('NATURE', nature)
     edited = editor.pick('MOVE1', move)
     t.equal((edited.nature, edited.moves), (nature, [move, *old.moves[1:]]), 'nature and moves in the editor')
     editor.leave('START')
     g.wait_field(900, 'B')
-    party = g.rd('gPlayerParty', 600)
+    party = pc.party(g)
     t.equal(party[100 * GENGAR:][:100], edited.raw, 'the edited Pokemon in the party')
     save = g.save_game()
     t.equal(sav.Save(save).block('SB1')[0x238:0x238 + 600], party, 'the party in the save file')
     g.reset(t.write('edited.sav', save))
     g.continue_game(check='CONTINUE leads back to the field')
-    t.equal(g.rd('gPlayerParty', 600), party, 'the party after CONTINUE')
+    t.equal(pc.party(g), party, 'the party after CONTINUE')
     check_sound(t, dex, Mon(party[100 * GENGAR:][:100]), 'after CONTINUE')

@@ -1,4 +1,4 @@
-"""The party menu's and the PC's screens (parts 3): opening them, their action lists, and choosing from those."""
+"""The party menu's and the PC's screens: opening them, their action lists, and choosing from those."""
 import struct
 
 from errors import Stuck
@@ -6,7 +6,7 @@ from errors import Stuck
 STORAGE, SLOTS, BOXES, IN_BOX = 0x83D0, 4, 14, 30  # struct PokemonStorage: its size, where the boxes start
 # enums of src/party_menu.c and src/pokemon_storage_system.c
 PARTY_EDIT = 19
-PC_CANCEL, PC_STORE, PC_WITHDRAW, PC_EDIT = 0, 1, 2, 39
+PC_STORE, PC_WITHDRAW, PC_EDIT = 1, 2, 39
 AREA_BOX, AREA_PARTY, AREA_BUTTONS = 0, 1, 3
 ACCESS_PC = 8  # row of the debug menu
 # struct PokemonStorageSystemData: menuItems (7 of text pointer, id) and menuItemsCount, laid out with the ROM's own compiler
@@ -17,9 +17,22 @@ def slot_at(box, slot):
     return SLOTS + 80 * (IN_BOX * box + slot)
 
 
+def settle(g):
+    """To the point where the game has done its work for the frame. GetMonData and SetMonData decrypt a Pokemon in place while they
+    work, and a long redraw spans several frames: a Pokemon read at any other moment may be half decrypted."""
+    g.run_to('MapMusicMain', 120)  # AgbMain calls it after the callbacks, last before it waits
+
+
 def storage(g):
-    """The PC's 33744 bytes as they are now."""
+    """The PC's 33744 bytes."""
+    settle(g)
     return g.rd('*gPokemonStoragePtr', STORAGE)
+
+
+def party(g):
+    """The party's 600 bytes."""
+    settle(g)
+    return g.rd('gPlayerParty', 600)
 
 
 def slots(data):
