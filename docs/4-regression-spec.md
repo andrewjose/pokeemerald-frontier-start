@@ -87,7 +87,7 @@ tools/regress/
   setup.sh  run.sh                 the two commands
   README.md                        one page: how to set up, run and read the output
   VENDORED.md                      what is vendored, from where, checksum, license
-  vendor/mgba-0.10.2.tar.xz        pinned libmgba source, untouched
+  vendor/mgba-0.10.2.tar.xz        pinned libmgba source, without cinema/
   vendor/mgba-0.10.2.tar.xz.sha256
   lib/                             shared harness and the mutation runner (part 0)
   cc-wrap/cc                       compiler wrapper for the two legacy scripts (section 4)
@@ -169,9 +169,9 @@ Expected totals on a complete setup at this commit: 678 cases (670 plus the 8 ca
 
 | Item | Value |
 |---|---|
-| Source | github.com/mgba-emu/mgba, tag `0.10.2`, commit `2fb55450610a4d10479a1eed1408f905d79318e3` [confirm at vendoring] |
-| Stored as | one untouched `.tar.xz` made with `git archive` of that commit, plus a `.sha256` file. Not unpacked in the repo. |
-| Why a tarball | The repo's `.gitignore` ignores `*.a`, `*.o`, `*.js`, `*.diff`, `*.sym`, `*.map`, `*.bat` and any `build/` folder, and `.gitattributes` rewrites line endings of `*.c`, `*.h` and `*.txt`. An unpacked tree would lose files and change bytes. A tarball avoids both and keeps a checksum meaningful. Size about 7 MB [est]. |
+| Source | github.com/mgba-emu/mgba, tag `0.10.2`, commit `2fb55450610a4d10479a1eed1408f905d79318e3` (confirmed when it was vendored) |
+| Stored as | one `.tar.xz` made with `git archive` of that commit, plus a `.sha256` file. No file is changed; the folder `cinema/` is left out, because it holds other people's `.gb` test ROMs (34 MB) and the library does not need it: the built library is the same byte for byte with and without it. Not unpacked in the repo. |
+| Why a tarball | The repo's `.gitignore` ignores `*.a`, `*.o`, `*.js`, `*.diff`, `*.sym`, `*.map`, `*.bat` and any `build/` folder, and `.gitattributes` rewrites line endings of `*.c`, `*.h` and `*.txt`. An unpacked tree would lose files and change bytes. A tarball avoids both and keeps a checksum meaningful. Size 6.8 MB. |
 | Configure | `cmake -DLIBMGBA_ONLY=ON -DM_CORE_GB=OFF -DCMAKE_BUILD_TYPE=Release`. The unpacked tree sits inside this repo, so its `version.cmake` would read this repo's `git describe`, and the library's version string and hash would change with every commit here. Export `GIT_CEILING_DIRECTORIES=<repo>/build/regress` for configure and build, so git finds no repository and the version falls back to the release's own, 0.10.2 [confirm: HAR-03 reads it]. `LIBMGBA_ONLY` turns off front ends, optional dependencies (zlib, png, sqlite), scripting and debuggers, and builds a static library. If `M_CORE_GB=OFF` fails to configure, leave it on [confirm]. With CMake 4 or newer add `-DCMAKE_POLICY_VERSION_MINIMUM=3.5`. |
 | Link | `gbarun.c libmgba.a -lm` (add `-lpthread` if the linker asks). `-lpng` is not needed by `gbarun.c`. |
 | BIOS, config | None. `gbarun` never loads a config file, so mGBA uses its built-in BIOS replacement and reads nothing from the home folder. |
@@ -180,7 +180,7 @@ Expected totals on a complete setup at this commit: 678 cases (670 plus the 8 ca
 
 **The legacy scripts and the system library.** `battle_speed.py` and `smoke_newgame.sh` compile their own runner with plain `cc ... -lmgba`. Environment variables can't point that at the vendored library: gcc searches `LIBRARY_PATH` after the system folders, while `C_INCLUDE_PATH` does come first, so with `libmgba-dev` installed (the old README asks for it) the result is vendored headers on the system library, which is the trap above. So `run.sh` puts `tools/regress/cc-wrap/` first on `PATH` for those two scripts. Its `cc` adds `-I<build>/include -I<src>/include -L<build>` in front of the arguments and calls the real compiler; `-L` does win. The build folder holds only the static library, so the runner links it statically. HAR-14 and SPD-01 check with `ldd` that the runner they used has no `libmgba.so` dependency. `libmgba-dev` is no longer needed, and setup says so if it is installed.
 
-**License duties.** mGBA is MPL-2.0. Keeping its source in the repo is allowed if the files stay under MPL with their notices, which an untouched tarball does. `VENDORED.md` states the URL, tag, commit, checksum, license, and that nothing was changed. The hack's own files are unaffected. Do not distribute a built `gbarun`: the library includes blip_buf (LGPL-2.1), which adds relinking duties for static binaries. Source only.
+**License duties.** mGBA is MPL-2.0. Keeping its source in the repo is allowed if the files stay under MPL with their notices, which the tarball does. `VENDORED.md` states the URL, tag, commit, checksum, license, that no file was changed and which folder is left out. The hack's own files are unaffected. Do not distribute a built `gbarun`: the library includes blip_buf (LGPL-2.1), which adds relinking duties for static binaries. Source only.
 
 **Never in the repo.** No ROM, no BPS that contains ROM data, nothing of Nintendo's. `setup.sh` and `run.sh` end with a check that `git status --porcelain --ignored` shows no `.gba`, `.bps`, `.ss` or image file outside ignored paths.
 

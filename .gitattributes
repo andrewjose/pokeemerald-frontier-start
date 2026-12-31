@@ -24,3 +24,9 @@ Makefile text eol=lf
 
 *.h linguist-language=C
 *.inc linguist-language=Assembly
+
+*.py text eol=lf
+*.toml text eol=lf
+*.patch text eol=lf
+*.gz binary
+*.xz binary
