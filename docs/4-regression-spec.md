@@ -1054,7 +1054,7 @@ Line numbers are for `bd0047a87`. Each patch carries three lines of context so i
 | MUT-97 | `src/battle_info_screen.c:1479` | The target index becomes slot 0 | INF-18[after SELECT] |
 | MUT-98 | `src/battle_info_screen.c:1445` | The icon's Pokemon becomes slot 0 | INF-04 |
 | MUT-99 | `src/pokemon_editor.c:874` | Delete the line (a new move keeps the old move's PP) | EDT-08[new move] |
-| MUT-100 | `src/save.c:747` | Both loops of `SAVE_LINK` stop at `SECTOR_ID_SAVEBLOCK1_START` (a challenge save writes the sectors with ids 0 and 1 and leaves out 2 to 4) | SAV-09, TWR-06, DOM-03, PAL-03, ARE-03, FAC-11, PIK-04, PYR-07 |
+| MUT-100 | `src/save.c:747` | Both loops of `SAVE_LINK` stop at `SECTOR_ID_SAVEBLOCK1_START` (a challenge save writes the sectors with ids 0 and 1 and leaves out 2 to 4) | SAV-09, TWR-06, DOM-03, PAL-03, ARE-03, FAC-11, PIK-04. (Not PYR-07: the REST of a Pyramid floor is the START menu's full save.) |
 
 ### 11.3 Mutants not to use
 

@@ -16,4 +16,4 @@ must_fail = ["SAV-07", "OPT-03", "SPD-26"]
 [[mutant]]  # a challenge save writes two sectors of five
 id = "MUT-100"
 patch = "MUT-100.patch"
-must_fail = ["SAV-09", "TWR-06", "DOM-03", "PAL-03", "ARE-03", "FAC-11", "PIK-04", "PYR-07"]
+must_fail = ["SAV-09", "TWR-06", "DOM-03", "PAL-03", "ARE-03", "FAC-11", "PIK-04"]

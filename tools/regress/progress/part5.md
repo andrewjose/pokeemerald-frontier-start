@@ -6,3 +6,4 @@
 | 5.2 SPX-04, SPX-05, SPX-06 | done | this | `bash tools/regress/run.sh --only SPX-04,SPX-05,SPX-06 --force` | 8 PASS | |
 | 5.3 SPX-01 | done | this | `bash tools/regress/run.sh --only SPX --force` | 39 PASS, SPX-01 among them (300 s on 4 cores) | |
 | 5.4 mutants | done | this | `bash tools/regress/run.sh --mutants part5` | 10 of 10 killed | MUT-51: every double, multi and sound battle notices, no single one does. MUT-52 hangs every debug battle at 2x. Nothing left to do. |
+| 5.5 SPX-03, SPX-06, SPX-14 made stricter | done | this | `run.sh --only SPX --force`; `run.sh --mutants MUT-45,MUT-46,MUT-47,MUT-53` | PASS; 4 of 4 killed | After two reviews. SPX-14 counts the steps of the menus on the statistics ROM and asks "forfeit?" in the Tower; SPX-06 plays with L. Without `gMain.newKeys = 0` nothing but the time a letter appears was seen to change (section 11.3). Appendix A, 21: "switch?" is not kept at 1x. |
