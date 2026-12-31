@@ -45,7 +45,7 @@ One per line; `#` starts a comment. Addresses and values can be numbers or, afte
 gbarun ROM -i [--symbols NM.txt] [--map LINK.map] [--save FILE] [--rtc MS] [--stub FILE]
 ```
 
-Reads one command per line from stdin and answers each with exactly one line: `OK [values]`, `FAIL got=.. want=..`, `TIMEOUT frames=N what` (a wait ran out; the emulator stays where it is) or `ERR reason` (nothing was changed). It starts with `READY gbarun 2 mgba=<version> mcore=<size> rom=<md5>`. The regression suite (`tools/regress/`) drives the game this way. `NM.txt` is the output of `arm-none-eabi-nm`, with or without `-S`. With `--map`, `NAME@file.o` is the definition in that object file; a name that two files define is an error without it.
+Reads one command per line from stdin and answers each with exactly one line: `OK [values]`, `FAIL got=.. want=..`, `TIMEOUT frames=N what` (a wait ran out; the emulator stays where it is) or `ERR reason` (nothing was changed; also for an argument too many, as a path with a space gives, and for a file that can't be written). It starts with `READY gbarun 2 mgba=<version> mcore=<size> rom=<md5>`. The regression suite (`tools/regress/`) drives the game this way. `NM.txt` is the output of `arm-none-eabi-nm`, with or without `-S`. With `--map`, `NAME@file.o` is the definition in that object file; a name that two files define is an error without it.
 
 All script commands above work here too. These are new, and also work in scripts (where `FAIL`, `TIMEOUT` and `ERR` fail the run):
 
