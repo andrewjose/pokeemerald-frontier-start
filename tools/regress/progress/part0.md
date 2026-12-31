@@ -15,3 +15,4 @@
 | 0.9 offline | done | this | `run.sh --only HAR-01,HAR-02,HAR-06 --force` | 4 PASS | |
 | 0.10 mutate.py, MUT-87 | done | this | `run.sh --mutants MUT-87` | killed by SPD-28 | OPT-01[R BOOST] joins when part 2 is built |
 | 0b HAR-05, HAR-12, HAR-13 over all parts | todo | | `run.sh --only HAR --force` | | written, waits for the other parts' tests |
+| `.gitignore`: `__pycache__/` | done | this | `git ls-files \| grep pyc` | nothing | from part 6: compiled Python files had been committed by several parts and made every rebase conflict |

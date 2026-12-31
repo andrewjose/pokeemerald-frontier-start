@@ -45,3 +45,6 @@ prefabs.json
 /pokeemerald-*.png
 /pokeemerald_modern-*.png
 .porydaw/
+
+# Python bytecode
+__pycache__/
