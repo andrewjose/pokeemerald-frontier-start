@@ -1,0 +1,12 @@
+diff --git a/src/overworld.c b/src/overworld.c
+index 8072ff845..599989a7d 100644
+--- a/src/overworld.c
++++ b/src/overworld.c
+@@ -1541,7 +1541,6 @@ void CB2_NewGame(void)
+     ScriptContext_Init();
+     UnlockPlayerFieldControls();
+     gFieldCallback = FieldCB_ContinueScriptHandleMusic;
+-    ScriptContext_SetupScript(ArchetypeSelect_Script);
+     gFieldCallback2 = NULL;
+     DoMapLoadLoop(&gMain.state);
+     SetFieldVBlankCallback();

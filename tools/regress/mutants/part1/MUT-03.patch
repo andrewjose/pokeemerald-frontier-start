@@ -1,0 +1,13 @@
+diff --git a/src/new_game.c b/src/new_game.c
+index 57c83c3e6..6fbdfdbbc 100644
+--- a/src/new_game.c
++++ b/src/new_game.c
+@@ -219,7 +219,7 @@ void NewGameInitData(void)
+     {
+         u32 badge;
+ 
+-        for (badge = FLAG_BADGE01_GET; badge <= FLAG_BADGE08_GET; badge++)
++        for (badge = FLAG_BADGE01_GET; badge <= FLAG_BADGE01_GET; badge++)
+             FlagSet(badge);
+     }
+     EnableNationalPokedex();

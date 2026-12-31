@@ -1,0 +1,13 @@
+diff --git a/src/option_menu.c b/src/option_menu.c
+index 1c142990b..24da7348e 100644
+--- a/src/option_menu.c
++++ b/src/option_menu.c
+@@ -1125,7 +1125,7 @@ static const struct SettingsPreset sSettingsPresets[] =
+         .frameType = 1,
+         .sound = OPTIONS_SOUND_STEREO,
+         .battleStyle = OPTIONS_BATTLE_STYLE_SET,
+-        .battleSpeed = OPTIONS_BATTLE_SPEED_2X,
++        .battleSpeed = OPTIONS_BATTLE_SPEED_1X,
+         .battleSceneOff = FALSE,
+         .damagePreviewOff = FALSE,
+         .infoScreenOff = FALSE,

@@ -1,0 +1,13 @@
+diff --git a/src/new_game.c b/src/new_game.c
+index 57c83c3e6..44bd78345 100644
+--- a/src/new_game.c
++++ b/src/new_game.c
+@@ -254,7 +254,7 @@ void NewGameInitData(void)
+                 AddPCItem(itemId, 99);
+         }
+         // HMs: 1 of each (HM01..HM08). HMs only stack to 1 in vanilla.
+-        for (itemId = ITEM_HM01; itemId <= ITEM_HM08; itemId++)
++        for (itemId = ITEM_HM01; itemId < ITEM_HM08; itemId++)
+         {
+             if (!AddBagItem(itemId, 1))
+                 AddPCItem(itemId, 1);

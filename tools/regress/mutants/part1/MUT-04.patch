@@ -1,0 +1,13 @@
+diff --git a/src/new_game.c b/src/new_game.c
+index 57c83c3e6..6b00081e8 100644
+--- a/src/new_game.c
++++ b/src/new_game.c
+@@ -284,7 +284,7 @@ void NewGameInitData(void)
+     // x=26, y=40 places the player in the central open area between facilities.
+     SetWarpDestination(MAP_GROUP(MAP_BATTLE_FRONTIER_OUTSIDE_WEST),
+                        MAP_NUM(MAP_BATTLE_FRONTIER_OUTSIDE_WEST),
+-                       WARP_ID_NONE, 26, 40);
++                       WARP_ID_NONE, 26, 41);
+     WarpIntoMap();
+     RunScriptImmediately(EventScript_ResetAllMapFlags);
+     ResetMiniGamesRecords();

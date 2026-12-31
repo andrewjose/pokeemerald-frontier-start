@@ -1,0 +1,84 @@
+[[mutant]]
+id = "MUT-01"
+patch = "MUT-01.patch"
+must_fail = ["NG-02"]
+
+[[mutant]]
+id = "MUT-02"
+patch = "MUT-02.patch"
+must_fail = ["NG-05"]
+
+[[mutant]]
+id = "MUT-03"
+patch = "MUT-03.patch"
+must_fail = ["NG-06", "NG-15"]
+
+[[mutant]]
+id = "MUT-04"
+patch = "MUT-04.patch"
+must_fail = ["NG-08"]
+
+[[mutant]]
+id = "MUT-05"
+patch = "MUT-05.patch"
+must_fail = ["NG-09"]
+
+[[mutant]]
+id = "MUT-06"
+patch = "MUT-06.patch"
+must_fail = ["NG-09"]
+
+[[mutant]]
+id = "MUT-07"
+patch = "MUT-07.patch"
+must_fail = ["PRE-01", "PRE-02", "PRE-03"]
+
+[[mutant]]
+id = "MUT-08"
+patch = "MUT-08.patch"
+must_fail = ["NG-12"]
+
+[[mutant]]
+id = "MUT-09"
+patch = "MUT-09.patch"
+must_fail = ["STY-02"]
+
+[[mutant]]
+id = "MUT-10"
+patch = "MUT-10.patch"
+must_fail = ["NG-01"]
+
+[[mutant]]
+id = "MUT-11"
+patch = "MUT-11.patch"
+must_fail = ["PRE-01"]
+
+[[mutant]]
+id = "MUT-12"
+patch = "MUT-12.patch"
+must_fail = ["PRE-03", "SPD-40"]
+
+[[mutant]]
+id = "MUT-13"
+patch = "MUT-13.patch"
+must_fail = ["PRE-03"]
+
+[[mutant]]
+id = "MUT-20"
+patch = "MUT-20.patch"
+must_fail = ["STY-02[STALL]"]
+
+[[mutant]]
+id = "MUT-21"
+patch = "MUT-21.patch"
+must_fail = ["STY-01"]
+
+[[mutant]]
+id = "MUT-27"
+patch = "MUT-27.patch"
+must_fail = ["TTL-01"]
+
+[[mutant]]
+id = "MUT-28"
+patch = "MUT-28.patch"
+must_fail = ["MNU-01", "MNU-02"]

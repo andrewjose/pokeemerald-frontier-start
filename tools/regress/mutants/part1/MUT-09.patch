@@ -1,0 +1,13 @@
+diff --git a/data/scripts/ArchetypeSelect.inc b/data/scripts/ArchetypeSelect.inc
+index 65454bca2..877a8adc3 100644
+--- a/data/scripts/ArchetypeSelect.inc
++++ b/data/scripts/ArchetypeSelect.inc
+@@ -40,7 +40,7 @@ ArchetypeSelect_ChooseArchetype::
+ 	copyvar VAR_0x8004, VAR_RESULT
+ 
+ @ --- Always L50 spawn party ---
+-	setvar VAR_0x8005, 50
++	setvar VAR_0x8005, 100
+ 
+ @ --- Build the party and load the preset boxes (baked into the ROM since v1.38, so no wait) ---
+ 	special GivePresetPartyAndFillBoxes

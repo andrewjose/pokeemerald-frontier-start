@@ -1,0 +1,13 @@
+diff --git a/src/new_game.c b/src/new_game.c
+index 57c83c3e6..e71e14f5d 100644
+--- a/src/new_game.c
++++ b/src/new_game.c
+@@ -243,7 +243,7 @@ void NewGameInitData(void)
+         {
+             if (GetItemPocket(itemId) != POCKET_BERRIES)
+                 continue;
+-            qty = 900;
++            qty = 90;
+             if (!AddBagItem(itemId, qty))
+                 AddPCItem(itemId, qty);
+         }

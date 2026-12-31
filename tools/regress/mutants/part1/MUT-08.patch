@@ -1,0 +1,13 @@
+diff --git a/data/scripts/ArchetypeSelect.inc b/data/scripts/ArchetypeSelect.inc
+index 65454bca2..7be3b5113 100644
+--- a/data/scripts/ArchetypeSelect.inc
++++ b/data/scripts/ArchetypeSelect.inc
+@@ -25,7 +25,7 @@ ArchetypeSelect_Script::
+ ArchetypeSelect_ChoosePreset::
+ 	message ArchetypeSelect_Text_PresetAsk
+ 	waitmessage
+-	multichoicedefault 0, 0, MULTI_SETTINGS_PRESET, 1, FALSE
++	multichoicedefault 0, 0, MULTI_SETTINGS_PRESET, 0, FALSE
+ 	goto_if_eq VAR_RESULT, MULTI_B_PRESSED, ArchetypeSelect_ChoosePreset
+ 	copyvar VAR_0x8004, VAR_RESULT
+ 	special ApplySettingsPreset

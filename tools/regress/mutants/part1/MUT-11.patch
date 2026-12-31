@@ -1,0 +1,13 @@
+diff --git a/src/option_menu.c b/src/option_menu.c
+index 1c142990b..0b32cd00c 100644
+--- a/src/option_menu.c
++++ b/src/option_menu.c
+@@ -1097,7 +1097,7 @@ static const struct SettingsPreset sSettingsPresets[] =
+         .damagePreviewOff = TRUE,
+         .infoScreenOff = TRUE,
+         .editOff = TRUE,
+-        .tutorsCostBP = TRUE,
++        .tutorsCostBP = FALSE,
+         .factoryIVVanilla = TRUE,
+         .keepStreak = FALSE,
+     },

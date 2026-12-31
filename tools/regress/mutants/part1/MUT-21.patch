@@ -1,0 +1,13 @@
+diff --git a/src/preset_parties.c b/src/preset_parties.c
+index 97cfb036d..034b28c64 100644
+--- a/src/preset_parties.c
++++ b/src/preset_parties.c
+@@ -784,7 +784,7 @@ static void FillPartyRecommended(void)
+     static const u8 sRecommendedSlots[PARTY_SIZE] = {
+         0,   /* Latios Timid          */
+         1,   /* Metagross Adamant     */
+-        2,   /* Swampert Brave        */
++        3,   /* Swampert Brave        */
+         7,   /* Salamence Adamant     */
+         8,   /* Snorlax Careful       */
+         9,   /* Suicune Bold          */

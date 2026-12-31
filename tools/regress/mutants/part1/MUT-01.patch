@@ -1,0 +1,13 @@
+diff --git a/src/main_menu.c b/src/main_menu.c
+index b9af3727d..e4e8e11b8 100644
+--- a/src/main_menu.c
++++ b/src/main_menu.c
+@@ -1325,7 +1325,7 @@ static void Task_NewGameBirchSpeech_WaitToShowBirch(u8 taskId)
+         gTasks[taskId].tPlayerGender = MALE;
+         NewGameBirchSpeech_StartFadeInTarget1OutTarget2(taskId, 2);
+         NewGameBirchSpeech_StartFadePlatformOut(taskId, 1);
+-        gTasks[taskId].func = Task_NewGameBirchSpeech_WaitForPlayerFadeIn;
++        gTasks[taskId].func = Task_NewGameBirchSpeech_WaitForSpriteFadeInWelcome;
+     }
+ }
+ 

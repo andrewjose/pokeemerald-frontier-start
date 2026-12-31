@@ -1,0 +1,12 @@
+diff --git a/src/new_game.c b/src/new_game.c
+index 57c83c3e6..5b1185852 100644
+--- a/src/new_game.c
++++ b/src/new_game.c
+@@ -202,7 +202,6 @@ void NewGameInitData(void)
+     // --- Battle Frontier Start Mod ---
+     // Flags: bypass Birch intro, unlock Frontier, enable start menu options.
+     FlagSet(FLAG_SYS_GAME_CLEAR);              // treated as post-game save
+-    FlagSet(FLAG_SYS_FRONTIER_PASS);           // player has the Frontier Pass
+     FlagSet(FLAG_SYS_POKEMON_GET);             // enables POKEMON in the start menu
+     FlagSet(FLAG_SYS_POKEDEX_GET);             // enables POKEDEX in the start menu
+     FlagSet(FLAG_SYS_POKENAV_GET);             // enables POKENAV in the start menu

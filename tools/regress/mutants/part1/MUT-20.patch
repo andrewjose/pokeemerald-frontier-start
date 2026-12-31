@@ -1,0 +1,13 @@
+diff --git a/src/preset_parties.c b/src/preset_parties.c
+index 97cfb036d..074f4bdfa 100644
+--- a/src/preset_parties.c
++++ b/src/preset_parties.c
+@@ -758,7 +758,7 @@ static void FillPartyFromBox(u8 boxId);
+ static const u8 sMenuToArchetype[] = {
+     ARCHETYPE_RECOMMENDED,  /* 0 */
+     ARCHETYPE_OFFENSE,      /* 1 */
+-    ARCHETYPE_STALL,        /* 2 */
++    ARCHETYPE_BALANCED,     /* 2 */
+     ARCHETYPE_SPEED,        /* 3 */
+     ARCHETYPE_TRICKROOM,    /* 4 */
+     ARCHETYPE_RAIN,         /* 5 */
