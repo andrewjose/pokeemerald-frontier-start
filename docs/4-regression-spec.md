@@ -252,7 +252,7 @@ Small fixes in the same change, all additive: every `fopen` result is checked (`
 | `route.py` | Breadth-first path finding on `gBackupMapLayout` with live object positions (section 7.9). |
 | `battle.py` | A battle player on top of `battle`: choose move N, target, switch, use item, open the info screen. `speedcmp()` wraps `Battle` and `compare()` imported from `battle_speed.py`. |
 | `journal.py`, `report.py` | Section 14. |
-| `registry.py` | Test declaration: ID, name, priority, tier, part, cases, `xfail(bug)`, `needs(input)`. Each test also declares every file it reads (drivers, fixtures, party files, source files, the ELF, the map, `docs/4-regression-spec.md`); `lib/` refuses to open an undeclared file, and section 14 hashes the declared ones. `run.sh --list` prints the table. A test of this document that is missing from the registry, or the reverse, is an ERROR, but only for parts marked built in `progress/` (section 13), so a half-built suite can be green. |
+| `registry.py` | Test declaration: ID, name, priority, tier, part, cases, `xfail(bug)`, `needs(input)`. Each test also declares every file it reads (drivers, fixtures, party files, source files, the ELF, the map, `docs/4-regression-spec.md`); `lib/` refuses to open an undeclared file, and section 14 hashes the declared ones. A test that runs other tests (HAR-05, HAR-12, CAN) names them in `runs`, and what those declare counts for it too. `run.sh --list` prints the table. A test of this document that is missing from the registry, or the reverse, is an ERROR, but only for parts marked built in `progress/` (section 13), so a half-built suite can be green. |
 
 ### 5.4 Offsets
 
@@ -851,11 +851,11 @@ The check must not import `tools/pokedaisy/fill_table.py`: it reads the ROM byte
 
 ### 8.12 Part 11: canaries (CAN)
 
-Each canary runs one existing test against an input that was broken on purpose and passes only if that test reports FAIL. ROM canaries patch a copy of the ROM in `<work>/canary/` (the ELF and map are copied next to it) and run the test with `--rom-dir`; the save canary uses `--fixture`. The first bytes of an external function are replaced by "return 0" (`00 20 70 47`) or "return" (`70 47`). No rebuild. Section 11 has the full mutation run.
+Each canary runs one existing test against an input that was broken on purpose and passes only if that test reports FAIL with the message that this damage gives (a ROM that doesn't start would prove nothing). ROM canaries patch a copy of the ROM in `<work>/canary/` (the ELF and map are copied next to it) and run the test with `--rom-dir`; the save canary uses `--fixture`. The first bytes of an external function are replaced by "return 0" (`00 20 70 47`) or "return" (`70 47`). No rebuild. Section 11 has the full mutation run.
 
 | ID | Name | Setup | Steps | Check | Pri | Tier | Cases |
 |---|---|---|---|---|---|---|---|
-| CAN-01 | Losing the sound-start stop is noticed | `IsSoundStartPending` returns 0 | `battle_speed.py --only battles --seeds 1` | `sound 1234abcd` FAILs [confirm] | P0 | R/q | |
+| CAN-01 | Losing the sound-start stop is noticed | `IsSoundStartPending` returns 0 | `battle_speed.py --only battles --seeds 1` | `double 1234abcd` and `multi 1234abcd` FAIL: at 2x and 3x each loses one cry. (`single` and `sound 1234abcd`, where one Pokemon at a time is sent out, lose none and pass.) | P0 | R/q | |
 | CAN-02 | A prompt left on at the menu is noticed | `PlayerControllerWantsInput` returns 0 | `--only boost` | `prompt at 1x, boost 3x` FAILs: it expects the plain border at the action menu (`src/battle_speed.c:275`) [src] | P0 | R/q | |
 | CAN-03 | A slow transition is noticed | `IsBattleTransitionAnimating` returns 0 | `--only opening` | `transition and intro slide` FAILs | P0 | R/q | |
 | CAN-04 | A wrong table address is noticed | one address word in the PKDAISY table + 4 | PKD-03 | FAIL | P0 | S/q | |
@@ -1156,7 +1156,7 @@ Until each of these is confirmed, the row that depends on it reports ERROR with 
 | 9 | Brain triggers with the preset streaks | BRN-01 |
 | 10 | `lostStarts` at 2x and 3x is not above its 1x value. **Confirmed**: 0 at every speed in SPX-02's battle. | SPX-02 |
 | 11 | Where to write `gRngValue` so a chosen transition is drawn. **Confirmed**: at the first instruction of `GetSpecialBattleTransition`, for one draw. | SPX-11, XFC-03 |
-| 12 | Which tests the uncertain mutants and canaries kill: MUT-47 (INF-13[f], confirmed), MUT-51 to MUT-53 (section 11.2, confirmed), MUT-94 (BOX-08, confirmed: CONTINUE still works), CAN-01. Replace any that survive. | section 11 |
+| 12 | Which tests the uncertain mutants and canaries kill: MUT-47 (INF-13[f], confirmed), MUT-51 to MUT-53 (section 11.2, confirmed), MUT-94 (BOX-08, confirmed: CONTINUE still works), CAN-01 (confirmed, but it is the double and multi battles that lose a cry, not the sound battle). Replace any that survive. | section 11 |
 | 13 | SPX-12's set-inclusion check of the circles transition holds at 3x. **Confirmed** for all 8 circles transitions, over the whole picture. | SPX-12 |
 | 14 | The v1.46 ROM's new game needs the same presses as v1.48's `newgame.txt` | SAV-04 fixture |
 | 15 | mGBA passes the game's debug output to `logs` | `logs` (optional) |
