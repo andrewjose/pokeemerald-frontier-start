@@ -249,3 +249,9 @@ In each of the seven lobbies' `EventScript_QuitWithoutSaving`, after the "didn't
 - `MULTI_ARCHETYPE_LEVEL` and the `GivePresetParty_*` specials are unused leftovers.
 - The baked boxes depend on `struct BoxPokemon` and the substruct layout. Any change to the box fillers needs a re-bake (above).
 - The hack uses vanilla flags `0x27`–`0x2B`. Other hacks that use the same "unused" flags will collide.
+
+## Regression suite
+
+`tools/regress/` plays `pokeemerald_modern.gba`, and for step counts the `BATTLE_SPEED_STATS` ROM, through `gbarun -i`, linked to a vendored libmgba 0.10.2 with a fixed cartridge clock. Addresses come from the ELF, and from the link map where two objects define the same static. Public struct offsets come from a probe compiled with the ROM's flags; those of structs private to a `.c` file are tables in `offsets/private/` that have to be kept by hand. A THUMB stub in scratch EWRAM (`0x0203F800`) calls game functions from inside the main loop through `gMain.callback1`. Random results are pinned by writing `gRngValue` right before the draw. Savestates are cached per ROM MD5 and harness hash.
+
+Before a release, and after touching anything above: `bash tools/regress/run.sh`. After changing a test, also `--mutants` with its part: each patch in `mutants/` must still make the tests it names fail. New fields in the save blocks or in `sInfo`, `sEd` or `sBars` need their offsets updated, or HAR-08 and the tests that read them fail. How to run it, read the result and add a test is in [tools/regress/README.md](../tools/regress/README.md); every test, the memory map they use and the suspected bugs are in [4-regression-spec.md](4-regression-spec.md).

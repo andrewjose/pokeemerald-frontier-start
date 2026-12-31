@@ -106,4 +106,12 @@ If you turn the GBA off mid-challenge without saving, Emerald notices on the nex
 - The ROM no longer matches retail, so pret's `make compare` can't be used as a regression test.
 - Unused flags and spare bits are a finite resource. The hack documents each one it uses in `include/constants/flags.h` and `include/global.h`.
 
+## The regression suite
+
+There are no unit tests, because hardly any of this code runs without the console around it. `tools/regress/` tests the built ROM from the outside instead, for every feature described here. A Python harness drives an emulator library: it presses buttons, waits for the game to reach a state (never for a guessed number of frames), and then reads the game's variables by their symbol names. What a value should be comes from the spec, from the ROM's own data or from a second implementation of the formula in Python, never from an earlier run.
+
+Results are cached the way a build system caches objects, by a hash of everything that could change them, so an interrupted run continues and a second run is cheap. Known bugs stay in the suite as expected failures. The tests are tested too: every run includes a few with a deliberately damaged ROM or save, and `--mutants` breaks the source in one small way at a time and requires the right tests to fail.
+
+Run it after any change to the game. [tools/regress/README.md](../tools/regress/README.md) says how, and [4-regression-spec.md](4-regression-spec.md) describes each test.
+
 The deep technical details (exact functions, files, hooks and data layouts) are in [3-technical.md](3-technical.md).

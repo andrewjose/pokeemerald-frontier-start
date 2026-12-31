@@ -73,3 +73,9 @@ Every change the hack makes to how the game plays can be switched back:
 
 - R + START on the map opens a debug menu (warping, items, flags and more).
 - The hack needs a new game. Loading an old Emerald save won't give you the Frontier start.
+
+## How it's tested
+
+The hack comes with a set of automatic checks. A computer plays the game by itself in an emulator with no screen: it starts new games, goes through the OPTION menu, edits Pokémon, opens the L+R screen in battle, plays in all seven facilities and loads saves from older versions. After each step it looks into the game's memory to see whether the right thing happened. What it can't judge is how the game looks and sounds, so people playing it still find things it never will.
+
+You don't need any of this to play. If you want to run it, or change the hack yourself, start with the [regression suite's page](../tools/regress/README.md).

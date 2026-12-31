@@ -110,3 +110,7 @@ tools/headless/battle_speed.py pokeemerald_modern_stats.gba --out build/battle_s
 - **Two kinds of bytes in `gBattleMons`** are ignored because the game never sets them: the one at 0x23 and a nickname's bytes after its end.
 - **The statistics build** counts step costs in scanlines (228 to a frame), dropped frames and sound starts in `gBattleSpeedStats` (`include/battle_speed.h`). On real hardware, read them with R + START on the map, Utilities, Battle Speed (last entry); showing them starts the count again. Dropped frames may not exceed 1.5 times those of the same battle at 1x for 2x, and 1.75 times for 3x.
 - **`fixtures/`** has battery saves from older versions, made with NEW GAME and one save: `v1.48-save.gz` from the v1.48 ROM and `v1.46-gcc-save.gz` from v1.46's source built with `make modern`. The released v1.46 ROM was built with agbcc; a save from that one is still missing.
+
+## Regression suite
+
+[`tools/regress/`](../regress/README.md) is built on `gbarun`'s interactive mode. It runs the smoke test and the battle speed tests above, and adds tests for the rest of the hack: the new game, OPTION, the boxes and the editor, the L+R screen and damage calculator, the seven facilities, old saves and the PokeDaisy table. It works offline and continues after an interruption. For a full check run `bash tools/regress/run.sh`; its README says how to set it up. A change to `gbarun.c` changes what all of its tests run on, so run it then too.
