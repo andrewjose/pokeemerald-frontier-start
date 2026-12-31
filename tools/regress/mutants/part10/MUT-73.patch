@@ -1,0 +1,13 @@
+diff --git a/tools/pokedaisy/symbols.txt b/tools/pokedaisy/symbols.txt
+index 2853113dd..e0125d6e4 100644
+--- a/tools/pokedaisy/symbols.txt
++++ b/tools/pokedaisy/symbols.txt
+@@ -50,7 +50,7 @@ PARTY_ITEMS.useFuncs.2 ItemUseOutOfBattle_PPUp
+ PARTY_ITEMS.useFuncs.3 ItemUseOutOfBattle_Repel
+ PC.setupScript ScriptContext_SetupScript
+ PC.specials gSpecials
+-PC.pcFn ShowPokemonStorageSystemPC|thumb
++PC.pcFn ShowPokemonStorageSystemPC
+ POKEDEX.entries gPokedexEntries
+ POKEDEX.frontPics gMonFrontPicTable
+ POKEDEX.palettes gMonPaletteTable

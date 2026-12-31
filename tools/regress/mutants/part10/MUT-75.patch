@@ -1,0 +1,13 @@
+diff --git a/tools/pokedaisy/symbols.txt b/tools/pokedaisy/symbols.txt
+index 2853113dd..8e3cbceb3 100644
+--- a/tools/pokedaisy/symbols.txt
++++ b/tools/pokedaisy/symbols.txt
+@@ -21,7 +21,7 @@ config.monIconPaletteIndices gMonIconPaletteIndices
+ config.monIconPaletteTable gMonIconPaletteTable
+ config.itemIconTable gItemIconTable
+ config.battlerControllerFuncs gBattlerControllerFuncs
+-config.handleInputChooseAction HandleInputChooseAction@battle_controller_player.o
++config.handleInputChooseAction HandleInputChooseAction
+ config.handleInputChooseMove HandleInputChooseMove
+ config.completeWhenChoseItem CompleteWhenChoseItem
+ config.waitForMonSelection WaitForMonSelection

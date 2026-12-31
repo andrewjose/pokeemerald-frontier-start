@@ -1,0 +1,12 @@
+diff --git a/Makefile b/Makefile
+index c9e34b95f..f28186e0d 100644
+--- a/Makefile
++++ b/Makefile
+@@ -401,7 +401,6 @@ $(ELF): $(LD_SCRIPT) $(LD_SCRIPT_DEPS) $(OBJS) libagbsyscall
+ # Builds the rom from the elf file
+ $(ROM): $(ELF)
+ 	$(OBJCOPY) -O binary $< $@
+-	NM=$(PREFIX)nm python3 tools/pokedaisy/fill_table.py $@ $< $(MAP)
+ 	$(FIX) $@ -p --silent
+ 
+ # Symbol file (`make syms`)

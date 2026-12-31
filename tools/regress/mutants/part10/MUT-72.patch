@@ -1,0 +1,13 @@
+diff --git a/tools/pokedaisy/symbols.txt b/tools/pokedaisy/symbols.txt
+index 2853113dd..33972bfc4 100644
+--- a/tools/pokedaisy/symbols.txt
++++ b/tools/pokedaisy/symbols.txt
+@@ -76,7 +76,7 @@ FLY.getMapsecType GetMapsecType
+ FLY.fadeScreen FadeScreen
+ FLY.lockControls LockPlayerFieldControls
+ FLY.unlockControls UnlockPlayerFieldControls
+-FLY.partyMenuSlotId gPartyMenu+0x9
++FLY.partyMenuSlotId gPartyMenu+0x8
+ FLY.destinations sMapHealLocations
+ FLIGHT.objectEvents gObjectEvents
+ FLIGHT.playerAvatar gPlayerAvatar
