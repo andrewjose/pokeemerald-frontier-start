@@ -803,7 +803,7 @@ Uses the drivers of parts 6 and 7. KEEP STREAK setup, per facility: in the lobby
 
 ### 8.10 Part 9: saves (SAV)
 
-**Field set** compared between `sav.py`'s reading of a file and RAM after CONTINUE: name, trainer ID, gender; location and position; party count and the 600 party bytes; current box, 14 boxes, names, wallpapers; stored options (bits 0 to 13 of the options word unchanged); all flag bytes; vars except the temporary ones (0x4000 to 0x400F); `SB2+0xCA8` to `0xF2B`; money and all bag pockets after decrypting. Allowed to differ: encryption key, play time (not lower), object events [confirm that the list is complete on the first run]. Expected values come from the file through `sav.py`, never from an earlier run of the ROM, so a moved field can't hide in a same-ROM round trip.
+**Field set** compared between `sav.py`'s reading of a file and RAM after CONTINUE: name, trainer ID, gender; location and position; party count and the 600 party bytes; current box, 14 boxes, names, wallpapers; stored options (bits 0 to 13 of the options word unchanged); all flag bytes (but the TV flag below); vars except the temporary ones (0x4000 to 0x400F); `SB2+0xCA8` to `0xF2B`; money and all bag pockets after decrypting. CONTINUE itself changes the following, measured with both fixtures, and nothing else in the three blocks may differ: the encryption key, and with it the raw bytes of money, coins, bags, berry powder and the game statistics (their decrypted values are compared); the play time (not lower); the stored view of the map (`SB1+0x34` to `0x233`, used once and cleared); object events and their templates (`SB1+0xA30` to `0x126F`, loaded again with the map); the flag `FLAG_SYS_TV_WATCH` (0x891), which every map load sets; the TV shows (`SB1+0x27CC` to `0x2B4F`: today's rival trainer goes on air). Expected values come from the file through `sav.py`, never from an earlier run of the ROM, so a moved field can't hide in a same-ROM round trip.
 
 **Fixtures.**
 
@@ -1158,7 +1158,7 @@ Until each of these is confirmed, the row that depends on it reports ERROR with 
 | 13 | SPX-12's set-inclusion check of the circles transition holds at 3x | SPX-12 |
 | 14 | The v1.46 ROM's new game needs the same presses as v1.48's `newgame.txt` | SAV-04 fixture |
 | 15 | mGBA passes the game's debug output to `logs` | `logs` (optional) |
-| 16 | The complete list of fields allowed to differ after CONTINUE | SAV field set |
+| 16 | Confirmed: the list of fields allowed to differ after CONTINUE is in section 8.10 | SAV field set |
 | 17 | Choosing FLY with eight badges opens the fly map from the Frontier | NG-16 |
 | 18 | The MD5 of the ROM built from `bd0047a87` (not recorded anywhere yet) and real run times, written back into section 1 | summary |
 

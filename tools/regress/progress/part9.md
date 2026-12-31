@@ -1,0 +1,8 @@
+# Part 9: saves. built: no
+
+| step | status | commit | verify command | verified result | note |
+|---|---|---|---|---|---|
+| 9.1 SAV-01 to SAV-06, SAV-08, SAV-11 to SAV-13 | done | this | `run.sh --only SAV --force` | 11 PASS, 3 SKIP (no v1.46 release save or ROM here) | Section 15, 16: the list was not complete; the measured one is in section 8.10. SAV-04, SAV-05[v1.46-rel] and SAV-12 were tried in a scratch run with stand-ins (the v1.48 ROM without its ELF, a save made with it) and passed. |
+| 9.2 make_fixture.py | done | this | `run.sh --make-fixture v1.46-rel` (says what is missing without the ROM) | exit 2 | With the v1.48 ROM and no ELF it makes a save whose every field equals `v1.48-save.gz`, trainer ID included. Section 15, 14 stays open until Andrew runs it with v1.46. |
+| 9.3 SAV-07, SAV-09, SAV-10 | todo | | `run.sh --only SAV-07,SAV-09,SAV-10 --force` | | need `drivers/tower.py` of part 6 |
+| 9.4 MUT-69 to MUT-71 | doing | | `run.sh --mutants part9` | | patches written; SAV-07 is still missing |

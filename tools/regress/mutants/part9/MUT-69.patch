@@ -1,0 +1,12 @@
+diff --git a/include/global.h b/include/global.h
+index 64b861378..a6a89a961 100644
+--- a/include/global.h
++++ b/include/global.h
+@@ -527,6 +527,7 @@ struct SaveBlock2
+              u16 optionsBattleSpeed:2;      // OPTIONS_BATTLE_SPEED_[1X/2X/3X]; Frontier battles only
+     /*0x16*/ u8 optionsBoost2x:1;          // Hold R in a Frontier battle: 0 = 3x (older saves), 1 = 2x
+              //u8 padding2:7;
++             u32 mutant;
+     /*0x18*/ struct Pokedex pokedex;
+     /*0x90*/ u8 filler_90[0x8];
+     /*0x98*/ struct Time localTimeOffset;

@@ -1,0 +1,13 @@
+diff --git a/src/save.c b/src/save.c
+index 3f519fb98..064f54e5c 100644
+--- a/src/save.c
++++ b/src/save.c
+@@ -683,7 +683,7 @@ static u16 CalculateChecksum(void *data, u16 size)
+         data += sizeof(u32);
+     }
+ 
+-    return ((checksum >> 16) + checksum);
++    return (checksum >> 16);
+ }
+ 
+ static void UpdateSaveAddresses(void)

@@ -1,0 +1,14 @@
+[[mutant]]
+id = "MUT-69"
+patch = "MUT-69.patch"
+must_fail = ["SAV-02", "SAV-03", "SAV-07"]
+
+[[mutant]]
+id = "MUT-70"
+patch = "MUT-70.patch"
+must_fail = ["SAV-02", "SAV-06"]
+
+[[mutant]]
+id = "MUT-71"
+patch = "MUT-71.patch"
+must_fail = ["SAV-07", "OPT-03", "SPD-26"]
