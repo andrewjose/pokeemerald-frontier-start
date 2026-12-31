@@ -1,0 +1,12 @@
+diff --git a/src/pokemon.c b/src/pokemon.c
+index 6a564d6c2..3129e44fe 100644
+--- a/src/pokemon.c
++++ b/src/pokemon.c
+@@ -3570,7 +3570,6 @@ void SetBoxMonPersonalityAndOtId(struct BoxPokemon *boxMon, u32 personality, u32
+     for (i = 0; i < 4; i++)
+         *GetSubstruct(boxMon, boxMon->personality, i) = substructs[i];
+     boxMon->checksum = CalculateBoxMonChecksum(boxMon);
+-    EncryptBoxMon(boxMon);
+ }
+ 
+ #define SUBSTRUCT_CASE(n, v1, v2, v3, v4)                               \

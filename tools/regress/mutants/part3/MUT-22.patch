@@ -1,0 +1,13 @@
+diff --git a/src/preset_parties.c b/src/preset_parties.c
+index 97cfb036d..17a1171f1 100644
+--- a/src/preset_parties.c
++++ b/src/preset_parties.c
+@@ -849,7 +849,7 @@ static void LoadBakedBoxes(void)
+         personality = mon->personality;
+         if (IsShinyOtIdPersonality(BAKED_OT_ID, personality))
+             personality = GetShinyPersonalityForOtId(personality, otId);
+-        SetBoxMonPersonalityAndOtId(mon, personality, otId);
++        SetBoxMonPersonalityAndOtId(mon, personality, BAKED_OT_ID);
+         SetBoxMonData(mon, MON_DATA_OT_NAME, gSaveBlock2Ptr->playerName);
+         SetBoxMonData(mon, MON_DATA_OT_GENDER, &gSaveBlock2Ptr->playerGender);
+     }

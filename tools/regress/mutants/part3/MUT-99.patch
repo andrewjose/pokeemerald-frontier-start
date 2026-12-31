@@ -1,0 +1,12 @@
+diff --git a/src/pokemon_editor.c b/src/pokemon_editor.c
+index a5334c249..c15c10eaf 100644
+--- a/src/pokemon_editor.c
++++ b/src/pokemon_editor.c
+@@ -871,7 +871,6 @@ static void SetMoveInSlot(u8 index, u16 move)
+         else
+         {
+             slots[index].move = move;
+-            slots[index].pp = MaxPPForSlot(&slots[index], index);
+         }
+     }
+     WriteMoveSlots(slots);

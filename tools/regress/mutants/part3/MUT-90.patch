@@ -1,0 +1,13 @@
+diff --git a/src/pokemon_editor.c b/src/pokemon_editor.c
+index a5334c249..6ad037c3a 100644
+--- a/src/pokemon_editor.c
++++ b/src/pokemon_editor.c
+@@ -2715,7 +2715,7 @@ static void ActivateCell(u8 taskId)
+             return;
+         }
+         PlaySE(SE_SELECT);
+-        SetPersonalityTraits(GetEditorNature(), GetMonGender(mon) == MON_MALE ? MON_FEMALE : MON_MALE, IsMonShiny(mon));
++        SetPersonalityTraits(GetEditorNature(), GetMonGender(mon), IsMonShiny(mon));
+         RefreshIcons();
+         DrawCell(cell);
+         CopyGfx(WIN_LEFT);

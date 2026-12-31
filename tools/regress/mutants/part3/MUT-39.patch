@@ -1,0 +1,13 @@
+diff --git a/src/pokemon_editor.c b/src/pokemon_editor.c
+index a5334c249..9b938727b 100644
+--- a/src/pokemon_editor.c
++++ b/src/pokemon_editor.c
+@@ -435,8 +435,6 @@ bool8 PokemonEditor_IsAllowed(void)
+ {
+     if (InBattlePyramid_() || InBattlePike())
+         return FALSE;
+-    if (FlagGet(FLAG_OPT_EDIT_OFF)) // v1.39: OPTION > EDIT MENU
+-        return FALSE;
+     return TRUE;
+ }
+ 

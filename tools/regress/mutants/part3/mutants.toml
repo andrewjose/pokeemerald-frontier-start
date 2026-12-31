@@ -1,0 +1,64 @@
+[[mutant]]
+id = "MUT-22"
+patch = "MUT-22.patch"
+must_fail = ["BOX-03"]
+
+[[mutant]]
+id = "MUT-23"
+patch = "MUT-23.patch"
+must_fail = ["BOX-03"]
+
+[[mutant]]
+id = "MUT-24"
+patch = "MUT-24.patch"
+must_fail = ["BOX-06"]
+
+[[mutant]]
+id = "MUT-25"
+patch = "MUT-25.patch"
+must_fail = ["BOX-03"]
+
+[[mutant]]
+id = "MUT-26"
+patch = "MUT-26.patch"
+must_fail = ["BOX-01"]
+
+[[mutant]]
+id = "MUT-39"
+patch = "MUT-39.patch"
+must_fail = ["EDT-10"]
+
+[[mutant]]
+id = "MUT-40"
+patch = "MUT-40.patch"
+must_fail = ["EDT-11[Pike]", "PIK-05"]
+
+[[mutant]]
+id = "MUT-41"
+patch = "MUT-41.patch"
+must_fail = ["EDT-06[EV]"]
+
+[[mutant]]
+id = "MUT-89"
+patch = "MUT-89.patch"
+must_fail = ["EDT-15[BALL]"]
+
+[[mutant]]
+id = "MUT-90"
+patch = "MUT-90.patch"
+must_fail = ["EDT-04"]
+
+[[mutant]]
+id = "MUT-91"
+patch = "MUT-91.patch"
+must_fail = ["EDT-09[MAX IV]"]
+
+[[mutant]]
+id = "MUT-94"
+patch = "MUT-94.patch"
+must_fail = ["BOX-08"]
+
+[[mutant]]
+id = "MUT-99"
+patch = "MUT-99.patch"
+must_fail = ["EDT-08[new move]"]

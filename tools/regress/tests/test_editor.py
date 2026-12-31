@@ -13,7 +13,7 @@ from states import state
 
 PART = 3
 PARTY = 'tools/headless/parties/edit_party.txt'
-FILES = [PARTY, 'tools/regress/offsets/private/pokemon_editor.json']
+FILES = [PARTY]
 SNORLAX, PIKACHU, STARMIE, GENGAR = range(4)  # slots of the party file: 1 in 8 female, 1 in 2, no gender, PP Ups
 PP_UPS = {GENGAR: (2, 1, 3, 0)}
 NAVIGATE, NUMBER, LIST, PROMPT = range(4)  # sEd->state

@@ -1,0 +1,13 @@
+diff --git a/src/pokemon_editor.c b/src/pokemon_editor.c
+index a5334c249..a9fcf58f9 100644
+--- a/src/pokemon_editor.c
++++ b/src/pokemon_editor.c
+@@ -1377,7 +1377,7 @@ static void ApplyPick(void)
+         SetMonData(Work(), MON_DATA_HELD_ITEM, &value);
+         break;
+     case PICK_BALL:
+-        SetMonData(Work(), MON_DATA_POKEBALL, &value);
++        SetMonData(Work(), MON_DATA_HELD_ITEM, &value);
+         break;
+     case PICK_HPTYPE:
+         SetHiddenPowerType(id);

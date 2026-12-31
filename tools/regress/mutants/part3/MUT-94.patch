@@ -1,0 +1,13 @@
+diff --git a/src/save.c b/src/save.c
+index 3f519fb98..b3c03e579 100644
+--- a/src/save.c
++++ b/src/save.c
+@@ -504,7 +504,7 @@ static u8 CopySaveSlotData(u16 sectorId, struct SaveSectorLocation *locations)
+         if (gReadWriteSector->signature == SECTOR_SIGNATURE && gReadWriteSector->checksum == checksum)
+         {
+             u16 j;
+-            for (j = 0; j < locations[id].size; j++)
++            for (j = 0; j < locations[id].size - 4; j++)
+                 ((u8 *)locations[id].data)[j] = gReadWriteSector->data[j];
+         }
+     }

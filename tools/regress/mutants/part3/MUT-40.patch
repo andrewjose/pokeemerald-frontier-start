@@ -1,0 +1,13 @@
+diff --git a/src/pokemon_editor.c b/src/pokemon_editor.c
+index a5334c249..6851e4919 100644
+--- a/src/pokemon_editor.c
++++ b/src/pokemon_editor.c
+@@ -433,7 +433,7 @@ static const u8 sColor_Label[]  = {COLOR_WHITE, COLOR_MID_GRAY, COLOR_LIGHT_GRAY
+ 
+ bool8 PokemonEditor_IsAllowed(void)
+ {
+-    if (InBattlePyramid_() || InBattlePike())
++    if (InBattlePyramid_())
+         return FALSE;
+     if (FlagGet(FLAG_OPT_EDIT_OFF)) // v1.39: OPTION > EDIT MENU
+         return FALSE;

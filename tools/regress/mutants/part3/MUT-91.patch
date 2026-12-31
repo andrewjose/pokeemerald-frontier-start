@@ -1,0 +1,13 @@
+diff --git a/src/pokemon_editor.c b/src/pokemon_editor.c
+index a5334c249..e4426abbc 100644
+--- a/src/pokemon_editor.c
++++ b/src/pokemon_editor.c
+@@ -2757,7 +2757,7 @@ static void ActivateCell(u8 taskId)
+         return;
+     case CELL_MAXIV:
+     {
+-        u32 iv = MAX_PER_STAT_IVS;
++        u32 iv = 30;
+         u8 i;
+         PlaySE(SE_SELECT);
+         for (i = 0; i < NUM_STATS; i++)
