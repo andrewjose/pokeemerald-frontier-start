@@ -1479,7 +1479,7 @@ static void GetNumberSpec(u8 cell, struct NumberSpec *spec)
         spec->large = 10;
     }
     spec->rValue = spec->max;
-    if (cell >= CELL_EV1 && spec->rValue >= 252)
+    if (cell >= CELL_EV1 && cell <= CELL_EV6 && spec->rValue >= 252)
         spec->rValue = 252; // 255 wastes 3 EVs
 }
 

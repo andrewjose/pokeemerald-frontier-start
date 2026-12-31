@@ -112,7 +112,7 @@ void DamageCalc_InitMon(struct DamageCalcMon *calcMon, struct Pokemon *party, u8
     bmon->spAttackIV = GetMonData(mon, MON_DATA_SPATK_IV);
     bmon->spDefenseIV = GetMonData(mon, MON_DATA_SPDEF_IV);
     bmon->abilityNum = GetMonData(mon, MON_DATA_ABILITY_NUM);
-    bmon->ability = GetAbilityBySpecies(bmon->species, bmon->abilityNum);
+    bmon->ability = gSpeciesInfo[bmon->species].abilities[bmon->abilityNum]; // GetAbilityBySpecies writes gLastUsedAbility
     bmon->types[0] = gSpeciesInfo[bmon->species].types[0];
     bmon->types[1] = gSpeciesInfo[bmon->species].types[1];
     bmon->personality = GetMonData(mon, MON_DATA_PERSONALITY);
@@ -219,10 +219,15 @@ static s32 BaseDamage(const struct DamageCalcMon *attacker, const struct DamageC
 {
     struct BattlePokemon atk = attacker->mon;
     struct BattlePokemon def = defender->mon;
+    u16 sideStatus = gSideStatuses[GetBattlerSide(defender->battler)];
     s32 damage;
 
+    // Cmd_removelightscreenreflect: Brick Break breaks the screens on the side facing the user before the damage is worked out
+    if (gBattleMoves[move].effect == EFFECT_BRICK_BREAK && GetBattlerSide(attacker->battler) != GetBattlerSide(defender->battler))
+        sideStatus &= ~(SIDE_STATUS_REFLECT | SIDE_STATUS_LIGHTSCREEN);
+
     gCritMultiplier = critMultiplier;
-    damage = CalculateBaseDamage(&atk, &def, move, gSideStatuses[GetBattlerSide(defender->battler)],
+    damage = CalculateBaseDamage(&atk, &def, move, sideStatus,
                                  power, typeOverride, attacker->battler, defender->battler);
     damage = damage * critMultiplier * dmgMultiplier;
 

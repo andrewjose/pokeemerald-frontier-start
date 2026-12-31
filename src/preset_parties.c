@@ -802,28 +802,28 @@ static void FillPartyRecommended(void)
 }
 
 /* A shiny personality for otId with the same nature, gender and ability as
-   oldPersonality: keep the low byte (gender, ability bit), pick the next byte
-   so the XOR of the halves matches the OT's, and check the nature. */
+   oldPersonality. The low byte (gender, ability bit) stays. The XOR of the
+   halves may differ from the OT's by 0 to 7, and with those 8 values times
+   the 256 next bytes every trainer ID has one with the right nature: checked
+   for all 65536 values of key, 256 low bytes and 25 natures; it takes 80
+   tries at most (docs/5-v150-bugfixes.md). Trying all 8 values before the
+   next byte is what keeps it that short. */
 static u32 GetShinyPersonalityForOtId(u32 oldPersonality, u32 otId)
 {
     u32 key = (otId >> 16) ^ (otId & 0xFFFF);
-    u8 nature = oldPersonality % NUM_NATURES;
-    u32 lo, personality;
+    u32 nature = oldPersonality % NUM_NATURES;
+    u32 lo, i, personality;
 
     for (lo = oldPersonality & 0xFF; lo < 0x10000; lo += 0x100)
     {
-        personality = ((key ^ lo) << 16) | lo;
-        if (personality % NUM_NATURES == nature)
-            return personality;
+        for (i = 0; i < 8; i++)
+        {
+            personality = ((key ^ lo ^ i) << 16) | lo;
+            if (personality % NUM_NATURES == nature)
+                return personality;
+        }
     }
-    // Practically never reached: let the gender byte change, keep the ability bit
-    for (lo = oldPersonality & 1; lo < 0x10000; lo += 2)
-    {
-        personality = ((key ^ lo) << 16) | lo;
-        if (personality % NUM_NATURES == nature)
-            return personality;
-    }
-    return oldPersonality;
+    return oldPersonality; // never reached
 }
 
 /* Copies the baked boxes into the PC and makes them the player's own:

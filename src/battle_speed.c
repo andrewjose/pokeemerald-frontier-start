@@ -121,6 +121,15 @@ static bool32 IsScanlineEffectWaiting(void)
     return gMain.inBattle && !IsBattleIntroSliding();
 }
 
+// The player is choosing something: at a menu of a battler's controller, or at a YES/NO box of the
+// battle script ("Will you change POKeMON?"), which no controller knows about
+static bool32 IsPlayerChoosing(void)
+{
+    if (PlayerControllerWantsInput())
+        return TRUE;
+    return gBattlescriptCurrInstr != NULL && *gBattlescriptCurrInstr == B_SCR_OP_YESNOBOX && gBattleCommunication[0] == 1;
+}
+
 static u32 BaseSpeed(void)
 {
     u32 speed = gSaveBlock2Ptr->optionsBattleSpeed;
@@ -175,7 +184,7 @@ static u32 GetStopReason(u32 now, u32 vblanks)
 {
     if (!IsSpeedPhase())
         return STOP_NOT_IN_BATTLE;
-    if (gMain.inBattle && PlayerControllerWantsInput())
+    if (gMain.inBattle && IsPlayerChoosing())
         return STOP_MENU;
     if (IsScanlineEffectWaiting())
         return STOP_SCANLINE;
@@ -272,7 +281,7 @@ static void UpdateBoostPrompt(void)
         return;
 
     boost = BattleSpeed_BoostAvailable();
-    if (boost != 0 && !PlayerControllerWantsInput())
+    if (boost != 0 && !IsPlayerChoosing())
     {
         tile = PROMPT_TILE + (boost - 2) * 2 * PROMPT_WIDTH;
         if (gMain.heldKeysRaw & R_BUTTON)

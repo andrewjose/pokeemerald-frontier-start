@@ -1679,7 +1679,7 @@ static void GatherPageData(struct InfoPageData *data, u8 side, u8 partyIndex)
     else
     {
         data->active = FALSE;
-        data->ability = GetAbilityBySpecies(data->species, GetMonData(mon, MON_DATA_ABILITY_NUM));
+        data->ability = gSpeciesInfo[data->species].abilities[GetMonData(mon, MON_DATA_ABILITY_NUM)]; // GetAbilityBySpecies writes gLastUsedAbility
         data->item = GetMonData(mon, MON_DATA_HELD_ITEM);
         data->hp = GetMonData(mon, MON_DATA_HP);
         data->maxHp = GetMonData(mon, MON_DATA_MAX_HP);

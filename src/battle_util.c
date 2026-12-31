@@ -3896,16 +3896,6 @@ u8 GetMoveTarget(u16 move, u8 setTarget)
     return targetBattler;
 }
 
-static bool32 IsBattlerModernFatefulEncounter(u8 battler)
-{
-    if (GetBattlerSide(battler) == B_SIDE_OPPONENT)
-        return TRUE;
-    if (GetMonData(&gPlayerParty[gBattlerPartyIndexes[battler]], MON_DATA_SPECIES, NULL) != SPECIES_DEOXYS
-        && GetMonData(&gPlayerParty[gBattlerPartyIndexes[battler]], MON_DATA_SPECIES, NULL) != SPECIES_MEW)
-            return TRUE;
-    return GetMonData(&gPlayerParty[gBattlerPartyIndexes[battler]], MON_DATA_MODERN_FATEFUL_ENCOUNTER, NULL);
-}
-
 u8 IsMonDisobedient(void)
 {
     s32 rnd;
@@ -3917,28 +3907,27 @@ u8 IsMonDisobedient(void)
     if (GetBattlerSide(gBattlerAttacker) == B_SIDE_OPPONENT)
         return DISOBEDIENCE_OBEDIENT;
 
-    if (IsBattlerModernFatefulEncounter(gBattlerAttacker)) // only false if illegal Mew or Deoxys
-    {
-        if (gBattleTypeFlags & BATTLE_TYPE_INGAME_PARTNER && GetBattlerPosition(gBattlerAttacker) == 2)
-            return DISOBEDIENCE_OBEDIENT;
-        if (gBattleTypeFlags & BATTLE_TYPE_FRONTIER)
-            return DISOBEDIENCE_OBEDIENT;
-        if (gBattleTypeFlags & BATTLE_TYPE_RECORDED)
-            return DISOBEDIENCE_OBEDIENT;
-        if (!IsOtherTrainer(gBattleMons[gBattlerAttacker].otId, gBattleMons[gBattlerAttacker].otName))
-            return DISOBEDIENCE_OBEDIENT;
-        if (FlagGet(FLAG_BADGE08_GET))
-            return DISOBEDIENCE_OBEDIENT;
+    // v1.50: vanilla also wants the fateful-encounter bit of a Mew or Deoxys here, or it never
+    // obeys. This hack hands both out (PC boxes, EDIT), so they follow the rules for any Pokemon.
+    if (gBattleTypeFlags & BATTLE_TYPE_INGAME_PARTNER && GetBattlerPosition(gBattlerAttacker) == 2)
+        return DISOBEDIENCE_OBEDIENT;
+    if (gBattleTypeFlags & BATTLE_TYPE_FRONTIER)
+        return DISOBEDIENCE_OBEDIENT;
+    if (gBattleTypeFlags & BATTLE_TYPE_RECORDED)
+        return DISOBEDIENCE_OBEDIENT;
+    if (!IsOtherTrainer(gBattleMons[gBattlerAttacker].otId, gBattleMons[gBattlerAttacker].otName))
+        return DISOBEDIENCE_OBEDIENT;
+    if (FlagGet(FLAG_BADGE08_GET))
+        return DISOBEDIENCE_OBEDIENT;
 
-        obedienceLevel = 10;
+    obedienceLevel = 10;
 
-        if (FlagGet(FLAG_BADGE02_GET))
-            obedienceLevel = 30;
-        if (FlagGet(FLAG_BADGE04_GET))
-            obedienceLevel = 50;
-        if (FlagGet(FLAG_BADGE06_GET))
-            obedienceLevel = 70;
-    }
+    if (FlagGet(FLAG_BADGE02_GET))
+        obedienceLevel = 30;
+    if (FlagGet(FLAG_BADGE04_GET))
+        obedienceLevel = 50;
+    if (FlagGet(FLAG_BADGE06_GET))
+        obedienceLevel = 70;
 
     if (gBattleMons[gBattlerAttacker].level <= obedienceLevel)
         return DISOBEDIENCE_OBEDIENT;

@@ -60,6 +60,7 @@
 #include "wild_encounter.h"
 #include "frontier_util.h"
 #include "constants/abilities.h"
+#include "constants/heal_locations.h"
 #include "constants/layouts.h"
 #include "constants/map_types.h"
 #include "constants/region_map_sections.h"
@@ -1713,6 +1714,13 @@ void CB2_ContinueSavedGame(void)
     ResetSafariZoneFlag_();
     if (gSaveFileStatus == SAVE_STATUS_ERROR)
         ResetWinStreaks();
+
+    // v1.50: new games made before it have no heal location at all, which reads as Petalburg City's corner.
+    // A real one never looks like that: SetWarpData gives it warpId WARP_ID_NONE (-1).
+    if (gSaveBlock1Ptr->lastHealLocation.mapGroup == 0 && gSaveBlock1Ptr->lastHealLocation.mapNum == 0
+     && gSaveBlock1Ptr->lastHealLocation.warpId == 0
+     && gSaveBlock1Ptr->lastHealLocation.x == 0 && gSaveBlock1Ptr->lastHealLocation.y == 0)
+        SetLastHealLocationWarp(HEAL_LOCATION_BATTLE_FRONTIER_OUTSIDE_EAST);
 
     LoadSaveblockMapHeader();
     ClearDiveAndHoleWarps();

@@ -44,6 +44,7 @@
 #include "berry_powder.h"
 #include "mystery_gift.h"
 #include "union_room_chat.h"
+#include "constants/heal_locations.h"
 #include "constants/items.h"
 #include "constants/item.h"
 #include "constants/vars.h"
@@ -280,6 +281,8 @@ void NewGameInitData(void)
     gSaveBlock2Ptr->optionsBattleSpeed      = OPTIONS_BATTLE_SPEED_1X;
     gSaveBlock2Ptr->optionsBoost2x          = FALSE;
     gSaveBlock2Ptr->optionsButtonMode       = OPTIONS_BUTTON_MODE_NORMAL; // v1.34: was L=A
+    // v1.50: the skipped truck script set this. White-out and Teleport go there.
+    SetLastHealLocationWarp(HEAL_LOCATION_BATTLE_FRONTIER_OUTSIDE_EAST);
     // Warp to the Battle Frontier OutsideWest plaza.
     // x=26, y=40 places the player in the central open area between facilities.
     SetWarpDestination(MAP_GROUP(MAP_BATTLE_FRONTIER_OUTSIDE_WEST),

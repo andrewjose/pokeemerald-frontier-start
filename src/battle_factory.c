@@ -733,9 +733,9 @@ static void RestorePlayerPartyHeldItems(void)
 // the last trainer in each challenge. Noland is an exception
 // to this, as he uses the IVs that would be used by the regular
 // trainers 2 challenges ahead of the current one.
-// Due to a mistake in FillFactoryFrontierTrainerParty, the
-// challenge number used to determine the IVs for regular trainers
-// is Battle Tower's instead of Battle Factory's.
+// In vanilla, a mistake in FillFactoryFrontierTrainerParty takes the
+// challenge number of the regular trainers from the Battle Tower's
+// streak. Here it is the Factory's, unless OPTION > FACTORY IVS says VANILLA.
 u8 GetFactoryMonFixedIV(u8 challengeNum, bool8 isLastBattle)
 {
     u8 ivSet;
@@ -744,11 +744,8 @@ u8 GetFactoryMonFixedIV(u8 challengeNum, bool8 isLastBattle)
 // The Factory has an out-of-bounds access when generating the rental draft for round 9 (challengeNum==8),
 // or the "elevated" rentals from round 8 (challengeNum+1==8)
 // This happens to land on a number higher than 31, which is interpreted as "random IVs"
-#ifdef BUGFIX
+// v1.50: always the fix. Those rounds use the table's last row (31 for every IV).
     if (challengeNum >= ARRAY_COUNT(sFixedIVTable))
-#else
-    if (challengeNum > ARRAY_COUNT(sFixedIVTable))
-#endif
         ivSet = ARRAY_COUNT(sFixedIVTable) - 1;
     else
         ivSet = challengeNum;
