@@ -615,7 +615,7 @@ Driver: START, move to OPTION by reading `sStartMenuCursorPos`, A, wait for `Tas
 | EDT-03 | Save prompt | editor on party slot 0, level changed | B then A; B then SELECT; B then B; START | Saved; unchanged; still in the editor (`state` back to 0); saved | P1 | R/f | 4 |
 | EDT-04 | Nature, gender and shiny change only the personality | editor on three species: 50% female, 12.5% female, genderless | Change nature; toggle shiny; toggle gender where the species allows | All four decrypted substructs byte-equal to before; checksum valid; OT ID same; `personality % 25` is the chosen nature; shiny formula true or false as chosen; a toggled gender is the other one; the two traits not changed keep their value; stats words equal the Python formula. A fixed gender is refused (bytes unchanged). Cases: each of the three species x [nature and shiny], [gender]. | P0 | R/q | 6 |
 | EDT-05 | Every nature with shiny and gender | as EDT-04 | All 25 natures x shiny on/off x 2 genders on the 12.5% species | Same checks. A silent failure to find a personality is a FAIL. | P2 | R/f | 100 |
-| EDT-06 | Number fields keep their limits | editor | IV to 0 and 31 and past; all EVs to 0, HP to 255, Attack to 200, then Defense raised past its end; level 1 and 100; friendship 0 and 255 | IV in 0..31; Defense stops at 55 with the total at 510 (255 + 255 alone never meets the cap); experience equals the growth table's value for the level; stats equal the Python formula | P1 | R/f | 4 |
+| EDT-06 | Number fields keep their limits | editor | IV to 0 and 31 and past; all EVs to 0, HP to 255, Attack to 200, then Defense raised past its end; level 1 and 100; friendship 0 and 255. Each limit is reached with L and R, which jump to it (R on an EV stops at 252), then pushed with the D-pad | IV in 0..31; Defense stops at 55 with the total at 510 (255 + 255 alone never meets the cap); experience equals the growth table's value for the level; stats equal the Python formula | P1 | R/f | 4 |
 | EDT-07 | Species change | editor, a Pokemon with a default name and one with a custom name | Pick another species from the list | Level kept, experience from the new growth curve, default nickname follows, custom nickname stays | P1 | R/f | 2 |
 | EDT-08 | Moves | editor; the first move's base PP differs from that of the move picked | Pick a move from the learnable list; choose `-`; choose a move already known | New move with PP = base + base * 20 * ups / 100 (integer) for that slot's PP Ups, which stay (`src/pokemon_editor.c:873`); cleared and packed, and `-` is not offered for the last move; slots swap and PP and PP Ups travel with the move | P1 | R/f | 3 |
 | EDT-09 | Max IVs and Hidden Power type | editor | MAX IV; then each of 4 Hidden Power types | All IVs 31; then the type computed from the IVs is the chosen one and every IV is 30 or 31 | P1 | R/f | 5 |
@@ -1044,7 +1044,7 @@ Line numbers are for `bd0047a87`. Each patch carries three lines of context so i
 | MUT-91 | `src/pokemon_editor.c:2760` | `MAX_PER_STAT_IVS` becomes 30 | EDT-09[MAX IV] |
 | MUT-92 | `src/frontier_util.c:1893` | `points += 10` becomes `points += 0` | BRN-01 |
 | MUT-93 | `data/maps/BattleFrontier_BattleTowerLobby/scripts.inc:54` | Delete `tower_set TOWER_DATA_WIN_STREAK, 0` | KS-02[Tower] |
-| MUT-94 | `src/save.c:507` | `size` becomes `size - 4` (the last 4 bytes of each chunk are not loaded) | BOX-08: storage byte 7932 is a nickname byte of box 3 slot 9 [confirm that CONTINUE still works] |
+| MUT-94 | `src/save.c:507` | `size` becomes `size - 4` (the last 4 bytes of each chunk are not loaded) | BOX-08: storage byte 7932 is a nickname byte of box 3 slot 9 (CONTINUE still works) |
 | MUT-95 | `src/battle_message.c:3014` | `GetPlayerTextSpeedDelay()` becomes 4 | TXT-04 |
 | MUT-96 | `src/battle_info_screen.c:1177` | `data->evs[stat]` becomes `data->ivs[stat]` | INF-17 |
 | MUT-97 | `src/battle_info_screen.c:1479` | The target index becomes slot 0 | INF-18[after SELECT] |
@@ -1154,7 +1154,7 @@ Until each of these is confirmed, the row that depends on it reports ERROR with 
 | 9 | Brain triggers with the preset streaks | BRN-01 |
 | 10 | `lostStarts` at 2x and 3x is not above its 1x value | SPX-02 |
 | 11 | Where to write `gRngValue` so a chosen transition is drawn | SPX-11, XFC-03 |
-| 12 | Which tests the uncertain mutants and canaries kill: MUT-47 (INF-13[f], confirmed), MUT-51, MUT-52, MUT-53, MUT-94 (CONTINUE must still work), CAN-01. Replace any that survive. | section 11 |
+| 12 | Which tests the uncertain mutants and canaries kill: MUT-47 (INF-13[f], confirmed), MUT-51, MUT-52, MUT-53, MUT-94 (BOX-08, confirmed: CONTINUE still works), CAN-01. Replace any that survive. | section 11 |
 | 13 | SPX-12's set-inclusion check of the circles transition holds at 3x | SPX-12 |
 | 14 | The v1.46 ROM's new game needs the same presses as v1.48's `newgame.txt` | SAV-04 fixture |
 | 15 | mGBA passes the game's debug output to `logs` | `logs` (optional) |
