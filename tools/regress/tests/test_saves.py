@@ -148,15 +148,14 @@ def continued(t, save, slot=None, but=(), speed=0, boost=0, **options):
 
 
 def set_options(g, values):
-    """Sets rows of the OPTION menu, as a player does: {row: stored value}."""
+    """Sets rows of the OPTION menu, as a player does: {row: the choice's stored value}. Goes by what the menu shows, not by where it is stored."""
     options.open_option(g)
     for row, value in values.items():
         options.go(g, row)
-        options.turn(g, row, times=(value - options.stored(g)[row]) % options.STORED[row][3])
+        options.turn(g, row, times=(value - options.shown(g)[row]) % options.STORED[row][3])
+        if options.shown(g)[row] != value:
+            raise Stuck(f'OPTION: {row} shows {options.shown(g)[row]} instead of {value}')
     options.leave(g)
-    for row, value in values.items():
-        if options.stored(g)[row] != value:
-            raise Stuck(f'OPTION: {row} is {options.stored(g)[row]} instead of {value}')
 
 
 def fast_save(t):
