@@ -20,3 +20,4 @@
 | `main.py`: `--strict` | done | this | `run.sh --only SAV-05 --strict` | exit 0 | from part 9: a single case may also skip for the missing v1.46 release save (`needs` covers only whole tests) |
 | `context.py`: the guard | done | this | `run.sh --only INF-01,CALC-01 --force` | PASS | from part 4: `context.guard` lets a test read `offsets/private/` (it is in every key), and in a mutation run the real tree's copy of the files the test declares |
 | `registry.py`: XF-07, XF-08 | done | this | `run.sh --only HAR-13 --force` | PASS | two bugs that parts 3 and 4 found became rows of section 9 (Appendix B, 2: suspected bugs stay as expected failures); HAR-13 counts 286 rows |
+| `registry.py`: `load` | done | this | `run.sh --only HAR-13,XFC-04 --force` | 3 PASS | from part 8: a test file may import one that comes later in the alphabet (it was loaded twice, and its tests declared twice) |

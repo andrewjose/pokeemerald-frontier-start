@@ -64,6 +64,8 @@ def load():
             sys.path.insert(1, folder)
     for path in sorted(glob.glob(env.SUITE + '/tests/test_*.py')):
         name = os.path.basename(path)[:-3]
+        if name in sys.modules:  # another test file imported it
+            continue
         spec = importlib.util.spec_from_file_location(name, path)
         module = importlib.util.module_from_spec(spec)
         sys.modules[name] = module
