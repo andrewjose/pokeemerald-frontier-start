@@ -140,33 +140,46 @@ class Drive:
         self.press_until('A', lambda: not self.task('Task_NewGameBirchSpeech_ChooseGender'), 300, what='gender')
         self.wait_cb2('CB2_NamingScreen', 1500, 'A', check)
         self.wait_until(lambda: not self.fading(), 300, what='naming screen fade')
-        self.wait_task('Task_NamingScreen', 300)
-        self.run(20)
+        screen = self.r32('sNamingScreen')
+        self.wait8(screen + 0x1E10, 2, 300)  # its state: STATE_HANDLE_INPUT. A key pressed earlier is lost.
         if typed is not None:
             self.type_name(typed)
-        # START jumps to OK; A takes it
-        self.run(4, 'START')
-        self.run(12)
+        cursor = self.naming_cursor()
+        self.press_until('START', lambda: self.s16(cursor) == 8 and self.s16(cursor + 2) == 2, 120, what='jumping to OK')
         self.wait32('gMain+4', f'!{self.rom.fn("CB2_NamingScreen")}', 900, 'A', check)
         self.wait_task('Task_NewGameBirchSpeech_ProcessNameYesNoMenu', 1500, 'A', check)
         self.run(4)
 
+    def naming_cursor(self):
+        """Where the naming screen keeps its cursor's column and row: data[0] and [1] of the cursor's sprite."""
+        return self.rom.addr('gSprites') + 0x44 * self.r8(self.r32('sNamingScreen') + 0x1E23) + 0x2E
+
     def type_name(self, letters):
-        raise NotImplementedError('part 1 adds this')
+        """Capital letters and spaces on the naming screen's first page, key by key."""
+        screen, cursor = self.r32('sNamingScreen'), self.naming_cursor()
+        keys = self.rom.read('sKeyboardChars')[32:64]  # KEYBOARD_LETTERS_UPPER: 4 rows of 8
+        for i, code in enumerate(text.encode(letters)[:-1]):
+            row, column = divmod(keys.index(code), 8)
+            self.move_cursor(lambda: self.s16(cursor + 2), row)
+            self.move_cursor(lambda: self.s16(cursor), column, forward='RIGHT', back='LEFT')
+            self.press_until('A', lambda: self.r8(screen + 0x1800 + i) == code, 120, what=f'typing {letters[i]}')
+            self.run(12)  # the key's animation
 
     def confirm_name(self):
         self.press_until('A', lambda: not self.task('Task_NewGameBirchSpeech_ProcessNameYesNoMenu'), 300, what='name YES')
 
     def new_game(self, preset='vanilla+', style=0, gender=0, typed=None, check=None, row=0, stop=None, pin=False):
-        """Boot to free roam. STOP: 'preset' or 'style' returns with that menu open. Returns {'guide', 'info': presses}."""
+        """Boot to free roam. STOP: 'preset' or 'style' returns with that menu open. Returns {'before': presses up to the first menu}."""
         self.to_main_menu(check)
         self.main_menu_choose(row)
         self.name_player(gender, typed, check)
+        return self.start_playing(preset, style, check, stop, pin)
+
+    def start_playing(self, preset='vanilla+', style=0, check=None, stop=None, pin=False):
+        """The rest of new_game, from the name's YES/NO."""
         self.confirm_name()
         self.wait_cb2('CB2_Overworld', 1500, check=check)
-        presses = {}
-        guide = self.rom.addr('gText_FrontierGuide')
-        presses['before'] = self.read_text(lambda: self.multichoice() is not None, 6000, check=check)
+        presses = {'before': self.read_text(lambda: self.multichoice() is not None, 6000, check=check)}
         self.wait_multichoice(PRESET_MENU, 60, check=check)
         if pin:
             self.pin_identity()
@@ -186,10 +199,10 @@ class Drive:
         self.w32('*gSaveBlock2Ptr+0xA', trainer_id)
 
     # --- START menu, saving, CONTINUE ---------------------------------------
-    def start_menu(self):
+    def start_menu(self, check=None):
         """Opens it and returns the list of its actions."""
         ready = lambda: self.r32('gMenuCallback') == self.rom.fn('HandleStartMenuInput') and self.r8('sLockFieldControls') == 1 and not self.fading()  # noqa: E731
-        self.press_until('START', ready, 400, 24, what='START menu')
+        self.press_until('START', ready, 400, 24, what='START menu', check=check)
         return self.r8('sCurrentStartMenuActions', self.r8('sNumStartMenuActions'))
 
     def start_choose(self, action):
