@@ -1,0 +1,13 @@
+diff --git a/data/maps/BattleFrontier_Lounge7/scripts.inc b/data/maps/BattleFrontier_Lounge7/scripts.inc
+index b2d6b4f49..f5172b80a 100644
+--- a/data/maps/BattleFrontier_Lounge7/scripts.inc
++++ b/data/maps/BattleFrontier_Lounge7/scripts.inc
+@@ -246,7 +246,7 @@ BattleFrontier_Lounge7_EventScript_ConfirmMoveSelection::
+ 	copyvar VAR_0x8005, VAR_TEMP_FRONTIER_TUTOR_ID
+ 	special BufferBattleFrontierTutorMoveName
+ 	copyvar VAR_0x8004, VAR_TEMP_C
+-	goto_if_set FLAG_OPT_TUTOR_COSTS_BP, BattleFrontier_Lounge7_EventScript_ConfirmMoveForBP
++	goto_if_unset FLAG_OPT_TUTOR_COSTS_BP, BattleFrontier_Lounge7_EventScript_ConfirmMoveForBP
+ 	msgbox BattleFrontier_Lounge7_Text_TeachMoveFree, MSGBOX_YESNO
+ 	goto_if_eq VAR_RESULT, NO, BattleFrontier_Lounge7_EventScript_ChooseNewMove
+ 	goto BattleFrontier_Lounge7_EventScript_TeachTutorMove

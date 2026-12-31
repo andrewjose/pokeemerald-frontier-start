@@ -1,0 +1,13 @@
+diff --git a/src/option_menu.c b/src/option_menu.c
+index 1c142990b..00ab6f4ce 100644
+--- a/src/option_menu.c
++++ b/src/option_menu.c
+@@ -599,7 +599,7 @@ static void Task_OptionMenuSave(u8 taskId)
+         for (i = 0; i < ARRAY_COUNT(sFlagOptions); i++)
+         {
+             // left (0) is the flag set exactly when setIsLeft
+-            if ((gTasks[taskId].tFlagOptions(i) == 0) == sFlagOptions[i].setIsLeft)
++            if ((gTasks[taskId].tFlagOptions(i) == 0) != sFlagOptions[i].setIsLeft)
+                 FlagSet(sFlagOptions[i].flag);
+             else
+                 FlagClear(sFlagOptions[i].flag);

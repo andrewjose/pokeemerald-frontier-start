@@ -1,0 +1,12 @@
+diff --git a/data/maps/BattleFrontier_Lounge7/scripts.inc b/data/maps/BattleFrontier_Lounge7/scripts.inc
+index b2d6b4f49..aaebc0912 100644
+--- a/data/maps/BattleFrontier_Lounge7/scripts.inc
++++ b/data/maps/BattleFrontier_Lounge7/scripts.inc
+@@ -581,7 +581,6 @@ BattleFrontier_Lounge7_EventScript_DeleterChooseMonAndMove::
+ BattleFrontier_Lounge7_EventScript_DeleterTryForget::
+ 	special IsLastMonThatKnowsSurf
+ 	goto_if_eq VAR_RESULT, TRUE, BattleFrontier_Lounge7_EventScript_DeleterLastSurf
+-	special MoveDeleterForgetMove
+ 	playfanfare MUS_MOVE_DELETED
+ 	waitfanfare
+ 	msgbox BattleFrontier_Lounge7_Text_DeleterForgotten, MSGBOX_DEFAULT

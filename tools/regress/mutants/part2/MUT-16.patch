@@ -1,0 +1,13 @@
+diff --git a/src/option_menu.c b/src/option_menu.c
+index 1c142990b..264403e34 100644
+--- a/src/option_menu.c
++++ b/src/option_menu.c
+@@ -591,7 +591,7 @@ static void Task_OptionMenuSave(u8 taskId)
+     gSaveBlock2Ptr->optionsButtonMode = gTasks[taskId].tButtonMode;
+     gSaveBlock2Ptr->optionsWindowFrameType = gTasks[taskId].tWindowFrameType;
+     gSaveBlock2Ptr->optionsDamagePreviewOff = gTasks[taskId].tDamagePreviewOff;
+-    gSaveBlock2Ptr->optionsInfoStartYours = gTasks[taskId].tInfoStartYours;
++    gSaveBlock2Ptr->optionsDamagePreviewOff = gTasks[taskId].tInfoStartYours;
+     RemoveScrollIndicatorArrowPair(gTasks[taskId].tArrowTaskId);
+     {
+         u8 i;

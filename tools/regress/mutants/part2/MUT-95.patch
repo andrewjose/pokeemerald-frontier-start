@@ -1,0 +1,13 @@
+diff --git a/src/battle_message.c b/src/battle_message.c
+index a15a4b976..81512144b 100644
+--- a/src/battle_message.c
++++ b/src/battle_message.c
+@@ -3011,7 +3011,7 @@ void BattlePutTextOnWindow(const u8 *text, u8 windowId)
+         else if (gBattleTypeFlags & BATTLE_TYPE_RECORDED)
+             speed = sRecordedBattleTextSpeeds[GetTextSpeedInRecordedBattle()];
+         else
+-            speed = GetPlayerTextSpeedDelay();
++            speed = 4;
+ 
+         gTextFlags.canABSpeedUpPrint = 1;
+     }

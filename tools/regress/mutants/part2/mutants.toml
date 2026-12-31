@@ -1,0 +1,59 @@
+[[mutant]]
+id = "MUT-14"
+patch = "MUT-14.patch"
+must_fail = ["OPT-01"]
+
+[[mutant]]
+id = "MUT-15"
+patch = "MUT-15.patch"
+must_fail = ["OPT-01[KEEP STREAK]"]
+
+[[mutant]]
+id = "MUT-16"
+patch = "MUT-16.patch"
+must_fail = ["OPT-01[INFO START]"]
+
+[[mutant]]
+id = "MUT-17"
+patch = "MUT-17.patch"
+must_fail = ["OPT-01[BATTLE SPEED]", "SPD-26", "SPD-27"]
+
+[[mutant]]
+id = "MUT-18"
+patch = "MUT-18.patch"
+must_fail = ["OPT-06"]
+
+[[mutant]]
+id = "MUT-19"
+patch = "MUT-19.patch"
+must_fail = ["OPT-07"]
+
+[[mutant]]
+id = "MUT-29"
+patch = "MUT-29.patch"
+must_fail = ["TXT-01"]
+
+[[mutant]]
+id = "MUT-42"
+patch = "MUT-42.patch"
+must_fail = ["TUT-01", "TUT-03"]
+
+[[mutant]]
+id = "MUT-43"
+patch = "MUT-43.patch"
+must_fail = ["TUT-03"]
+
+[[mutant]]
+id = "MUT-84"
+patch = "MUT-84.patch"
+must_fail = ["TUT-05"]
+
+[[mutant]]
+id = "MUT-85"
+patch = "MUT-85.patch"
+must_fail = ["TUT-06[two moves]"]
+
+[[mutant]]
+id = "MUT-95"
+patch = "MUT-95.patch"
+must_fail = ["TXT-04"]

@@ -1,0 +1,12 @@
+diff --git a/src/option_menu.c b/src/option_menu.c
+index 1c142990b..3ffb14a7a 100644
+--- a/src/option_menu.c
++++ b/src/option_menu.c
+@@ -584,7 +584,6 @@ static void Task_OptionMenuSave(u8 taskId)
+ {
+     gSaveBlock2Ptr->optionsTextSpeed = gTasks[taskId].tTextSpeed;
+     gSaveBlock2Ptr->optionsBattleSceneOff = gTasks[taskId].tBattleSceneOff;
+-    gSaveBlock2Ptr->optionsBattleSpeed = gTasks[taskId].tBattleSpeed;
+     gSaveBlock2Ptr->optionsBoost2x = sBoost2x;
+     gSaveBlock2Ptr->optionsBattleStyle = gTasks[taskId].tBattleStyle;
+     gSaveBlock2Ptr->optionsSound = gTasks[taskId].tSound;

@@ -1,0 +1,13 @@
+diff --git a/src/text.c b/src/text.c
+index 0f3a25117..141c850e6 100644
+--- a/src/text.c
++++ b/src/text.c
+@@ -358,7 +358,7 @@ void RunTextPrinters(void)
+                 // stored as 0) keeps going until it waits for a button, pauses,
+                 // scrolls or finishes, and the window is copied to VRAM once.
+                 if (renderCmd == RENDER_PRINT && sTextPrinters[i].textSpeed == 0
+-                 && GetPlayerTextSpeed() == OPTIONS_TEXT_SPEED_INSTANT)
++                 && GetPlayerTextSpeed() > OPTIONS_TEXT_SPEED_INSTANT)
+                 {
+                     u32 n;
+                     for (n = 0; n < 0x400 && renderCmd == RENDER_PRINT; n++)
