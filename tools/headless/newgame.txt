@@ -1,4 +1,4 @@
-# NEW GAME → free roam. Timings tuned for v1.47–v1.49 (VANILLA+ preset, RECOMMENDED style).
+# NEW GAME → free roam. Timings tuned for v1.47–v1.50 (VANILLA+ preset, RECOMMENDED style).
 # If text or menus change, screenshot each step and recount the A presses.
 wait 900 # Game Freak intro
 tap START

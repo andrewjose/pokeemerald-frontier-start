@@ -1,6 +1,6 @@
 # Battle Frontier Start: technical reference
 
-For ROM hackers and decomp contributors who want to study, port or extend the hack. Everything here refers to the `frontier-start` branch at v1.49.
+For ROM hackers and decomp contributors who want to study, port or extend the hack. Everything here refers to the `frontier-start` branch at v1.50.
 
 ## Base and build
 
@@ -50,6 +50,7 @@ For ROM hackers and decomp contributors who want to study, port or extend the ha
 - Options: frame 1, STEREO, BUTTON MODE NORMAL, FAST text. They're written again at the end of the function because later zero-fills in the init chain clobbered the packed bitfield.
 - Flags: `FLAG_SYS_GAME_CLEAR`, `FLAG_SYS_FRONTIER_PASS`, `FLAG_SYS_POKEMON_GET`, `FLAG_SYS_POKEDEX_GET`, `FLAG_SYS_POKENAV_GET`, `FLAG_SYS_B_DASH`, `FLAG_RECEIVED_RUNNING_SHOES`, `FLAG_LANDMARK_BATTLE_FRONTIER`, `FLAG_RESCUED_BIRCH`, `FLAG_RECEIVED_POKEDEX_FROM_BIRCH`, `FLAG_HIDE_BATTLE_FRONTIER_RECEPTION_GATE_SCOTT`, `FLAG_HIDE_BATTLE_FRONTIER_SUDOWOODO`, `FLAG_ENABLE_PROF_BIRCH_MATCH_CALL`, `FLAG_BADGE01_GET`..`FLAG_BADGE08_GET` (v1.46). `EnableNationalPokedex()`; `VAR_HAS_ENTERED_BATTLE_FRONTIER = 1` skips Scott's gate cutscene.
 - Items: 900 of each berry (overflow to the PC), 99 × TM01–TM50, 1 × HM01–HM08, 99 each of Master Ball, Max Repel, Rare Candy, HP Up, Protein, Iron, Carbos, Calcium, Zinc.
+- Heal location (v1.50): `SetLastHealLocationWarp(HEAL_LOCATION_BATTLE_FRONTIER_OUTSIDE_EAST)` (map 26.14, warp -1, (3, 52)), the location the Frontier's Pokémon Center sets. The skipped truck script's `setrespawn` was the only thing that set one, so it stayed all zero (map 0.0, Petalburg City). Older saves: `CB2_ContinueSavedGame` (`overworld.c`) sets the same location, before `LoadSaveblockMapHeader`, when `mapGroup`, `mapNum`, `warpId`, `x` and `y` are all 0; a real one has `warpId` -1. The file changes only at the next save. The suite checks the stored location, not an actual white-out or Teleport.
 - Warp: `MAP_BATTLE_FRONTIER_OUTSIDE_WEST`, x 26, y 40.
 
 `main_menu.c`: the intro task's timer drops from `0xD8` to 30 frames; the Birch sprite branch is replaced by setting up the dialogue window and jumping to `Task_NewGameBirchSpeech_WaitForPlayerFadeIn` with Brendan at x 180 (the existing gender/name flow). After the name is confirmed, the send-off speech is skipped and the player shrinks into the game.
@@ -94,6 +95,10 @@ The header holds `BAKED_OT_ID`, `sBakedBoxNames`, `sBakedBoxSlots` (box, slot pe
 
 `LoadBakedBoxes` for each entry: `CpuCopy32` into the box slot; if the personality is shiny under `BAKED_OT_ID`, `GetShinyPersonalityForOtId` finds a personality that is shiny for the player's OT ID with the same nature, gender and ability; then `SetBoxMonPersonalityAndOtId` and the player's OT name and gender.
 
+The search (v1.50): with `key` = the XOR of the OT ID's halves, a personality is shiny when the XOR of its own halves differs from `key` by less than 8. The low byte (gender, ability bit) is kept; for each next byte (256) all 8 differences `i` are tried as `((key ^ lo ^ i) << 16) | lo` until `% 25` gives the old nature. Every combination of 65,536 keys, 256 low bytes and 25 natures has a solution within 80 tries (checked with a host program when the fix was specified, [5-v150-bugfixes.md](5-v150-bugfixes.md); the suite's BOX-10 covers all keys for the baked Pokémon). Keep the 8 differences in the inner loop: outside, one search can take 1,797 tries. v1.49 tried only difference 0 and then gave up the low byte. The function doesn't preserve Unown's letter, Spinda's spots or Wurmple's branch, which depend on other bytes; no shiny one of those is baked.
+
+Saves made before v1.50 are not rewritten: EDIT > SHINY keeps nature and gender, and EDIT > GENDER keeps nature and shininess.
+
 `SetBoxMonPersonalityAndOtId` (`pokemon.c`): `DecryptBoxMon`, copy the four substructs out in the order set by the old personality, write the new personality and OT ID, write the substructs back in the new order, recompute the checksum, `EncryptBoxMon`. `SetBoxMonData` can't do this because personality and OT ID key both the encryption and the substruct order.
 
 ## L+R info screen
@@ -122,6 +127,10 @@ Pipeline:
 2. Every global that `CalculateBaseDamage` and `AbilityBattleEffects` read or write is saved, the calculation runs through `CalculateBaseDamage`, crit and Charge as `Cmd_damagecalc` does, STAB and the type chart as `Cmd_typecalc` does, then the globals are restored.
 3. `Cmd_adjustnormaldamage`'s 85–100% roll isn't rolled; min and max are both reported. Crit min/max are reported separately. `Random()` is never called.
 
+Brick Break (v1.50): `Cmd_removelightscreenreflect` clears the screens on the side opposite the *attacker* before the damage is worked out, so `BaseDamage` passes a copy of the side status without `SIDE_STATUS_REFLECT | SIDE_STATUS_LIGHTSCREEN` when the defender is on the other side. `gSideStatuses` is not written. A Brick Break aimed at the partner keeps the screens; that branch is untested.
+
+Don't call `GetAbilityBySpecies` from the calculator or the info screen: it writes `gLastUsedAbility`. Both read `gSpeciesInfo[species].abilities[abilityNum]` since v1.50.
+
 Result kinds: `HIT`, `STATUS`, `IMMUNE`, `FAILS` (no Stockpile, Damp vs. Explosion, Dream Eater on an awake target, …), `VARIES` (Counter, Mirror Coat, Bide), `OHKO`. Also `effectiveness`, `cantKO` (False Swipe) and min/max hits for multi-hit moves (damage is the total). `DamageCalc_GetActiveWeather` returns 0 under Cloud Nine / Air Lock.
 
 ## HP-bar preview
@@ -141,7 +150,7 @@ It works on the healthbox's bar sprite (`hMain_HealthBarSpriteId`, `data[5]`). T
 | Stop | Test | Without it |
 |---|---|---|
 | `NOT_IN_BATTLE` | `callback1`/`callback2` changed | bag, party menu, info screen and battle end would run at 2x |
-| `MENU` | a battler's controller function is `HandleInputChooseAction`, `ChooseMove`, `ChooseTarget`, `HandleMoveSwitching` or `PlayerHandleYesNoInput` | L=A's 60-call D-pad hold, the L+R grace window and the HP-bar preview count calls |
+| `MENU` | a battler's controller function is `HandleInputChooseAction`, `ChooseMove`, `ChooseTarget`, `HandleMoveSwitching` or `PlayerHandleYesNoInput`; or (v1.50) the battle script stands at `B_SCR_OP_YESNOBOX` with `gBattleCommunication[0] == 1` (`IsPlayerChoosing`) | L=A's 60-call D-pad hold, the L+R grace window and the HP-bar preview count calls |
 | `SCANLINE` | `gScanlineEffect.state != 0`, except state 1 in a transition (the Pyramid's darkness) or while `IsBattleIntroSliding` | half-written buffers; `state = 3` is only acted on at VBlank |
 | `DMA3` | in battle only: `sDma3Requests[cursor].size != 0` | a queued copy reads its source at VBlank; `CreateAdditionalMonSpriteForMoveAnim` has freed it by then, and a later step may reuse the memory |
 | `SPRITE_COPY` | `sSpriteCopyRequestCount != 0` | a stale frame copied over tiles loaded since |
@@ -161,7 +170,7 @@ A repeated step draws straight into video memory (HP bars, sprite sheets, palett
 
 **R boost** (`optionsBoost2x`, byte 0x16 bit 0; 0 = 3x). `BeginFrame` takes `max(optionsBattleSpeed, boost)` while `gMain.heldKeysRaw & R_BUTTON`; `heldKeysRaw`, so L=A remapping doesn't matter. In L=A mode, holding R and then pressing L at the action menu is the L+R combo and opens the info screen.
 
-**Prompt** (`UpdateBoostPrompt`, called from `BattleSpeed_EndFrame`, once per video frame). 7 tiles at BG0 row 19, columns 21-27, from `graphics/battle_interface/boost_prompt.png` (rows: 2x, 2x held, 3x, 3x held) loaded at BG0 tiles 0x60-0x7B by `LoadBattleMenuWindowGfx`, between the Arena referee's box (0x30) and `B_WIN_MSG` (0x90). Palette 0, indices 1, 9, 13, 15. The cell at column 21 is the state: 0x0F (plain border) or one of our tiles may be rewritten; anything else is left alone. Writes go to the tilemap buffer and straight to VRAM, because `CopyBgTilemapBufferToVram` would queue DMA3 and end a boosted frame. It is cleared while `PlayerControllerWantsInput()`. In a multi battle the AI can make the frame that opens the action menu about 20 video frames long, so the cells are reset that much later; they are off screen, and `gbarun`'s VRAM hash skips them.
+**Prompt** (`UpdateBoostPrompt`, called from `BattleSpeed_EndFrame`, once per video frame). 7 tiles at BG0 row 19, columns 21-27, from `graphics/battle_interface/boost_prompt.png` (rows: 2x, 2x held, 3x, 3x held) loaded at BG0 tiles 0x60-0x7B by `LoadBattleMenuWindowGfx`, between the Arena referee's box (0x30) and `B_WIN_MSG` (0x90). Palette 0, indices 1, 9, 13, 15. The cell at column 21 is the state: 0x0F (plain border) or one of our tiles may be rewritten; anything else is left alone. Writes go to the tilemap buffer and straight to VRAM, because `CopyBgTilemapBufferToVram` would queue DMA3 and end a boosted frame. It is cleared while `IsPlayerChoosing()`. In a multi battle the AI can make the frame that opens the action menu about 20 video frames long, so the cells are reset that much later; they are off screen, and `gbarun`'s VRAM hash skips them.
 
 **Transition.** Phase = `Task_BattleTransition` exists and `tTransitionDone` is clear, under `CB2_OverworldBasic`, so scripts, tasks, sprites and tileset animations step along. Without the DMA3 exemption `FrontierSquaresScroll` and `FrontierSquaresSpiral` (`CopyBgTilemapBufferToVram` each step) barely sped up. At 3x a debug battle's transition plus loading went from 180 to 94 video frames and the intro slide from 161 to 59 (transition ids 3, 4, 12-16 and 29-41 forced by patching `GetWildBattleTransition`).
 
@@ -235,6 +244,12 @@ INSTANT text (`text.c`): in `RunTextPrinters`, a printer at the player's speed (
 ## Battle Factory IV fix
 
 `battle_tower.c`: vanilla (without `BUGFIX`) takes the Factory opponents' IV tier from `towerWinStreaks[battleMode][FRONTIER_LVL_50]`. The hack always takes the `BUGFIX` path (`factoryWinStreaks`) unless `FLAG_OPT_FACTORY_IV_VANILLA` is set.
+
+`battle_factory.c`, `GetFactoryMonFixedIV` (v1.50): the row is `challengeNum`, capped with `>=` at the last of `sFixedIVTable`'s 8 rows, without the `#ifdef BUGFIX`. Up to v1.49 row 8 was read past the table; in that build the two bytes there were 110 (above 31: random IVs) and 0 (every IV 0, used for the seventh opponent at a streak of 56 to 62). Rentals are affected from a streak of 49 (the better ones use `challengeNum + 1`). `FACTORY IVS = VANILLA` restores only the Tower-streak mistake, not this read.
+
+## Mew and Deoxys
+
+`IsMonDisobedient` (`battle_util.c`): vanilla skips every reason to obey for a player's Mew or Deoxys without the fateful-encounter bit. The boxed ones and ones made with EDIT don't have it, so v1.50 removed the test; they follow the same rules as any Pokémon. Other readers of the bit (`trade.c`) are unchanged.
 
 ## KEEP STREAK
 

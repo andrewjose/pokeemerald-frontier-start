@@ -2,7 +2,7 @@
 
 A ROM hack of Pokémon Emerald, built on the [pret/pokeemerald](https://github.com/pret/pokeemerald) decompilation, that starts a new game at the **Battle Frontier** with a competitive team, so you can go straight to the facilities.
 
-Current version: **v1.49**. Download the patch from [Releases](../../releases).
+Current version: **v1.50**. Download the patch from [Releases](../../releases).
 
 > **Help wanted: playtesting.** This needs more people playing it. If you find a bug, crash or anything that looks wrong, please [open an issue on GitHub](https://github.com/andrewjose/pokeemerald-frontier-start/issues) and include the version, your emulator or flash cart, what you were doing (facility, menu or battle) and a screenshot or save if you can.
 
@@ -36,9 +36,9 @@ Current version: **v1.49**. Download the patch from [Releases](../../releases).
 
 1. Get a clean **Pokémon Emerald (USA)** ROM. This repo doesn't provide one.
    MD5 `605b89b67018abcea91e693a4dd25be3`
-2. Download `pokeemerald-frontier-start-v1.49.bps` from [Releases](../../releases).
+2. Download `pokeemerald-frontier-start-v1.50.bps` from [Releases](../../releases).
 3. Apply it with [Rom Patcher JS](https://www.marcrobledo.com/RomPatcher.js/) (in your browser) or [Flips](https://github.com/Alcaro/Flips).
-4. Check the result: MD5 `62613d70fad927470c7f0282bc0b03f0`
+4. Check the result: MD5 `dfaa99a1b312fcfce906f3e8ebdc6cb4`
 5. Play in any GBA emulator (mGBA recommended) or on a flash cart. Start a **new game**: an old Emerald save won't get the Frontier start. Since v1.47 the ROM is built with a different compiler; saves from the released v1.46 and earlier ROMs haven't been tested with it, so keep a backup of your `.sav` before loading one.
 
 ## Building from source
@@ -70,6 +70,17 @@ Tools that aren't part of the build:
 - `tools/preset_boxes/bake.py`: regenerates `src/data/preset_boxes.h` from a RAM dump (see [docs/3-technical.md](docs/3-technical.md)).
 
 ## Changelog
+
+### Bug fixes (v1.50)
+- Shiny Pokémon in the starting PC boxes stay shiny and keep their gender for every trainer ID. Before, about 1 new game in 8 had at least one with the wrong gender, and about 1 in 240 had some that weren't shiny. In the worst case the game also stood still for over two minutes. This helps new games; in an older save, change SHINY or GENDER with EDIT.
+- Mew and Deoxys obey you outside the Frontier too.
+- The damage shown for Brick Break no longer counts the Reflect that it breaks.
+- Blacking out or using Teleport before your first visit to the Frontier's Pokémon Center takes you there, not to Petalburg City. Older saves are fixed when you continue.
+- Battle Factory: from a streak of 49, rental Pokémon, and from 56 opponents too, have the IVs they should. The last opponent of the ninth round had 0 in every IV.
+- Pokémon editor: R on Friend gives 255, not 252.
+- "Will you change POKéMON?" runs at normal speed and hides the HOLD R tab, like other menus.
+- The L+R screen no longer changes the game's note of the last ability used. No effect on play was known.
+- Saves from v1.49 carry over: the save layout is unchanged.
 
 ### Battle speed (v1.49)
 - **BATTLE SPEED** in OPTION: 1x, 2x or 3x for Battle Frontier battles. The default is 1x, and older saves load at 1x. The MODERN preset is now 2x with battle animations on (they were off).
