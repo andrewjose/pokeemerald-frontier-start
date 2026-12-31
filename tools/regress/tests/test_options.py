@@ -387,4 +387,5 @@ def instant_battle_messages(t, _):
     fast, instant = turn_messages(FAST), turn_messages(INSTANT)
     t.check(len(fast[0]) > 3 and max(fast[1], default=0) > 2, f'at FAST messages take a while: {fast[1]} frames')
     t.equal(instant[0], fast[0], 'the messages of the turn')
+    t.check(instant[1], 'at INSTANT messages were seen printing')
     t.check(max(instant[1], default=0) <= 2, f'at INSTANT every message is done in at most 2 frames: {instant[1]}')

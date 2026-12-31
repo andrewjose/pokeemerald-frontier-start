@@ -16,6 +16,10 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#ifdef __linux__
+#include <signal.h>
+#include <sys/prctl.h>
+#endif
 
 static struct mCore *core; static color_t *buf; static unsigned W, H; static long frame; static int failed;
 
@@ -42,6 +46,8 @@ static void fail(const char *f, ...) {
 }
 static FILE *openfile(const char *name, const char *mode) { FILE *f = fopen(name, mode); if (!f) fail("can't open %s", name); return f; }
 
+static void closefile(FILE *f, const char *name) { int bad = ferror(f); if (fclose(f) || bad) fail("can't write %s", name); } // a full disk shows here at the latest
+
 static unsigned keymask(const char *s) {
     unsigned m = 0; char tmp[128]; strncpy(tmp, s, 127); tmp[127] = 0;
     char *rest; for (char *t = strtok_r(tmp, "+", &rest); t; t = strtok_r(NULL, "+", &rest)) {
@@ -57,7 +63,7 @@ static void run(unsigned keys, int n) { core->setKeys(core, keys); for (int i = 
 static void shot(const char *f) {
     FILE *o = openfile(f, "wb"); fprintf(o, "P6\n%u %u\n255\n", W, H);
     for (unsigned i = 0; i < W*H; i++) { uint32_t c = buf[i]; unsigned char p[3] = { c & 0xFF, (c >> 8) & 0xFF, (c >> 16) & 0xFF }; fwrite(p, 1, 3, o); }
-    fclose(o);
+    closefile(o, f);
 }
 
 // --- Names -----------------------------------------------------------------
@@ -416,15 +422,38 @@ static const char *runto(void) {
 }
 
 static struct VFile *slots[8]; static int frameskip;
-static void savestate(struct VFile *vf) { mCoreSaveStateNamed(core, vf, SAVESTATE_SAVEDATA | SAVESTATE_RTC); }
+static struct VFile *savestate(void) { // in memory
+    struct VFile *vf = VFileMemChunk(NULL, 0);
+    if (!vf || !mCoreSaveStateNamed(core, vf, SAVESTATE_SAVEDATA | SAVESTATE_RTC) || vf->size(vf) <= (ssize_t)core->stateSize(core)) { // the battery save follows the state
+        if (vf) vf->close(vf);
+        fail("%s: can't save the state", args[0]);
+    }
+    return vf;
+}
+static void writestate(const char *name) { // through memory: libmgba reports no error of the disk
+    struct VFile *vf = savestate(); FILE *f = fopen(name, "wb"); if (!f) { vf->close(vf); fail("can't open %s", name); } size_t n = vf->size(vf); void *data = vf->map(vf, n, MAP_READ);
+    if (!data || fwrite(data, 1, n, f) != n) { fclose(f); vf->close(vf); fail("can't write %s", name); }
+    vf->unmap(vf, data, n); vf->close(vf); closefile(f, name);
+}
 static int loadstate(struct VFile *vf) { vf->seek(vf, 0, SEEK_SET); int ok = mCoreLoadStateNamed(core, vf, SAVESTATE_SAVEDATA | SAVESTATE_RTC); applyrtc(); return ok; }
 static void setframeskip(int n) { mCoreConfigSetIntValue(&core->config, "frameskip", n); core->reloadConfigOption(core, "frameskip", NULL); }
 static const char *is(const char *name) { return !strcmp(args[0], name) ? name : NULL; }
 static uint32_t span(int i) { uint32_t n = ev(arg(i)); if (n > 4096) fail("%s: at most 4096 bytes", args[0]); return n; }
 
+static const struct { const char *name; int most; } arities[] = { // how many arguments each command takes at most (`call` counts its own)
+    {"rtc", 1}, {"run", 2}, {"press", 3}, {"rd", 2}, {"wr", 2}, {"r8", 2}, {"r16", 2}, {"r32", 2}, {"waitfor8", 5}, {"waitfor16", 5}, {"waitfor32", 4},
+    {"waittask", 3}, {"waittaskgone", 3}, {"waittaskdata", 5}, {"task", 1}, {"tasks", 0}, {"sym", 1}, {"symat", 1}, {"battle", 1}, {"runto", 3},
+    {"hash", 2}, {"hashvram", 0}, {"hashpal", 0}, {"snap", 1}, {"back", 1}, {"reset", 1}, {"frameskip", 1}, {"logs", 0}, {"wait", 1}, {"hold", 2}, {"tap", 1},
+    {"taps", 2}, {"keys", 1}, {"mark", 1}, {"def", 2}, {"symbols", 1}, {"save", 1}, {"shot", 1}, {"state_save", 1}, {"state_load", 1}, {"peek8", 1}, {"peek16", 1},
+    {"peek32", 1}, {"poke8", 2}, {"poke16", 2}, {"poke32", 2}, {"setbits8", 3}, {"orbyte_ptr", 3}, {"load", 2}, {"dump", 3}, {"expect32", 2}, {"expect8", 3},
+    {"tapuntil32", 4}, {"tapuntiltask", 3}, {"walk", 2}, {"trace32", 2}, {"trace_off", 0}, {"sav_out", 1}, {"autobattle", 4},
+};
+
 // One command; NULL if there is none of that name.
 static const char *docmd(char *line) {
     split(line); if (!numArgs) return say("ERR empty command");
+    for (size_t i = 0; interactive && i < sizeof arities / sizeof *arities; i++) // most likely a path with a space in it
+        if (is(arities[i].name) && numArgs - 1 > arities[i].most) fail("%s: too many arguments from %s on", args[0], args[arities[i].most + 1]);
     replyLen = 0;
     if (is("rtc")) { num(1); setrtc(args[1]); return say("OK"); }
     if (is("run")) { long n = num(1); unsigned k = keysarg(2); steps(k, n); return say("OK frame=%ld", frame); }
@@ -473,7 +502,7 @@ static const char *docmd(char *line) {
     if (is("hashpal")) return say("OK %08x", hashmem(0x05000000, 0x400));
     if (is("snap") || is("back")) {
         long i = num(1); if (i < 0 || i > 7) fail("%s: slots are 0 to 7", args[0]);
-        if (is("snap")) { if (slots[i]) slots[i]->close(slots[i]); slots[i] = VFileMemChunk(NULL, 0); savestate(slots[i]); return say("OK"); }
+        if (is("snap")) { struct VFile *vf = savestate(); if (slots[i]) slots[i]->close(slots[i]); slots[i] = vf; return say("OK"); }
         if (!slots[i]) fail("back: slot %ld is empty", i);
         if (!loadstate(slots[i])) fail("back: can't load slot %ld", i);
         callPending = 0; return say("OK");
@@ -495,19 +524,19 @@ static const char *docmd(char *line) {
     if (is("shot")) {
         arg(1);
         if (frameskip) { // the picture is stale: draw the next frame, then go back
-            struct VFile *vf = VFileMemChunk(NULL, 0); savestate(vf); setframeskip(0); core->setKeys(core, 0); core->runFrame(core); core->runFrame(core); shot(args[1]);
+            struct VFile *vf = savestate(); setframeskip(0); core->setKeys(core, 0); core->runFrame(core); core->runFrame(core); shot(args[1]);
             loadstate(vf); vf->close(vf); setframeskip(frameskip);
         } else shot(args[1]);
         return say("OK");
     }
-    if (is("state_save")) { struct VFile *vf = VFileOpen(arg(1), O_CREAT | O_TRUNC | O_RDWR); if (!vf) fail("can't open %s", args[1]); savestate(vf); vf->close(vf); return say("OK"); }
+    if (is("state_save")) { writestate(arg(1)); return say("OK"); }
     if (is("state_load")) { struct VFile *vf = VFileOpen(arg(1), O_RDONLY); if (!vf) fail("can't open %s", args[1]); int ok = loadstate(vf); vf->close(vf); if (!ok) fail("can't load %s", args[1]); callPending = 0; return say("OK"); }
     if (is("peek8") || is("peek16") || is("peek32")) return say("OK 0x%x", readn(ev(arg(1)), atoi(args[0] + 4) / 8));
     if (is("poke8") || is("poke16") || is("poke32")) { uint32_t a = ev(arg(1)), v = ev(arg(2)); for (int i = 0; i < atoi(args[0] + 4) / 8; i++) core->rawWrite8(core, a + i, -1, v >> 8 * i & 0xFF); return say("OK"); }
     if (is("setbits8")) { uint32_t a = ev(arg(1)), m = ev(arg(2)), v = ev(arg(3)); core->rawWrite8(core, a, -1, (core->busRead8(core, a) & ~m) | v); return say("OK"); }
     if (is("orbyte_ptr")) { uint32_t a = ev(arg(1)), o = ev(arg(2)), v = ev(arg(3)); a = core->busRead32(core, a) + o; core->rawWrite8(core, a, -1, core->busRead8(core, a) | v); return say("OK"); }
     if (is("load")) { uint32_t a = ev(arg(2)); FILE *f = openfile(args[1], "rb"); int ch; while ((ch = fgetc(f)) != EOF) core->rawWrite8(core, a++, -1, ch); fclose(f); return say("OK"); }
-    if (is("dump")) { uint32_t a = ev(arg(1)), n = ev(arg(2)); FILE *f = openfile(arg(3), "wb"); for (uint32_t i = 0; i < n; i++) fputc(core->busRead8(core, a + i), f); fclose(f); return say("OK"); }
+    if (is("dump")) { uint32_t a = ev(arg(1)), n = ev(arg(2)); FILE *f = openfile(arg(3), "wb"); for (uint32_t i = 0; i < n; i++) fputc(core->busRead8(core, a + i), f); closefile(f, args[3]); return say("OK"); }
     if (is("expect32")) { uint32_t got = core->busRead32(core, ev(arg(1))), want = ev(arg(2)); return say(got == want ? "OK" : "FAIL got=0x%x want=0x%x", got, want); }
     if (is("expect8")) { uint32_t got = core->busRead8(core, ev(arg(1))) & ev(arg(2)), want = ev(arg(3)); return say(got == want ? "OK" : "FAIL got=0x%x want=0x%x", got, want); }
     if (is("tapuntil32")) { struct cond c = { .kind = MEMORY, .size = 4, .addr = parse(arg(1)), .mask = 0xFFFFFFFF, .val = ev(arg(2)) }; unsigned k = keymask(arg(3)); return waitcond(&c, num(4), k, args[1]); }
@@ -515,7 +544,7 @@ static const char *docmd(char *line) {
     if (is("walk")) { unsigned k = keymask(arg(1)); long n = num(2); return walk(k, n, 3000) ? say("OK frame=%ld", frame) : say("TIMEOUT frames=3000 walk %s", args[1]); }
     if (is("trace32")) { uint32_t a = ev(arg(1)); arg(2); if (numTraces == 16) fail("too many traces"); traces[numTraces].f = openfile(args[2], "w"); traces[numTraces++].addr = a; return say("OK"); }
     if (is("trace_off")) { while (numTraces) fclose(traces[--numTraces].f); return say("OK"); }
-    if (is("sav_out")) { FILE *f = openfile(arg(1), "wb"); void *data = NULL; size_t n = core->savedataClone(core, &data); fwrite(data, 1, n, f); fclose(f); free(data); return say("OK size=%zu", n); }
+    if (is("sav_out")) { FILE *f = openfile(arg(1), "wb"); void *data = NULL; size_t n = core->savedataClone(core, &data); if (n) fwrite(data, 1, n, f); free(data); closefile(f, args[1]); if (!n) fail("sav_out: there is no save memory"); return say("OK size=%zu", n); }
     if (is("autobattle")) {
         long max = num(1); readbattleargs();
         FILE *f = battleArgs.file ? openfile(battleArgs.file, "w") : NULL; long from = frame;
@@ -553,6 +582,9 @@ static int interact(int argc, char **argv) {
 int main(int argc, char **argv) {
     if (argc < 3) { fprintf(stderr, "usage: gbarun ROM SCRIPT\n       gbarun ROM -i [--symbols NM.txt] [--map LINK.map] [--save FILE] [--rtc MS] [--stub FILE]\n"); return 1; }
     int talk = !strcmp(argv[2], "-i");
+#ifdef __linux__
+    if (talk) prctl(PR_SET_PDEATHSIG, SIGKILL); // in the middle of a long wait too, when whoever reads the answers is gone
+#endif
     mLogSetDefaultLogger(&logger);
     core = mCoreFind(argv[1]); if (!core || !core->init(core)) { fprintf(stderr, "can't load %s\n", argv[1]); return talk ? 2 : 1; }
     mCoreInitConfig(core, NULL);
@@ -580,7 +612,7 @@ int main(int argc, char **argv) {
         else if (!strcmp(cmd, "keys")) alsoHeld = *a ? keymask(a) : 0;
         else if (!strcmp(cmd, "shot")) { shot(a); printf("[%ld] shot %s\n", frame, a); }
         else if (!strcmp(cmd, "mark")) printf("[%ld] mark %s\n", frame, a);
-        else if (!strcmp(cmd, "state_save")) { struct VFile *vf = VFileOpen(a, O_CREAT|O_TRUNC|O_RDWR); if (!vf) fail("can't open %s", a); mCoreSaveStateNamed(core, vf, SAVESTATE_SAVEDATA|SAVESTATE_RTC); vf->close(vf); printf("[%ld] state_save %s\n", frame, a); }
+        else if (!strcmp(cmd, "state_save")) { split(line); writestate(a); printf("[%ld] state_save %s\n", frame, a); }
         else if (!strcmp(cmd, "state_load")) { struct VFile *vf = VFileOpen(a, O_RDONLY); int ok = vf && mCoreLoadStateNamed(core, vf, SAVESTATE_SAVEDATA|SAVESTATE_RTC); if (vf) vf->close(vf); printf("[%ld] state_load %s %s\n", frame, a, ok ? "ok" : "FAIL"); if (!ok) failed = 1; applyrtc(); }
         else if (!strcmp(cmd, "peek8")) printf("[%ld] peek8 %s = 0x%02x\n", frame, a, core->busRead8(core, ev(a)));
         else if (!strcmp(cmd, "peek16")) printf("[%ld] peek16 %s = 0x%04x\n", frame, a, core->busRead16(core, ev(a)));

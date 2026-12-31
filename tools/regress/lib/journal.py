@@ -53,11 +53,15 @@ class Journal:
         self.file = open(path, 'a')
 
     def passed(self, key):
+        """The entry of a case that needn't run again. The states it loaded must still be what they were: they are built by code and from
+        files (party files above all) that are not in KEY, because which states a case loads is known only once it has run."""
         entry = self.entries.get(key)
-        return entry if entry and entry['status'] in ('PASS', 'XFAIL') else None
+        if not entry or entry['status'] not in ('PASS', 'XFAIL') or 'states' not in entry:
+            return None
+        return entry if states.current(entry['states']) == entry['states'] else None
 
     def add(self, key, id, case, result):
-        entry = {'key': key, 'id': id, 'case': case, **{k: result.get(k) for k in ('status', 'message', 'seconds', 'frames', 'digest')},
+        entry = {'key': key, 'id': id, 'case': case, **{k: result.get(k) for k in ('status', 'message', 'seconds', 'frames', 'digest')}, 'states': result.get('states') or {},
                  'finished': time.strftime('%Y-%m-%dT%H:%M:%S')}
         self.entries[key] = entry
         self.file.write(json.dumps(entry) + '\n')

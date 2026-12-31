@@ -1,4 +1,5 @@
 """The 50 battle speed cases of tools/headless/battle_speed.py, under their SPD IDs (section 8.6)."""
+import functools
 import glob
 import os
 import re
@@ -39,9 +40,14 @@ def wrapped_path(folder):
             'REGRESS_CC': shutil.which('cc')}
 
 
-def uses_system_library(runner):
-    """A runner linked to a shared libmgba would not be the vendored one."""
-    return 'libmgba' in subprocess.run(['ldd', runner], capture_output=True, text=True).stdout
+def runner_problem(runner):
+    """What is wrong with the gbarun that a legacy script built, or None."""
+    if not os.path.exists(runner):
+        return 'it was not built'
+    linked = subprocess.run(['ldd', runner], capture_output=True, text=True)
+    if linked.returncode:
+        return f'ldd can not tell what it is linked to: {linked.stderr.strip()}'
+    return 'it uses the system\'s libmgba, not the vendored one' if 'libmgba' in linked.stdout else None
 
 
 def battle_speed(rom, folder, jobs, only=None, seeds=None):
@@ -51,7 +57,8 @@ def battle_speed(rom, folder, jobs, only=None, seeds=None):
     command = ['python3', '-B', env.ROOT + '/tools/headless/battle_speed.py', rom, '--out', folder + '/runs', '--jobs', str(jobs)]
     command += ['--only', ','.join(only)] if only else []
     command += ['--seeds', str(seeds)] if seeds else []
-    done = subprocess.run(command, capture_output=True, text=True, env=wrapped_path(folder), cwd=env.ROOT)
+    done = subprocess.run(command, capture_output=True, text=True, env=wrapped_path(folder), cwd=env.ROOT,
+                          preexec_fn=functools.partial(env.die_with, os.getpid()))
     output = done.stdout + done.stderr
     with open(folder + '/log.txt', 'w') as f:
         f.write(output)
@@ -83,8 +90,9 @@ def run(ids, folder, jobs):
     first = results[ids[0]]
     if stray:
         first.update(status='ERROR', message=f'battle_speed.py printed tests the spec does not know: {", ".join(sorted(stray))}')
-    if uses_system_library(folder + '/runs/gbarun'):
-        first.update(status='ERROR', message='battle_speed.py used the system libmgba')
+    problem = runner_problem(folder + '/runs/gbarun')
+    if problem:
+        first.update(status='ERROR', message=f'the gbarun that battle_speed.py should have built: {problem}')
     return results
 
 

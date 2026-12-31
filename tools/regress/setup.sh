@@ -12,17 +12,22 @@ while [ $# -gt 0 ]; do
     case $1 in
         --no-apt) APT= ;;
         --clean-rom) CLEAN=${2:?--clean-rom needs a path}; shift ;;
-        --jobs) JOBS=${2:?--jobs needs a number}; shift ;;
+        --jobs) JOBS=${2:?--jobs needs a number}; shift
+            [[ $JOBS =~ ^[1-9][0-9]*$ ]] || { echo "setup: --jobs $JOBS: a number from 1 up is needed"; exit 2; } ;;
         *) sed -n '2,8p' "$0"; exit 2 ;;
     esac
     shift
 done
+case $PWD in *[[:space:]]*)
+    echo "setup: the path of this clone has a space in it ($PWD), which the emulator's commands can't carry. Move or clone it to another folder."; exit 2 ;;
+esac
 BUILD=build/regress
 mkdir -p $BUILD/roms
 case $PWD in /mnt/*) echo "Note: this clone is on a Windows drive, which is slow from WSL. ~/ is much faster." ;; esac
 
 # 1. Packages
-PACKAGES="build-essential git cmake libpng-dev gcc-arm-none-eabi binutils-arm-none-eabi libnewlib-arm-none-eabi python3 patch procps"
+PACKAGES="build-essential git cmake libpng-dev gcc-arm-none-eabi binutils-arm-none-eabi libnewlib-arm-none-eabi python3 patch"
+if [ -n "$CLEAN" ]; then PACKAGES="$PACKAGES curl ca-certificates"; fi
 if [ -n "$APT" ]; then
     missing=$(for p in $PACKAGES; do dpkg -s "$p" >/dev/null 2>&1 || echo "$p"; done)
     if [ -n "$missing" ]; then
@@ -32,7 +37,7 @@ if [ -n "$APT" ]; then
         $SUDO apt-get install -y -qq $missing
     fi
 fi
-for tool in cmake arm-none-eabi-gcc arm-none-eabi-nm make cc python3 patch pkill; do
+for tool in cmake arm-none-eabi-gcc arm-none-eabi-nm make cc python3 patch ${CLEAN:+curl}; do
     command -v $tool >/dev/null || { echo "setup: $tool is missing (run without --no-apt)"; exit 1; }
 done
 python3 -c 'import sys; sys.exit(sys.version_info < (3, 11))' || { echo "setup: Python 3.11 or newer is needed"; exit 1; }
@@ -41,7 +46,10 @@ version=$(arm-none-eabi-gcc -dumpversion)
 if dpkg -s libmgba-dev >/dev/null 2>&1; then echo "Note: libmgba-dev is installed; the suite doesn't use it"; fi
 
 # 7 and 8, the parts that need the network (missing ones only make their tests SKIP)
-git rev-parse -q --verify refs/tags/v1.48 >/dev/null || git fetch -q --depth 1 origin tag v1.48 || echo "Note: tag v1.48 can't be fetched"
+if ! git rev-parse -q --verify refs/tags/v1.48 >/dev/null; then
+    DEPTH=$([ "$(git rev-parse --is-shallow-repository)" = true ] && echo --depth=1 || true)  # in a whole clone, a depth would cut off the history it has
+    git fetch -q $DEPTH origin tag v1.48 || echo "Note: tag v1.48 can't be fetched"
+fi
 if [ -n "$CLEAN" ] && [ ! -s $BUILD/roms/v1.46.bps ]; then
     url=https://github.com/andrewjose/pokeemerald-frontier-start/releases/download/v1.46/pokeemerald-frontier-start-v1.46.bps
     if curl -fsSL -o $BUILD/roms/v1.46.bps.tmp "$url"; then mv $BUILD/roms/v1.46.bps.tmp $BUILD/roms/v1.46.bps

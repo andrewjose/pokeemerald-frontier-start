@@ -628,7 +628,7 @@ def debug_menu_needs_both(t, key):
     t.equal(g.r8('sLockFieldControls'), int(key == 'START'), 'controls locked: by the START menu only')
 
 
-# --- Suspected bugs (section 9). Preconditions raise Stuck: a FAIL here must come from the bug alone.
+# --- Suspected bugs (section 9)
 LEGENDARY_BOX = 8
 
 
@@ -647,9 +647,13 @@ def boxed_mythicals_obey(t, case):
     if g.r16('gBattleMons') != species or g.r32('gBattleMons+0x54') != g.r32('*gSaveBlock2Ptr+0xA'):
         raise Stuck("the player's own Mew or Deoxys is not in the battle")
     ready_to_roll(g)
-    t.equal(disobedience(g)[0], 0, "IsMonDisobedient for the player's own Pokemon")
+    answer = disobedience(g)[0]
+    t.check(answer in (0, 1), f'IsMonDisobedient gives 0 or 1: {answer}')
+    t.known_bug(answer == 0, f"IsMonDisobedient for the player's own species {species}: got {answer}, want 0")
 
 
 @test('XF-05', 'A new game has a heal location at the Frontier', 'P2', 'R/q', xfail='BUG-05')
 def heal_location(t, _):
-    t.check(any(t.game('overworld:vanilla+').rd('*gSaveBlock1Ptr+0x1C', 8)), 'SB1+0x1C (last heal location) is not all zero')
+    g = t.game('overworld:vanilla+')
+    t.equal(g.r32('*gSaveBlock1Ptr+4'), START_LOCATION, 'location')
+    t.known_bug(any(g.rd('*gSaveBlock1Ptr+0x1C', 8)), 'SB1+0x1C (last heal location) is not all zero')

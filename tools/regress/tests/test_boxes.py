@@ -302,39 +302,72 @@ def quick_fill(t, _):
 
 # --- Suspected bugs (section 9) ----------------------------------------------
 
-def shiny_personality(old, key):
-    """GetShinyPersonalityForOtId of src/preset_parties.c; KEY is the XOR of the trainer ID's halves."""
-    nature = old % 25
-    for search in range(old & 0xFF, 0x10000, 0x100), range(old & 1, 0x10000, 2):
-        for lo in search:
-            personality = (key ^ lo) << 16 | lo
-            if personality % 25 == nature:
-                return personality
-    return old
+REKEY = re.compile(r'^static u32 GetShinyPersonalityForOtId\(u32 oldPersonality, u32 otId\)\n\{.*?^\}', re.S | re.M)
+REKEYED = re.compile(r'if \(IsShinyOtIdPersonality\(BAKED_OT_ID, personality\)\)\s+personality = GetShinyPersonalityForOtId\(personality, otId\);\s+'
+                     r'SetBoxMonPersonalityAndOtId\(mon, personality, otId\);')
+EVERY_ID = """#include <stdio.h>
+typedef unsigned int u32; typedef unsigned char u8; typedef unsigned short u16;
+#define NUM_NATURES 25
+%s
+int main(void) {
+    static const u32 olds[] = { %s };
+    for (u32 id = 0; id < 0x10000; id++) // only the XOR of an ID's halves counts
+        for (u32 i = 0; i < sizeof olds / sizeof *olds; i++) {
+            u32 new = GetShinyPersonalityForOtId(olds[i], id);
+            if ((new >> 16 ^ (new & 0xFFFF) ^ id) >= 8) { printf("0x%%04x\\n", id); break; }
+        }
+    return 0;
+}
+"""
+
+
+def losing_ids(t):
+    """Of the 65536 values that the XOR of a trainer ID's halves can have, those that leave a shiny Pokemon not shiny. It runs the
+    game's own function, compiled for this machine, so a change to it counts; one that no longer fits in here is an error."""
+    source = t.read(FILLERS)
+    function = REKEY.search(source)
+    if not function or not REKEYED.search(source):
+        raise Stuck(f'GetShinyPersonalityForOtId or its use in {FILLERS} was rewritten: this test must follow')
+    olds = [m.pid for m in baked(t)[0].values() if m.shiny]
+    t.equal(len(olds), 83, 'shiny Pokemon in the baked data')
+    program = t.write('every_id.c', (EVERY_ID % (function[0], ', '.join(f'0x{old:08x}u' for old in olds))).encode())
+    subprocess.run(['cc', '-O2', '-o', t.path('every_id'), program], check=True)
+    return subprocess.run([t.path('every_id')], check=True, capture_output=True, text=True).stdout.split()
 
 
 @test('XF-01', 'Shiny box Pokemon stay shiny for every trainer ID', 'P2', 'R/f', cases=['all trainer IDs', '0xFFFE0000'], xfail='BUG-01', files=[FILLERS])
 def always_shiny(t, case):
     if case == 'all trainer IDs':
-        t.check('for (lo = oldPersonality & 0xFF; lo < 0x10000; lo += 0x100)' in t.read(FILLERS), 'the search is the one that shiny_personality() copies')
-        # Only the low byte and the nature steer the search
-        olds = {(m.pid & 0xFF, m.nature): m.pid for m in baked(t)[0].values() if m.shiny}.values()
-        lost = {key for old in olds for key in range(0x10000) if is_lost(shiny_personality(old, key), key)}
-        t.equal(len(lost), 0, 'of 65536 IDs, those that lose a shiny Pokemon')
+        lost = losing_ids(t)
+        t.check(len(lost) in (0, 277), f'as many IDs as section 9 says, or none: {len(lost)}')
+        t.known_bug(not lost, f'of 65536 IDs, {len(lost)} lose a shiny Pokemon, want 0')
         return
     g = after_new_game(t, int(case, 0), max=20000)  # every search runs to its end, which takes its time
+    before, after = shiny_ones(t, g)
+    kept = sum(m.shiny for m in after)
+    t.check(kept in (0, 83), f'this ID loses all of them or none: {kept} are shiny')
+    t.known_bug(kept == 83, f'shiny Pokemon in the PC: got {kept}, want 83')
+
+
+def shiny_ones(t, g):
+    """The 83 Pokemon that are shiny in the baked data: {place: Mon} as baked, and [Mon] as they are in the PC now."""
+    before = {place: m for place, m in baked(t)[0].items() if m.shiny}
     mons = pc.slots(pc.storage(g))
-    t.equal(sum(Mon(mons[place]).shiny for place, bake in baked(t)[0].items() if bake.shiny), 83, 'shiny Pokemon in the PC')
+    after = [Mon(mons[place]) for place in before]
+    trainer = g.r32('*gSaveBlock2Ptr+0xA')
+    t.check(all(m.valid and m.otid == trainer and m.species == before[place].species for place, m in zip(before, after)),
+            'each is in its place in the PC, with the player\'s ID and a good checksum')
+    return before, after
 
 
-def is_lost(personality, key):
-    return (personality >> 16 ^ personality & 0xFFFF ^ key) >= 8
+OTHER_GENDER = [(10, 11), (10, 16), (10, 28), (13, 11), (13, 16), (13, 28)]  # box, slot: three of FIGHTERS, and the same three of FIGHT100
 
 
 @test('XF-02', 'Re-keyed shiny Pokemon keep their gender', 'P2', 'R/f', xfail='BUG-02')
 def same_gender(t, _):
     g = after_new_game(t, 0x00003F43)
-    dex, mons = mon.Dex(g.rom), pc.slots(pc.storage(g))
-    for (b, s), bake in baked(t)[0].items():
-        if bake.shiny:
-            t.equal(dex.gender(Mon(mons[b, s])), dex.gender(bake), f'box {b} slot {s}: gender')
+    dex, (before, after) = mon.Dex(g.rom), shiny_ones(t, g)
+    t.check(all(m.shiny for m in after), 'all are still shiny')
+    changed = [place for place, m in zip(before, after) if dex.gender(m) != dex.gender(before[place])]
+    t.check(changed in ([], OTHER_GENDER), f'the six that section 9 names have the other gender, or none has: {changed}')
+    t.known_bug(not changed, f'{len(changed)} shiny Pokemon have the other gender: {changed}')

@@ -1,5 +1,6 @@
 """HAR: the harness itself (section 8.1)."""
 import fcntl
+import functools
 import glob
 import hashlib
 import json
@@ -15,6 +16,7 @@ import gba
 import probe
 import registry
 import sav
+import states
 from errors import Stuck
 from registry import test
 
@@ -33,7 +35,7 @@ def fingerprint(g):
     return f'{digest.hexdigest()} after {g.frames()} frames'
 
 
-@test('HAR-01', 'Runs with no network', 'P0', 'S/q')
+@test('HAR-01', 'Runs with no network', 'P0', 'S/q', nocache=True)
 def no_network(t, _):
     if os.environ.get('REGRESS_NO_UNSHARE'):
         t.skip('this kernel refuses `unshare -rn`; HAR-02 checks the sources instead')
@@ -129,6 +131,7 @@ def jobs_independent(t, _):
     t.equal(len(seen[0]), 10, 'cases in the sample')
     for case in sorted(set(seen[0]) | set(seen[1])):
         t.equal(seen[0].get(case), seen[1].get(case), f'{case[0]} with 1 job and with many')
+        t.equal(seen[0].get(case, ('missing',))[0], 'PASS', f'{case[0]} in the sample')  # twice the same error would prove nothing
     tidy(t, 'jobs1', f'jobs{jobs}')
 
 
@@ -137,7 +140,7 @@ def nested(t, arguments, name, kill_when=None, rom_dir=None):
     work, out = t.path(name), t.path(name + '-out')
     command = ['bash', env.SUITE + '/run.sh', '--no-build', '--work', work, '--out', out, '--rom-dir', rom_dir or env.ROM_DIR, '--src-dir', env.SRC, *arguments]
     process = subprocess.Popen(command, stdout=open(t.path(name + '.txt'), 'w'), stderr=subprocess.STDOUT, start_new_session=True,
-                               env={**os.environ, 'REGRESS_VERBOSE': '1'})
+                               env={**os.environ, 'REGRESS_VERBOSE': '1'}, preexec_fn=functools.partial(env.die_with, os.getpid()))
     if kill_when:
         import signal
         import time
@@ -149,7 +152,10 @@ def nested(t, arguments, name, kill_when=None, rom_dir=None):
         process.wait()
         return None
     process.wait()
-    return json.load(open(out + '/results.json'))
+    results = json.load(open(out + '/results.json'))
+    for r in results['tests']:  # a change to what those are built from must run this test again too
+        states.used.update(states.current(r['states']))
+    return results
 
 
 def tidy(t, *names):
@@ -275,7 +281,9 @@ def protocol(t, _):
             ('task Task_TitleScreenPhase3', r'OK id=\d+ d=(-?\d+,){15}-?\d+'), ('task Task_HandleMainMenuInput', 'OK none'), ('tasks', rf'OK( {hexa})+'),
             ('sym gMain', rf'OK {hexa} size=1084'), ('sym sMenu@menu.o', rf'OK {hexa} size=12'), ('sym sMenu', 'ERR sMenu is defined more than once.*'),
             ('symat gMain+4', r'OK gMain\+0x4'), ('sym nothingLikeThis', 'ERR unknown name nothingLikeThis'), ('run 1 Q', 'ERR unknown key Q'),
-            ('jump 3', 'ERR unknown command jump'), ('run', 'ERR run: missing argument 1'), ('run x', 'ERR run: x is not a number'), ('wr gMain 0', 'ERR wr: bad hex'),
+            ('jump 3', 'ERR unknown command jump'), ('run', 'ERR run: missing argument 1'), ('run x', 'ERR run: x is not a number'),
+            ('run 1 A B', 'ERR run: too many arguments from B on'), (f'state_save {t.path("a")} b', 'ERR state_save: too many arguments from b on'),
+            ('state_save /dev/full', "ERR can't write /dev/full"), ('shot /dev/full', "ERR can't write /dev/full"), ('wr gMain 0', 'ERR wr: bad hex'),
             (f'rd {scratch} 5000', 'ERR rd: at most 4096 bytes'), ('hash gMain 16', 'OK [0-9a-f]{8}'), ('hashvram', 'OK [0-9a-f]{8}'), ('hashpal', 'OK [0-9a-f]{8}'),
             ('snap 0', 'OK '), (f'poke8 {scratch} 9', 'OK '), ('back 0', 'OK '), (f'r8 {scratch}', 'OK 0x7'), ('back 5', 'ERR back: slot 5 is empty'),
             ('snap 9', 'ERR snap: slots are 0 to 7'), (f'state_save {state}', 'OK '), (f'state_load {state}', 'OK '), ('state_load /nowhere', "ERR can't open /nowhere"),
@@ -314,7 +322,6 @@ def call_leaves_nothing(t, _):
 @test('HAR-11', 'A press after a state load is not lost', 'P1', 'R/q')
 def press_after_load(t, _):
     g = t.game()
-    import states
     path = states.path_of(t.rom(), 'overworld:vanilla+')
     for n in range(20):
         g.load_state(path)
@@ -336,6 +343,7 @@ def resumes(t, _):
     t.equal(cached, {c for c in first}, 'the cases taken from the journal are those finished before the kill')
     plain = lambda run: {(r['id'], r['case']): (r['status'], r['message'], r['digest'], r['key']) for r in run['tests']}  # noqa: E731
     t.equal(plain(again), plain(whole), 'results of the resumed and of an uninterrupted run')
+    t.equal({r['status'] for r in whole['tests']}, {'PASS'}, 'results of the uninterrupted run')
     t.check(not glob.glob(t.path('cut-out/*/*.tmp')), 'no unfinished folder is left')
     tidy(t, 'cut', 'whole')
 
@@ -345,6 +353,8 @@ def registry_matches(t, _):
     built = registry.built_parts()
     rows = registry.spec_rows()
     t.check(len(rows) == 286, f'{len(rows)} rows in the tables of sections 8 and 9 (278 + 8)')
+    stated = re.search(r'at this commit: (\d+) cases', t.read(env.SPEC))
+    t.equal(sum(row[3] for row in rows.values()), int(stated[1]), 'cases in those tables, against the total that section 3.3 states')
     tests = registry.load()
     for id, (name, priority, tier, cases) in rows.items():
         mine = tests.get(id)
@@ -358,9 +368,9 @@ def registry_matches(t, _):
 
 @test('HAR-14', 'The existing smoke test still passes', 'P1', 'R/q', files=['tools/headless/smoke_newgame.sh', 'tools/headless/newgame.txt', 'tools/headless/gbarun.c', 'tools/regress/cc-wrap/cc'])
 def smoke(t, _):
-    from test_legacy import uses_system_library, wrapped_path
+    from test_legacy import runner_problem, wrapped_path
     rom = t.rom()
     done = subprocess.run(['bash', env.ROOT + '/tools/headless/smoke_newgame.sh', rom.path, rom.elf, t.path('smoke')], capture_output=True, text=True,
                           env=wrapped_path(t.path('')), cwd=env.ROOT)
     t.equal(done.returncode, 0, f'exit code ({(done.stdout + done.stderr)[-200:]})')
-    t.check(not uses_system_library(t.path('smoke/gbarun')), 'its runner uses the vendored library')
+    t.equal(runner_problem(t.path('smoke/gbarun')), None, 'what is wrong with the runner it built')

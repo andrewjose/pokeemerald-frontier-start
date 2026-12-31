@@ -400,4 +400,13 @@ def no_trace(t, _):
 
 @test('XF-04', 'Brick Break through Reflect: predicted equals real', 'P2', 'R/f', xfail='BUG-04')
 def brick_break(t, _):
-    compare(t, case('BRICK_BREAK SPLASH', 'STEELIX', foe_moves='REFLECT', before=[1]))
+    g, move = begin(t, case('BRICK_BREAK SPLASH', 'STEELIX', foe_moves='REFLECT', before=[1]))
+    t.check(g.r16('gSideStatuses+2') & REFLECT, 'Reflect is up on the foe\'s side')
+    predicted = calc.predict(g, move)
+    t.equal(predicted.kind, HIT, 'the calculator says it hits')
+    calc.choose(g)
+    calc.start_script(g, 0, move)
+    calc.follow(g, (ROLL,), {calc.CRIT: seed_for(1)})
+    real = g.r32('gBattleMoveDamage')
+    t.check(real == predicted.max or abs(real - 2 * predicted.max) <= 4, f'the real maximum is the predicted one or twice that: {real}, {predicted.max}')
+    t.known_bug(real == predicted.max, f'damage before the roll: predicted {predicted.max}, real {real}')

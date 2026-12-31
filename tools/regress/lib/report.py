@@ -11,8 +11,8 @@ def label(r):
     return f'{r["id"]}[{r["case"]}]' if r['case'] else r['id']
 
 
-def write(folder, run, results, problems):
-    """Returns the summary's text. PROBLEMS: run-level errors (each counts as an ERROR)."""
+def write(folder, run, results, problems, notes):
+    """Returns the summary's text. PROBLEMS: run-level errors (each counts as an ERROR). NOTES: its last lines."""
     count = {s: sum(r['status'] == s for r in results) for s in ORDER}
     count['ERROR'] += len(problems)
     cached = sum(bool(r.get('cached')) for r in results)
@@ -25,7 +25,7 @@ def write(folder, run, results, problems):
     if expected:
         lines.append('Known bugs, failing as expected:')
         lines += [f'  {r["bug"]} {label(r)} {r["name"]}: {r["message"][:300]}' for r in expected]
-    text = '\n'.join(lines) + '\n'
+    text = '\n'.join(lines + notes) + '\n'
     with open(f'{folder}/summary.txt', 'w') as f:
         f.write(text)
     with open(f'{folder}/results.json', 'w') as f:

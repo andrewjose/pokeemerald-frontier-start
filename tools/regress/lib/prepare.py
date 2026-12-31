@@ -61,7 +61,22 @@ def stub():
     os.replace(env.STUB + '.tmp', env.STUB)
 
 
+# `mapjson` writes several files at a time, and make runs that rule once for each of them: with more than one job, one copy can
+# empty a file that the assembler is just reading. So these come first, one job at a time. In a tree that has them it takes no time.
+GENERATED = ['data/maps/connections.inc', 'data/maps/groups.inc', 'data/maps/events.inc', 'data/maps/headers.inc', 'data/layouts/layouts.inc',
+             'data/layouts/layouts_table.inc']
+MAKE_GENERATED = ['make', '-j1', 'MODERN=1', 'NODEP=1', *GENERATED]  # MODERN as `make modern` sets it
+
+
+def positive(text):
+    """A number of jobs, for argparse."""
+    if not text.isdigit() or int(text) < 1:
+        raise argparse.ArgumentTypeError(f'{text!r} is not a number from 1 up')
+    return int(text)
+
+
 def roms(jobs):
+    run(MAKE_GENERATED, 'generated', cwd=env.ROOT)
     for name, options in ('rom', []), ('stats-rom', ['BATTLE_SPEED_STATS=1']):
         run(['make', 'modern', f'-j{jobs}', *options], name, cwd=env.ROOT)
 
@@ -108,6 +123,7 @@ def old_release(jobs):
         subprocess.run(['git', '-C', env.ROOT, 'worktree', 'prune'], check=True)
         run(['git', '-C', env.ROOT, 'worktree', 'add', '-f', '--detach', folder, 'v1.48'], 'v1.48-checkout')
     try:
+        run(MAKE_GENERATED, 'v1.48-generated', cwd=folder)
         run(['make', 'modern', f'-j{jobs}'], 'v1.48-build', cwd=folder)
     except Failed as error:
         return f'it does not build: {error}'
@@ -147,7 +163,7 @@ def leaked():
 
 def main():
     parser = argparse.ArgumentParser(prog='setup.sh')
-    parser.add_argument('--jobs', type=int, default=os.cpu_count())
+    parser.add_argument('--jobs', type=positive, default=os.cpu_count())
     parser.add_argument('--clean-rom')
     options = parser.parse_args()
     old = json.load(open(env.SETUP)) if os.path.exists(env.SETUP) else {}

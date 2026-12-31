@@ -19,6 +19,7 @@ class T:
     def __init__(self, test, case, folder):
         self.test, self.case, self.folder = test, case, folder
         self.games, self.failures, self.digest, self.checks = [], [], hashlib.sha256(), 0
+        self.known, self.refused = None, []  # the known bug's check: (condition, message); files the guard refused
         self.log = open(os.path.join(folder, 'transcript.txt'), 'w')
 
     # --- Emulators ----------------------------------------------------------
@@ -58,6 +59,15 @@ class T:
             at = next((i for i, (x, y) in enumerate(zip(got, want)) if x != y), min(len(got), len(want)))
             a, b = f'...[{at}:] {show(got[at:at + 8])}', f'{show(want[at:at + 8])} (lengths {len(got)}, {len(want)})'
         return self.check(False, f'{what}: got {a}, want {b}')
+
+    def known_bug(self, condition, message):
+        """The check that a known bug makes fail, once in a test with xfail=: CONDITION is what a player would expect. False is XFAIL and true XPASS,
+        but only if the case then ends well: any other check that fails is a FAIL, and an error an ERROR, as in every test."""
+        if not self.test.bug or self.known:
+            raise ValueError('known_bug is for one check of a test that has xfail=')
+        self.known = bool(condition), message
+        self.digest.update(b'1' if condition else b'0')
+        self.log.write(f'# {self.test.bug} {"is gone" if condition else "shows"}: {message}\n')
 
     def require(self, condition, message):
         """A check without which the rest makes no sense: stops here if it fails."""
@@ -119,8 +129,9 @@ def declared(test):
     return sorted(paths)
 
 
-def guard(test):
-    """Refuses to open a repo file the test didn't declare: its result would not be in the journal key."""
+def guard(t):
+    """Refuses to open a repo file the test didn't declare: its result would not be in the journal key. T keeps note of it, since the test may catch the error."""
+    test = t.test
     allowed = set(declared(test)) | {os.path.abspath(p) for p in states.SHARED}
     if env.SRC != env.ROOT:  # a mutant's tree: what lib/ reads (party files, constants) it reads from the real one, where it is the same
         allowed |= {os.path.join(env.ROOT, os.path.relpath(p, env.SRC)) for p in allowed if p.startswith(os.path.abspath(env.SRC) + '/')}
@@ -138,19 +149,36 @@ def guard(test):
             return
         path = os.path.abspath(os.fsdecode(arguments[0]))
         if path.startswith(roots) and not path.startswith(free) and path not in allowed and not path.endswith('.pyc') and os.path.isfile(path):
+            t.refused.append(os.path.relpath(path, env.ROOT))
             raise Stuck(f'{path} is not declared: add it to the test\'s files')
     sys.addaudithook(watch)
+
+
+def outcome(t, status, message):
+    """(status, message) of a case from how its function ended (PASS: it returned) and from what its checks found."""
+    if t.refused:
+        return 'ERROR', f'not declared: {", ".join(sorted(set(t.refused)))} (add it to the test\'s files){f". Then: {message}" if message else ""}'
+    if t.failures:
+        # A check that failed before the driver got stuck is still a failed check
+        more = f' (and {len(t.failures) - 6} more)' if len(t.failures) > 6 else ''
+        return 'FAIL', '; '.join(t.failures[:6]) + more + (f' [then {message}]' if status == 'ERROR' else '')
+    if status == 'PASS' and t.test.bug:
+        if not t.known:
+            return 'ERROR', f'the test never came to the check of {t.test.bug} (t.known_bug)'
+        return 'XPASS' if t.known[0] else 'XFAIL', t.known[1]
+    if status == 'PASS' and not t.checks:
+        return 'ERROR', 'the test checked nothing'
+    return status, message
 
 
 def run_case(test, name, parameter, folder):
     """Runs one case in this process and writes result.json. Never raises."""
     started, t = time.time(), T(test, parameter, folder)
     status, message = 'PASS', ''
+    states.used.clear()
     try:
-        guard(test)
+        guard(t)
         test.function(t, parameter)
-        if not t.checks:
-            status, message = 'ERROR', 'the test checked nothing'
     except Fail as error:
         if str(error):
             t.failures.append(str(error))
@@ -162,10 +190,7 @@ def run_case(test, name, parameter, folder):
         status, message = 'ERROR', f'{type(error).__name__}: {error}'
         with open(os.path.join(folder, 'traceback.txt'), 'w') as f:
             traceback.print_exc(file=f)
-    if t.failures:
-        # A check that failed before the driver got stuck is still a failed check
-        message = '; '.join(t.failures[:6]) + (f' (and {len(t.failures) - 6} more)' if len(t.failures) > 6 else '') + (f' [then {message}]' if status == 'ERROR' else '')
-        status = 'FAIL'
+    status, message = outcome(t, status, message)
     if status in ('FAIL', 'ERROR'):
         t.bundle()
     frames = 0
@@ -178,9 +203,7 @@ def run_case(test, name, parameter, folder):
             game.close()
         except Exception:
             pass
-    if test.bug and status in ('PASS', 'FAIL'):
-        status = 'XPASS' if status == 'PASS' else 'XFAIL'
     t.log.close()
     with open(os.path.join(folder, 'result.json'), 'w') as f:
         json.dump({'status': status, 'message': message, 'seconds': round(time.time() - started, 2), 'frames': frames,
-                   'digest': t.digest.hexdigest()}, f)
+                   'digest': t.digest.hexdigest(), 'states': states.used}, f)

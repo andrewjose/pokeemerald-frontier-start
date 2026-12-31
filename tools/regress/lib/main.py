@@ -6,18 +6,21 @@ import multiprocessing.connection
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import time
+from collections import Counter
 
 import env
+import prepare
 
 
 def arguments():
     parser = argparse.ArgumentParser(prog='run.sh', description='The offline regression suite. docs/4-regression-spec.md describes it.')
     parser.add_argument('--tier', choices=('quick', 'full'), default='full')
     parser.add_argument('--only', help='IDs, ID[case], prefixes or part names: NG,OPT-07,part7')
-    parser.add_argument('--jobs', type=int, default=os.cpu_count())
+    parser.add_argument('--jobs', type=prepare.positive, default=os.cpu_count())
     parser.add_argument('--force', action='store_true', help='run also what already passed')
     parser.add_argument('--strict', action='store_true', help='a SKIP fails the run, unless an optional input is missing')
     parser.add_argument('--no-build', action='store_true')
@@ -37,6 +40,14 @@ def arguments():
 def fail(message, code=2):
     print(f'run.sh: {message}', file=sys.stderr)
     sys.exit(code)
+
+
+def check_paths(options):
+    """gbarun's commands are split at spaces, so a path with one would be two arguments."""
+    for what, path in (('the repository', env.ROOT), ('--work', options.work), ('--out', options.out), ('--rom-dir', options.rom_dir),
+                       *(('--fixture', f) for f in options.fixture)):
+        if path and re.search(r'\s', os.path.abspath(path)):
+            fail(f'the path of {what} has a space in it, which the emulator\'s commands can\'t carry: {path!r}. Use another folder.')
 
 
 def check_setup():
@@ -67,12 +78,25 @@ def select(tests, options):
     return chosen
 
 
-def child(test, name, parameter, folder, blessing):
-    """A case's process."""
+def child(test, name, parameter, folder, blessing, parent):
+    """A case's process. It leads a session of its own, so that whatever it started can be ended with it, and it ends with the runner."""
     import context
+    os.setsid()
+    env.die_with(parent)
     os.environ['REGRESS_BLESS'] = '1' if blessing else ''
-    sys.stdout = sys.stderr = open(os.path.join(folder, 'output.txt'), 'w')
+    output = os.open(os.path.join(folder, 'output.txt'), os.O_WRONLY | os.O_CREAT | os.O_TRUNC)
+    for standard in 1, 2:  # not only sys.stdout: a program the case started and left would keep the reader of `run.sh | ...` waiting
+        os.dup2(output, standard)
+    sys.stdout = sys.stderr = open(1, 'w', closefd=False)
     context.run_case(test, name, parameter, folder)
+
+
+def end_session(pid):
+    """Ends what a case started and left behind, or the case too. Runs that it started in sessions of their own end with it (env.die_with)."""
+    try:
+        os.killpg(pid, signal.SIGKILL)
+    except ProcessLookupError:
+        pass
 
 
 def folder_of(out, test, name):
@@ -84,12 +108,12 @@ class Runner:
         self.options, self.out, self.journal, self.results = options, out, journal, {}
 
     def record(self, test, name, key, result, cached=False):
-        if not cached:
+        if not cached and not test.nocache and not self.options.bless:  # --bless makes the very thing that is compared
             self.journal.add(key, test.id, name, result)
         self.results[test.id, name] = {
             'id': test.id, 'case': name, 'name': test.name, 'part': test.part, 'priority': test.priority, 'tier': f'{test.build}/{test.tier}',
             'status': result['status'], 'seconds': result['seconds'], 'frames': result.get('frames'), 'message': result.get('message') or '',
-            'digest': result.get('digest'), 'bug': test.bug, 'key': key, 'cached': cached,
+            'digest': result.get('digest'), 'bug': test.bug, 'key': key, 'cached': cached, 'states': result.get('states') or {},
             'artifacts': [] if cached else sorted(os.listdir(folder_of(self.out, test, name))) if os.path.isdir(folder_of(self.out, test, name)) else []}
         if result['status'] in ('FAIL', 'ERROR', 'XPASS') or sys.stdout.isatty() or os.environ.get('REGRESS_VERBOSE'):
             text = f'{result["status"]:5} {test.id}{f"[{name}]" if name else ""} {test.name} ({result["seconds"]} s){" cached" if cached else ""}'
@@ -107,7 +131,7 @@ class Runner:
                 self.record(test, name, key, {'status': 'SKIP', 'message': why, 'seconds': 0, 'frames': 0}, cached=True)
                 self.results[test.id, name]['cached'], self.results[test.id, name]['optional'] = False, True
                 continue
-            entry = None if self.options.force else self.journal.passed(key)
+            entry = None if self.options.force or self.options.bless or test.nocache else self.journal.passed(key)
             if entry:
                 self.record(test, name, key, entry, cached=True)
             else:
@@ -125,19 +149,17 @@ class Runner:
                     temporary = final + '.tmp'
                     shutil.rmtree(temporary, ignore_errors=True)
                     os.makedirs(temporary)
-                    process = context.Process(target=child, args=(test, name, parameter, temporary, self.options.bless))
+                    process = context.Process(target=child, args=(test, name, parameter, temporary, self.options.bless, os.getpid()))
                     process.start()
                     running[process.sentinel] = process, test, name, key, temporary, final, time.time()
                 now = time.time()
                 limit = min([s[6] + s[1].timeout for s in running.values()]) - now
-                multiprocessing.connection.wait(list(running), timeout=max(0.05, min(limit, 5)))
+                ended = multiprocessing.connection.wait(list(running), timeout=max(0.05, min(limit, 5)))
                 for sentinel, (process, test, name, key, temporary, final, started) in list(running.items()):
-                    late = time.time() - started > test.timeout
-                    if process.is_alive() and not late:
+                    late = sentinel not in ended and time.time() - started > test.timeout
+                    if sentinel not in ended and not late:
                         continue
-                    if process.is_alive():
-                        subprocess.run(['pkill', '-P', str(process.pid)])
-                        process.kill()
+                    end_session(process.pid)
                     process.join()
                     del running[sentinel]
                     try:
@@ -153,9 +175,11 @@ class Runner:
                                 os.unlink(os.path.join(final, f))
                     self.record(test, name, key, result)
         finally:
-            for process, *_ in running.values():
-                subprocess.run(['pkill', '-P', str(process.pid)])
-                process.kill()
+            for process, _, _, _, temporary, *_ in running.values():
+                end_session(process.pid)
+                process.kill()  # if it was too young to have a session
+                process.join()
+                shutil.rmtree(temporary, ignore_errors=True)
 
     def batches(self, cases):
         import registry
@@ -177,22 +201,34 @@ class Runner:
         self.pool([c for c in left if c[0].alone and c not in static], 1)
 
 
-def expected_problems(tests, options):
-    """The parts marked built must have exactly the spec's tests."""
+def against_spec(results, tier):
+    """(problems, lines for the summary): a run of a whole tier against the rows of the spec's tables, not against what the suite has."""
     import registry
-    built = registry.built_parts()
-    if options.only:
-        return []
-    rows = {id: row for id, row in registry.spec_rows(os.path.join(env.ROOT, env.SPEC)).items() if registry.part_of(id) in built}
-    have = {t.id: len(t.cases) for t in tests.values() if t.part in built or registry.part_of(t.id) in built}
-    problems = [f'{id} is in the spec and not in the suite' for id in rows if id not in have]
-    problems += [f'{id} is in the suite and not in the spec' for id in have if id not in rows]
-    problems += [f'{id} has {have[id]} cases, the spec says {row[3]}' for id, row in rows.items() if id in have and have[id] != row[3]]
-    return problems
+    rows = {id: row for id, row in registry.spec_rows(os.path.join(env.ROOT, env.SPEC)).items() if tier == 'full' or row[2].endswith('/q')}
+    built, have = registry.built_parts(), Counter(r['id'] for r in results)
+    open_parts = sorted({registry.part_of(id) for id in rows} - built)
+    problems = [f'{id}: {have[id]} cases reported, the spec has {row[3]}' for id, row in rows.items()
+                if have[id] != row[3] and (have[id] or registry.part_of(id) in built)]
+    problems += [f'{id} is not in the spec, or not in this tier' for id in have if id not in rows]
+    lines = [f'Cases: {len(results)} of the {sum(row[3] for row in rows.values())} in the spec' + (' (quick tier)' if tier == 'quick' else '')]
+    for part in open_parts:
+        lost = [(id, row[3]) for id, row in rows.items() if registry.part_of(id) == part and not have[id]]
+        lines.append(f'Part {part} of the spec is not marked as built: ' + (f'{sum(n for _, n in lost)} cases did not run ({", ".join(id for id, _ in lost)})' if lost
+                                                                            else 'all its cases ran, but its progress file says it is not finished'))
+    return problems, lines
+
+
+def prune(folder, keep=10):
+    """Deletes the reports of all but the newest runs. Only what has the name of a run, and none that is still going."""
+    runs = sorted(name for name in os.listdir(folder) if re.fullmatch(r'\d{8}-\d{6}-\d+', name) and os.path.isdir(os.path.join(folder, name)))
+    for name in runs[:-keep]:
+        if not os.path.exists(f'/proc/{name.rpartition("-")[2]}'):
+            shutil.rmtree(os.path.join(folder, name), ignore_errors=True)
 
 
 def main():
     options = arguments()
+    check_paths(options)
     fixtures = dict(f.split('=', 1) for f in options.fixture)
     env.configure(WORK=os.path.abspath(options.work), ROM_DIR=os.path.abspath(options.rom_dir), SRC=os.path.abspath(options.src_dir),
                   FIXTURES={k: os.path.abspath(v) for k, v in fixtures.items()})
@@ -207,12 +243,11 @@ def main():
             print(f'{test.id}\t{test.priority}\t{test.build}/{test.tier}\t{len(test.cases)}\tpart{test.part}\t{test.name}')
         return 0
     check_setup()
-    import prepare
     if not options.no_build:
         try:
             prepare.refresh(options.jobs, build_roms=env.ROM_DIR == env.ROOT)
         except (prepare.Failed, subprocess.CalledProcessError) as error:
-            fail(f'the build failed: {error}')
+            fail(f'the build failed: {error}', 1)
     if options.make_fixture:
         import make_fixture  # part 9: tests/make_fixture.py
         return make_fixture.make(options.make_fixture)
@@ -228,26 +263,41 @@ def main():
     out = os.path.abspath(options.out) if options.out else os.path.join(env.WORK, 'out', run_id)
     os.makedirs(out, exist_ok=True)
     os.makedirs(env.WORK, exist_ok=True)
+    if not options.out and env.WORK == env.BUILD:
+        prune(os.path.join(env.BUILD, 'out'))
     cases = select(tests, options)
     runner = Runner(options, out, Journal(os.path.join(env.WORK, 'journal.jsonl')))
-    runner.run(cases)
-    problems = expected_problems(tests, options)
-    lost = [f'{t.id}[{n}] did not report' for t, n, _ in cases if (t.id, n) not in runner.results]
+    interrupted = False
+    try:
+        runner.run(cases)
+    except KeyboardInterrupt:
+        interrupted = True
     results = [runner.results[t.id, n] for t, n, _ in cases if (t.id, n) in runner.results]
-    built = registry.built_parts()
+    problems, lines = [], [f'Cases: {len(results)} of {len(cases)} selected']
+    if interrupted:
+        lines[0] += '. INTERRUPTED: the same command continues'
+    else:
+        problems = [f'{t.id}{f"[{n}]" if n else ""} did not report' for t, n, _ in cases if (t.id, n) not in runner.results]
+        if not options.only:
+            more, lines = against_spec(results, options.tier)
+            problems += more
     run = {'id': run_id, 'tier': 'selection' if options.only else options.tier, 'rom_md5': rom('R').md5,
            'stats_rom_md5': rom('T').md5 if os.path.exists(f'{env.ROM_DIR}/pokeemerald_modern_stats.gba') else None,
            'harness_hash': states.harness_hash(), 'jobs': options.jobs, 'started': time.strftime('%Y-%m-%dT%H:%M:%S', time.localtime(started)),
-           'seconds': time.time() - started, 'expected_cases': len(cases), 'built_parts': sorted(built)}
+           'seconds': time.time() - started, 'selected_cases': len(cases), 'built_parts': sorted(registry.built_parts()), 'interrupted': interrupted}
     if options.strict:
         problems += [f'{report.label(r)} was skipped (--strict): {r["message"]}' for r in results if r['status'] == 'SKIP' and not r.get('optional') and not r['message'].startswith('fixture missing')]
-    text, bad = report.write(out, run, results, problems + lost)
+    text, bad = report.write(out, run, results, problems, lines)
     print(text, end='')
     for path in prepare.leaked():
         print(f'Note: {path} is not ignored by git. Do not commit it.')
-    print(f'Cases: {len(results)} of {len(cases)} expected. Report: {os.path.relpath(out, os.getcwd())}/')
-    return 1 if bad else 0
+    print(f'Report: {os.path.relpath(out, os.getcwd())}/')
+    return 130 if interrupted else 1 if bad else 0
 
 
 if __name__ == '__main__':
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except KeyboardInterrupt:  # in the build or the mutation run: no report yet, and what is finished is kept
+        print('run.sh: interrupted. The same command continues.', file=sys.stderr)
+        sys.exit(130)

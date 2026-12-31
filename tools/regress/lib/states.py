@@ -1,5 +1,6 @@
 """Cached savestates (section 5.5): built on first use, valid only for the ROM, runner, library and builder that made them."""
 import fcntl
+import glob
 import hashlib
 import inspect
 import json
@@ -59,21 +60,41 @@ def key(rom, name):
     return hashlib.sha256('\n'.join(parts).encode()).hexdigest()
 
 
+used = {}  # {'R overworld:vanilla+': its key}: what this process loaded, for the journal
+
+
+def current(names):
+    """{name as in USED: its key now}. A state that was built from something else since then, or that is gone, has another key."""
+    from sym import rom
+    keys = {}
+    for full in names:
+        kind, name = full.split(' ', 1)
+        keys[full] = key(rom(kind), name) if name.partition(':')[0] in BUILDERS else 'gone'
+    return keys
+
+
 def path_of(rom, name):
     """The state's file; builds it, and the states it starts from, if needed. Safe with other processes."""
     if name.partition(':')[0] not in BUILDERS:
         raise Stuck(f'no such state: {name}')
+    used[f'{rom.kind} {name}'] = key(rom, name)
+    return file_of(rom, name)
+
+
+def file_of(rom, name):
     folder = os.path.join(env.WORK, 'states', rom.md5)
     os.makedirs(folder, exist_ok=True)
     path = os.path.join(folder, f'{name.replace(":", "-").replace("/", "-")}.{key(rom, name)[:12]}.ss')
     if os.path.exists(path):
         return path
     base = base_of(name)
-    base_path = path_of(rom, base) if base else None
+    base_path = file_of(rom, base) if base else None
     with open(path[:-3] + '.lock', 'w') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         if os.path.exists(path):  # another process was faster
             return path
+        for left in glob.glob(glob.escape(path[:-3]) + '.*.tmp'):  # by a process that was killed: the lock is ours
+            os.unlink(left)
         temporary = f'{path[:-3]}.{os.getpid()}.tmp'
         with open(path[:-3] + '.log', 'w') as log, Game(rom, log=log) as game:
             game.cmd('frameskip 9')

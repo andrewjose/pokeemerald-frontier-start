@@ -657,4 +657,4 @@ def iv_lookup(t, _):
     found = re.findall(r'if \(challengeNum (>=?) ARRAY_COUNT\(sFixedIVTable\)\)', compiled)
     if len(found) != 1:
         raise ValueError(f'{len(found)} range checks found: the function was rewritten')
-    t.equal(found[0], '>=', 'comparison of the row with the number of rows')
+    t.known_bug(found[0] == '>=', f'comparison of the row with the number of rows: got {found[0]!r}, want \'>=\'')

@@ -1,7 +1,9 @@
 """Where everything is. One process works on one configuration; main.py sets it up."""
+import ctypes
 import hashlib
 import json
 import os
+import signal
 
 LIB = os.path.dirname(os.path.abspath(__file__))
 SUITE = os.path.dirname(LIB)
@@ -23,6 +25,16 @@ SPEC = 'docs/4-regression-spec.md'
 def configure(**values):
     for name, value in values.items():
         globals()[name] = value
+
+
+LIBC = ctypes.CDLL(None)
+
+
+def die_with(parent):
+    """Has the kernel kill this process as soon as PARENT, which has just started it, is gone: nothing may outlive a run that was killed."""
+    LIBC.prctl(1, signal.SIGKILL)  # PR_SET_PDEATHSIG
+    if os.getppid() != parent:  # gone before that
+        os._exit(1)
 
 
 def src(path):
