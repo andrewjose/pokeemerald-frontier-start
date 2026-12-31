@@ -393,7 +393,7 @@ Boxes: 0 to 7 hold a style's team at L50 in slots 0 to 5 and at L100 in 6 to 11 
 
 ### 7.6 Private structs
 
-The offsets of `sInfo`, `sEd`, `sBars` and the two `DamageCalc` structs were laid out by hand from the source [src]. The Factory screens, the OPTION menu slots and the START menu names are [confirm]. Either way the first test of each part checks them against behavior (section 5.4).
+The offsets of `sInfo`, `sEd`, `sBars` and the two `DamageCalc` structs were laid out by hand from the source [src]. The Factory screens, the START menu names and the OPTION menu slots are [confirm] (the OPTION slots: confirmed by OPT-01). Either way the first test of each part checks them against behavior (section 5.4).
 
 | Struct | Fields |
 |---|---|
@@ -1143,7 +1143,7 @@ Until each of these is confirmed, the row that depends on it reports ERROR with 
 
 | # | What | Affects |
 |---|---|---|
-| 1 | The Factory screen, OPTION menu and START menu offsets of section 7.6 (START menu: confirmed by MNU-01 and NG-16) | parts 1, 2, 7 |
+| 1 | The Factory screen, OPTION menu and START menu offsets of section 7.6 (START menu: confirmed by MNU-01 and NG-16; OPTION menu: confirmed by OPT-01 and OPT-05) | parts 1, 2, 7 |
 | 2 | Rule D3's frame phase: how many VBlank draws fall between a write and the roll on the field and in a battle outside the Frontier (confirmed: 1 and 2, so `prev` twice and three times) | NG-15, CALC-03, SPX-11 |
 | 3 | `M_CORE_GB=OFF` configures; link flags; `GIT_CEILING_DIRECTORIES` gives version 0.10.2 and a stable library hash; `unshare -rn` works on Andrew's WSL | setup, HAR-01, HAR-03 |
 | 4 | Commit hash of mGBA tag 0.10.2; SHA-256 of the v1.46 BPS; the v1.48 tag rebuilds to its released MD5 with the installed compiler | setup |
