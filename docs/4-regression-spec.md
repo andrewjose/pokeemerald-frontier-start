@@ -1024,7 +1024,7 @@ Line numbers are for `bd0047a87`. Each patch carries three lines of context so i
 | MUT-71 | `include/global.h:525` | Move `optionsBattleSpeed` above `optionsDamagePreviewOff` | SAV-07, OPT-03, SPD-26 |
 | MUT-72 | `tools/pokedaisy/symbols.txt:79` | `+0x9` becomes `+0x8` | PKD-03, PKD-08 |
 | MUT-73 | `tools/pokedaisy/symbols.txt:53` | Drop `|thumb` | PKD-03, PKD-08 |
-| MUT-74 | `Makefile:404` | Delete the fill step | PKD-03 |
+| MUT-74 | `Makefile:404` | Delete the fill step | PKD-03. The control HAR-09 fails too: its `call` reads the end of EWRAM from this table. |
 | MUT-75 | `tools/pokedaisy/symbols.txt:24` | Drop `@battle_controller_player.o` | The build must fail and leave no ROM |
 | MUT-76 | `data/maps/BattleFrontier_BattleTowerLobby/scripts.inc:83` | Delete `frontier_givepoints` | TWR-01, TWR-02 |
 | MUT-77 | `data/maps/BattleFrontier_BattleDomeLobby/scripts.inc:58` | Delete `frontier_givepoints` | DOM-01 |
