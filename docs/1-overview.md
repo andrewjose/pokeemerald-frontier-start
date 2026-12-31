@@ -69,6 +69,7 @@ Every change the hack makes to how the game plays can be switched back:
 
 ## Other things to know
 
+- v1.49 adds battle speed (1x, 2x, 3x), hold R to speed up, and faster battle openings. Saves from v1.48 carry over.
 - v1.47 and v1.48 change nothing you'll see in the game. It updates the code underneath to the latest version of the community project the hack is built on, and builds the game with a newer compiler, the same way every time, so each version is checked automatically before it's released.
 
 - R + START on the map opens a debug menu (warping, items, flags and more).

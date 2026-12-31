@@ -2,7 +2,7 @@
 
 A ROM hack of Pokémon Emerald, built on the [pret/pokeemerald](https://github.com/pret/pokeemerald) decompilation, that starts a new game at the **Battle Frontier** with a competitive team, so you can go straight to the facilities.
 
-Current version: **v1.48**. Download the patch from [Releases](../../releases).
+Current version: **v1.49**. Download the patch from [Releases](../../releases).
 
 > **Help wanted: playtesting.** This needs more people playing it. If you find a bug, crash or anything that looks wrong, please [open an issue on GitHub](https://github.com/andrewjose/pokeemerald-frontier-start/issues) and include the version, your emulator or flash cart, what you were doing (facility, menu or battle) and a screenshot or save if you can.
 
@@ -36,9 +36,9 @@ Current version: **v1.48**. Download the patch from [Releases](../../releases).
 
 1. Get a clean **Pokémon Emerald (USA)** ROM. This repo doesn't provide one.
    MD5 `605b89b67018abcea91e693a4dd25be3`
-2. Download `pokeemerald-frontier-start-v1.48.bps` from [Releases](../../releases).
+2. Download `pokeemerald-frontier-start-v1.49.bps` from [Releases](../../releases).
 3. Apply it with [Rom Patcher JS](https://www.marcrobledo.com/RomPatcher.js/) (in your browser) or [Flips](https://github.com/Alcaro/Flips).
-4. Check the result: MD5 `ba6b8bbd3d658808216a8ee188e6f50d`
+4. Check the result: MD5 `62613d70fad927470c7f0282bc0b03f0`
 5. Play in any GBA emulator (mGBA recommended) or on a flash cart. Start a **new game**: an old Emerald save won't get the Frontier start. Since v1.47 the ROM is built with a different compiler; saves from v1.46 and earlier haven't been tested with it yet, so keep a backup of your `.sav` before loading one.
 
 ## Building from source
@@ -71,11 +71,11 @@ Tools that aren't part of the build:
 
 ## Changelog
 
-### Next version (not released)
+### Battle speed (v1.49)
 - **BATTLE SPEED** in OPTION: 1x, 2x or 3x for Battle Frontier battles. The default is 1x, and older saves load at 1x. The MODERN preset is now 2x with battle animations on (they were off).
 - **Faster openings**: the screen transition into a Frontier battle (Brain face-offs too) and the intro slide follow BATTLE SPEED and hold R.
 - **R BOOST**: hold R in a Frontier battle to run it at 2x or 3x (set in OPTION, default 3x), with a **HOLD R** prompt on the message box.
-- Every build has the PKDAISY table, so PokeDaisy works with it right away ([docs/pokedaisy.md](docs/pokedaisy.md)).
+- Every build has the PKDAISY table, so AJDaisy, a PokeDaisy fork, can work with new builds without an update ([docs/pokedaisy.md](docs/pokedaisy.md)).
 - Fixed: changing FRAME in OPTION changed only the frame's colors until you reopened the menu.
 
 ### Maintenance (v1.47–v1.48)
