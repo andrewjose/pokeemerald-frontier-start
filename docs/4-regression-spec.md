@@ -15,7 +15,7 @@ bash tools/regress/run.sh        # every time, offline: runs the suite and print
 
 **How many tests.** 278 test IDs that expand to 670 cases: 99 are P0 (a release must not ship with one failing), 143 are P1 and 36 are P2. The 50 existing battle speed cases are among them, unchanged. Nine more tests are expected to fail today, because they describe suspected bugs: six found while reading the source, three by the suite itself. They are reported in their own list and do not make the run fail.
 
-**How long.** Estimates, to be replaced by measured times after the first real run: the quick tier (all P0 and the cheap P1 and P2 rows: 154 IDs, 240 cases) about 15 minutes on 8 cores, the full tier about an hour, the mutation run (which rebuilds the ROM 100 times) two to four hours. A run that is interrupted picks up where it stopped.
+**How long.** Measured on 4 cores, nothing cached: the quick tier (all P0 and the cheap P1 and P2 rows, 242 cases with the expected failures) 6 and a half minutes, everything (681 cases) 15 minutes. A second run with nothing changed takes 15 seconds. The mutation run builds the ROM 100 times and needs about 40 minutes of work. A run that is interrupted picks up where it stopped.
 
 **What a green run tells you.** The features in the README work as the code says, in the emulator, for the inputs tested. Old saves from v1.48 and from v1.46 built with GCC load with every field intact.
 
@@ -23,7 +23,7 @@ bash tools/regress/run.sh        # every time, offline: runs the suite and print
 
 **Proof that it can fail.** Section 11 lists 100 deliberate small breaks, at least one for every feature group and every facility. The mutation run applies each one in a scratch copy and requires the named tests to go red. Eight cheaper breaks that need no rebuild run inside every normal run as canaries.
 
-No test in this document was run: no ARM compiler, libmgba or ROM was available where it was written. Only four host-side facts were tried on a PC: gcc's library search order (section 4), that `cp -a` of a tree into itself fails (section 11.1), what `unshare -rn` hides (HAR-01), and struct offsets from a host compiler (section 5.4). Simulations are labeled [sim]. Every claim is labeled by how it is known (section 2.1), and section 15 lists what the first real build must confirm.
+**State.** Built and run on 2026-12-31 against the source of `bd0047a87`: 665 pass, none fail, 11 fail as expected (section 9), 5 are skipped: three need the v1.46 release (section 8.10), and nobody has approved the two pictures of INF-16 yet. All 100 mutants are killed. Two reviewers who had not written any of it looked for tests that could not fail; what they found is fixed. The ROM of that source has MD5 `62613d70fad927470c7f0282bc0b03f0`, the statistics ROM `45e85c78a6925aea9a400267936aa32a` (arm-none-eabi-gcc 13.2.1). It has not run on WSL yet, only on Ubuntu 24.04. Claims are labeled by how they are known (section 2.1), and section 15 has what the build confirmed.
 
 ## 2. Conventions
 
@@ -36,7 +36,7 @@ No test in this document was run: no ARM compiler, libmgba or ROM was available 
 | [sim] | simulated on a PC from the C source (no ROM) |
 | [doc3] | a measurement reported in `docs/3-technical.md` |
 | [est] | estimate |
-| [confirm] | deduced, must be confirmed in the first real build (section 15) |
+| [confirm] | deduced, not confirmed yet (section 15) |
 
 Unlabeled statements in sections 7 to 9 are [src].
 
@@ -174,7 +174,7 @@ Expected totals on a complete setup at this commit: 681 cases (670 plus the 11 c
 | Source | github.com/mgba-emu/mgba, tag `0.10.2`, commit `2fb55450610a4d10479a1eed1408f905d79318e3` (confirmed when it was vendored) |
 | Stored as | one `.tar.xz` made with `git archive` of that commit, plus a `.sha256` file. No file is changed; the folder `cinema/` is left out, because it holds other people's `.gb` test ROMs (34 MB) and the library does not need it: the built library is the same byte for byte with and without it. Not unpacked in the repo. |
 | Why a tarball | The repo's `.gitignore` ignores `*.a`, `*.o`, `*.js`, `*.diff`, `*.sym`, `*.map`, `*.bat` and any `build/` folder, and `.gitattributes` rewrites line endings of `*.c`, `*.h` and `*.txt`. An unpacked tree would lose files and change bytes. A tarball avoids both and keeps a checksum meaningful. Size 6.8 MB. |
-| Configure | `cmake -DLIBMGBA_ONLY=ON -DM_CORE_GB=OFF -DCMAKE_BUILD_TYPE=Release`. The unpacked tree sits inside this repo, so its `version.cmake` would read this repo's `git describe`, and the library's version string and hash would change with every commit here. Export `GIT_CEILING_DIRECTORIES=<repo>/build/regress` for configure and build, so git finds no repository and the version falls back to the release's own, 0.10.2 [confirm: HAR-03 reads it]. `LIBMGBA_ONLY` turns off front ends, optional dependencies (zlib, png, sqlite), scripting and debuggers, and builds a static library. If `M_CORE_GB=OFF` fails to configure, leave it on [confirm]. With CMake 4 or newer add `-DCMAKE_POLICY_VERSION_MINIMUM=3.5`. |
+| Configure | `cmake -DLIBMGBA_ONLY=ON -DM_CORE_GB=OFF -DCMAKE_BUILD_TYPE=Release`. The unpacked tree sits inside this repo, so its `version.cmake` would read this repo's `git describe`, and the library's version string and hash would change with every commit here. Export `GIT_CEILING_DIRECTORIES=<repo>/build/regress` for configure and build, so git finds no repository and the version falls back to the release's own, 0.10.2 (HAR-03 reads it). `LIBMGBA_ONLY` turns off front ends, optional dependencies (zlib, png, sqlite), scripting and debuggers, and builds a static library. If `M_CORE_GB=OFF` fails to configure, leave it on [confirm]. With CMake 4 or newer add `-DCMAKE_POLICY_VERSION_MINIMUM=3.5`. |
 | Link | `gbarun.c libmgba.a -lm` (add `-lpthread` if the linker asks). `-lpng` is not needed by `gbarun.c`. |
 | BIOS, config | None. `gbarun` never loads a config file, so mGBA uses its built-in BIOS replacement and reads nothing from the home folder. |
 
@@ -395,7 +395,7 @@ Boxes: 0 to 7 hold a style's team at L50 in slots 0 to 5 and at L100 in 6 to 11 
 
 ### 7.6 Private structs
 
-The offsets of `sInfo`, `sEd`, `sBars` and the two `DamageCalc` structs were laid out by hand from the source [src]. The Factory screens, the START menu names and the OPTION menu slots are [confirm] (the OPTION slots: confirmed by OPT-01). Either way the first test of each part checks them against behavior (section 5.4).
+The offsets of `sInfo`, `sEd`, `sBars` and the two `DamageCalc` structs were laid out by hand from the source [src]. The first tests confirmed them all, and those of the Factory screens, the START menu names and the OPTION menu slots. The first test of each part checks them against behavior (section 5.4).
 
 | Struct | Fields |
 |---|---|
@@ -952,7 +952,7 @@ All seven facilities (requested, and implied by "every facility open"): the door
 
 `bash tools/regress/run.sh --mutants [LIST]`. It first requires a green baseline of the named tests on the unchanged tree. Then, in **one scratch copy** of the built tree at `build/regress/mut/tree` (copied with timestamps kept, so `make` rebuilds only what a patch touches, and without `build/regress` and `.git`: a plain `cp -a` of the root would copy the folder into itself), for each mutant: apply its `.patch` (tried first without changing anything, so that a patch that no longer fits leaves nothing behind), `make modern` (and the stats ROM only if a named test needs it), run only the named tests with `--rom-dir` on the mutant's ROM, record, reverse the patch. Tests that read source files read them from the scratch copy. The offsets stay those of the unchanged tree: a mutant that moves a field must be caught by the tests, not hidden by a matching probe. One copy, one build at a time: two `make` runs in one tree are not safe. The working tree and the shipped source are never touched, and no mutant switch exists in the source.
 
-Cost [est]: a one-file change rebuilds in 10 to 30 seconds, a change to `include/global.h` recompiles nearly everything (1 to 3 minutes). With the tests, about 1 to 2 minutes per mutant.
+Cost, measured on 4 cores: with build and tests half of the mutants take 11 seconds or less; the slowest, MUT-52, takes 3 and a half minutes because its battles hang until the limit.
 
 **Acceptance.** (1) Baseline green. (2) Each mutant builds, except those whose expected result is a failed build; such an entry names words that must be in the build's output (`build_error`), so that another error doesn't count. (3) Each mutant is **killed**: at least the tests in its "Must fail" column report FAIL. A row that names a test has it failed when at least one of its cases fails (the result lists which did and which passed); a row that names a case, as `SPX-03[recorded playback]`, needs that one. ERROR never counts (a check that waits reports FAIL when it runs out, section 5.3). A named test whose part is not marked built yet is left out and listed; part 11 runs the full list. (4) For each mutant the control test HAR-09 still passes (the ROM boots to the title screen and the protocol works), which shows the build is not simply broken. Only MUT-74 is allowed to stop it. A verdict is kept until something that could change it changes: the ROM, the library, the patch, or anything in the journal keys of the named tests (section 14). A mutant that survives makes the mutation run exit 3 and is listed by name. A survivor means a test is too weak or the mutant is equivalent: fix the test or replace the mutant, and say which in the commit.
 
@@ -1143,30 +1143,30 @@ Suggested steps inside part 0, one commit each: (0.1) tarball, checksum, `VENDOR
 - **SPD.** The 50 legacy cases have one key per ROM for the whole set, since they run in one process. It also covers `battle_speed.py`, `tools/pokedaisy/fill_table.py` and `symbols.txt`, the ELF and link map, `libmgba.a`, `make_party.py`, `newgame.txt`, `gbarun.c`, the compiler wrapper, and everything in `tools/headless/parties/` and `tools/headless/fixtures/`.
 - The summary always lists every case, cached or not, so two runs can be compared line by line.
 
-## 15. To confirm in the first real build
+## 15. What the first real build had to confirm
 
-Until each of these is confirmed, the row that depends on it reports ERROR with "unconfirmed assumption" if the assumption fails, not FAIL. Record the outcome in the part's progress file and correct this spec.
+The outcome is in each row; the details are in the part's progress file. Where a row is still open, a test that depends on it reports ERROR, not FAIL, if the assumption turns out wrong.
 
 | # | What | Affects |
 |---|---|---|
-| 1 | The Factory screen, OPTION menu and START menu offsets of section 7.6 (START menu: confirmed by MNU-01 and NG-16; OPTION menu: confirmed by OPT-01 and OPT-05) | parts 1, 2, 7 |
+| 1 | The Factory screen, OPTION menu and START menu offsets of section 7.6 (all confirmed: Factory by FAC-05 to FAC-07, START menu by MNU-01 and NG-16, OPTION menu by OPT-01 and OPT-05) | parts 1, 2, 7 |
 | 2 | Rule D3's frame phase: how many VBlank draws fall between a write and the roll on the field and in a battle outside the Frontier (confirmed: 1 and 2, so `prev` twice and three times) | NG-15, CALC-03, SPX-11 |
-| 3 | `M_CORE_GB=OFF` configures; link flags; `GIT_CEILING_DIRECTORIES` gives version 0.10.2 and a stable library hash; `unshare -rn` works on Andrew's WSL | setup, HAR-01, HAR-03 |
-| 4 | Commit hash of mGBA tag 0.10.2; SHA-256 of the v1.46 BPS; the v1.48 tag rebuilds to its released MD5 with the installed compiler | setup |
+| 3 | `M_CORE_GB=OFF` configures; link flags; `GIT_CEILING_DIRECTORIES` gives version 0.10.2 and a stable library hash; `unshare -rn` works on Andrew's WSL. All **confirmed** but the last, which only a run there can tell; it worked on Ubuntu 24.04 | setup, HAR-01, HAR-03 |
+| 4 | Commit hash of mGBA tag 0.10.2; SHA-256 of the v1.46 BPS; the v1.48 tag rebuilds to its released MD5 with the installed compiler. The first and the last are **confirmed**; the BPS was not looked at, since it needs a clean ROM | setup |
 | 5 | Party bytes equal box bytes for styles 1 to 7 (yes, but for the nickname's bytes after its terminator); wallpaper = box % 4 (the second confirmed by BOX-04) | STY-02, BOX-04 |
 | 6 | `read_window` reads the info screen's text reliably; otherwise its render-and-compare fallback (it does) | INF-17 to INF-19 |
-| 7 | Frame budgets: 300 (NG-02: 29 used), 600 (BOX-09: 33 used), 2000 per floor (PYR-01) | those rows |
+| 7 | Frame budgets: 300 (NG-02: 29 used), 600 (BOX-09: 33 used), 2000 per floor (PYR-01: 338 used at most) | those rows |
 | 8 | A screenshot after closing the info screen equals one from before it opened (yes, 40 frames after the menu takes over each time) | INF-10 |
 | 9 | Brain triggers with the preset streaks. **Confirmed** in all seven facilities. | BRN-01 |
 | 10 | `lostStarts` at 2x and 3x is not above its 1x value. **Confirmed**: 0 at every speed in SPX-02's battle. | SPX-02 |
 | 11 | Where to write `gRngValue` so a chosen transition is drawn. **Confirmed**: at the first instruction of `GetSpecialBattleTransition`, for one draw. | SPX-11, XFC-03 |
 | 12 | Which tests the uncertain mutants and canaries kill: MUT-47 (INF-13[f], confirmed), MUT-51 to MUT-53 (section 11.2, confirmed), MUT-94 (BOX-08, confirmed: CONTINUE still works), CAN-01 (confirmed, but it is the double and multi battles that lose a cry, not the sound battle). Replace any that survive. | section 11 |
 | 13 | SPX-12's set-inclusion check of the circles transition holds at 3x. **Confirmed** for all 8 circles transitions, over the whole picture. | SPX-12 |
-| 14 | The v1.46 ROM's new game needs the same presses as v1.48's `newgame.txt` | SAV-04 fixture |
-| 15 | mGBA passes the game's debug output to `logs` | `logs` (optional) |
+| 14 | The v1.46 ROM's new game needs the same presses as v1.48's `newgame.txt`. **Still open**: needs that ROM | SAV-04 fixture |
+| 15 | mGBA passes the game's debug output to `logs`. **Still open**: no test needs it | `logs` (optional) |
 | 16 | Confirmed: the list of fields allowed to differ after CONTINUE is in section 8.10 | SAV field set |
 | 17 | Choosing FLY with eight badges opens the fly map from the Frontier (confirmed) | NG-16 |
-| 18 | The MD5 of the ROM built from `bd0047a87` (not recorded anywhere yet) and real run times, written back into section 1 | summary |
+| 18 | The MD5 of the ROM built from `bd0047a87` and real run times: in section 1 | summary |
 
 ## 16. CI, later
 

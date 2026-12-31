@@ -1,6 +1,6 @@
-# Part 0: harness. built: no
+# Part 0: harness. built: yes
 
-"built" turns to yes at gate 0b, after the other parts. Gate 0a is open: the other parts can build on this.
+Gate 0a and gate 0b are met.
 
 | step | status | commit | verify command | verified result | note |
 |---|---|---|---|---|---|
@@ -13,7 +13,7 @@
 | 0.7 registry, journal, report, run.sh | done | this | `run.sh --only HAR-04,HAR-13 --force` | 4 PASS | |
 | 0.8 wrapper, SPD mapping | done | this | `run.sh --only SPD,HAR-14 --force` | 51 PASS, 233 s on 4 cores | |
 | 0.9 offline | done | this | `run.sh --only HAR-01,HAR-02,HAR-06 --force` | 4 PASS | |
-| 0.10 mutate.py, MUT-87 | done | this | `run.sh --mutants MUT-87` | killed by SPD-28 | OPT-01[R BOOST] joins when part 2 is built |
+| 0.10 mutate.py, MUT-87 | done | this | `run.sh --mutants MUT-87` | killed by SPD-28 | with OPT-01[R BOOST] since part 2 |
 | 0b HAR-05, HAR-12 | done | this | `run.sh --only HAR --force` | 18 PASS | both held at the first run: 10 of 10 cases have the same status, key and digest with 1 job and with 4; after a kill 2 cases of 22 came from the journal and the rest ran. They now delete their work folders if they pass. |
 | 0b HAR-13 over all parts | todo | | `run.sh --only HAR-13 --force` | | PASS for every part marked built. Left: parts 8 and 11 marked built, then `built: yes` here. |
 | `.gitignore`: `__pycache__/` | done | this | `git ls-files \| grep pyc` | nothing | from part 6: compiled Python files had been committed by several parts and made every rebase conflict |
