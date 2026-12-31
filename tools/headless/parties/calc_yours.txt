@@ -1,0 +1,6 @@
+# The battle tools' own Pokemon (tools/regress, part 4). The tests add IVs, EVs, PP Ups and used PP.
+# Slot 1 has a hit, one that one foe is immune to, a status move and one that hits twice.
+#          LV  MOVE                                       HP  ATK DEF SPE SPA SPD ITEM
+MACHAMP    100 KARATE_CHOP,EARTHQUAKE,TOXIC,DOUBLE_KICK   384 359 197 209 166 206 LEFTOVERS
+STARMIE    98  SURF,THUNDERBOLT,PSYCHIC,RECOVER           261 187 209 266 236 207 MYSTIC_WATER
+SNORLAX    97  BODY_SLAM,EARTHQUAKE,REST,SHADOW_BALL      461 256 167 98  169 258 CHESTO_BERRY
