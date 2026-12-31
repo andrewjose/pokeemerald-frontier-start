@@ -1,4 +1,5 @@
 """Battle Factory, Pike and Pyramid (section 8.8 of the spec), and the Factory's IV lookup (XF-06)."""
+import random
 import re
 import subprocess
 
@@ -9,9 +10,11 @@ from drivers.factory import Factory
 from drivers.lobby import READS, STRONG, WON
 from drivers.pc import PARTY_EDIT, party_actions, wait_party_menu
 from drivers.pike import NORMAL_ROOM, THREE_PATHS, WILD_ROOM, Pike
-from errors import Fail
+from drivers.pyramid import FLOOR, NO_ENCOUNTER, NO_TRAINER_SEE, TOP, TRAINER_FLAGS, Pyramid
+from errors import Fail, Stuck
 from private import Struct
 from registry import test
+from route import STEPS
 from states import state
 from test_fac_a import rest_and_continue
 
@@ -364,6 +367,281 @@ def pike_no_edit(t, _):
     p.to_menu()
     actions = actions_of_first(p.g)
     t.check(0 in actions and PARTY_EDIT not in actions, f'SUMMARY but no EDIT in the three-path room: {actions}')
+
+
+# --- Battle Pyramid -----------------------------------------------------------
+
+HYPER_POTION, ETHER = 21, 34
+LOST = 2  # gBattleOutcome
+SEED = 0x1234ABCD
+
+
+@state('pyramid-floor', base='lobby:pyramid', files=READS)
+def floor_state(game, _):
+    """The first floor, free to walk; the first Pokemon is slow and soft, and its first move has 5 PP left."""
+    p = Pyramid(game)
+    p.enter(party=slow_and_soft())
+    p.to_menu()
+    first = mon.Mon(game.rd('gPlayerParty', 100))
+    first.pp[0] = 5
+    game.wr('gPlayerParty', bytes(first))
+
+
+def pyramid(t, encounters=True, trainers=True):
+    """On the first floor. A debug flag keeps wild Pokemon away, or trainers from seeing the player."""
+    p = Pyramid(t.game('pyramid-floor'))
+    p.start, p.statuses = p.snapshot(), [0]
+    p.g.flag(NO_ENCOUNTER, not encounters)
+    p.g.flag(NO_TRAINER_SEE, not trainers)
+    return p
+
+
+def start_wild(p):
+    """A wild battle on this floor, won."""
+    p.pace()
+    return p.interrupted()
+
+
+@test('PYR-01', 'Clean route on fixed floors', 'P0', 'R/q', cases=[(f'set {n}', n) for n in (1, 2, 3)])
+def clean_route(t, number):
+    draw = random.Random(number)
+    floors = [[draw.randrange(0x10000) for _ in range(4)] for _ in range(7)]
+    p = Pyramid(t.game('lobby:pyramid'))
+    g = p.g
+    p.first_floor = floors[0]
+    p.enter()
+    p.to_menu()
+    g.flag(NO_ENCOUNTER, 1)
+    g.flag(NO_TRAINER_SEE, 1)
+    for floor in range(7):
+        t.equal((p.floor(), p.randoms()), (floor, tuple(floors[floor])), 'floor and its random numbers')
+        g.w8(f'{SB2}0x{TRAINER_FLAGS:x}', 0x55)  # so that clearing it shows
+        streak, start, drawn = g.r16(SB2 + '0xE1A'), g.frames(), []
+
+        def load(p):
+            drawn.append((p.randoms(), p.trainer_flags()))
+            p.randoms(floors[floor + 1])
+        t.equal(p.next_floor(load if floor < 6 else None), WON, f'floor {floor + 1}')
+        t.check(g.frames() - start <= 2000, f'floor {floor + 1} within 2000 frames: {g.frame - start}')
+        t.equal((g.r16(SB2 + '0xE1A') - streak, p.floor()), (1, floor + 1), 'rise of the streak, floor number')
+        if floor < 6:
+            t.check(drawn[0][0] != tuple(floors[floor]), 'new random numbers')
+            t.equal(drawn[0][1], 0, 'trainer flags')
+            t.equal((g.map(), p.light()), (FLOOR, 32), 'map and light')
+    t.equal((g.map(), g.position(), p.light()), (TOP, (17, 17), 200), 'map, position and light at the top')
+    t.equal(p.battles, [], 'battles')
+
+
+def items_near(p, reach=3):
+    """The items at most so many cells off the way to the exit, the nearest first."""
+    grid, here = p.g.grid(), p.g.position()
+    way, (x, y) = [here], here
+    for key in grid.path(here, [p.exit()]) or []:
+        x, y = x + STEPS[key][0], y + STEPS[key][1]
+        way.append((x, y))
+    off = [(min(abs(x - a) + abs(y - b) for a, b in way), n, x, y) for n, x, y in p.items()]
+    return [item[1:] for item in sorted(off) if item[0] <= reach]
+
+
+def use_potion(t, p):
+    """In a battle, at the action menu, once the first Pokemon is hurt."""
+    g, before = p.g, p.bag()
+    if HYPER_POTION not in before or p.used_potion or not 0 < g.r16('gPlayerParty+0x56') < 900 or g.r16('gBattlerPartyIndexes'):
+        return
+    g.next_menu('action')
+    hp = g.r16('gPlayerParty+0x56')
+    p.use(HYPER_POTION)
+    p.used_potion = True
+    t.equal(g.r16('gPlayerParty+0x56'), min(900, hp + 200), 'HP after the Hyper Potion')
+    t.equal(p.bag().get(HYPER_POTION, 0), before[HYPER_POTION] - 1, 'Hyper Potions left')
+
+
+def use_ether(t, p):
+    """From the START menu's bag, on the first Pokemon's first move."""
+    before = p.bag()
+    p.use(ETHER)
+    t.equal(mon.Mon(p.g.rd('gPlayerParty', 100)).pp[0], 15, 'PP of the first move, 5 before the Ether')
+    t.equal(p.bag().get(ETHER, 0), before[ETHER] - 1, 'Ethers left')
+
+
+@test('PYR-02', 'A real Pyramid run', 'P0', 'R/q')
+def pyramid_run(t, _):
+    p = pyramid(t)
+    p.g.w32('gRngValue', SEED)
+    p.used_potion, picked = False, 0
+    p.before_battle = lambda: use_potion(t, p)
+    use_ether(t, p)
+    p.meet(1)
+    t.require(p.interrupted(), 'the first trainer is beaten')
+    while p.g.map() == FLOOR:
+        while items_near(p):
+            t.require(p.pick_up(items_near(p)[0]), 'on the way to an item')
+            picked += 1
+        if p.floor() == 6 and 'wild' not in [kind for kind, _, _ in p.battles]:
+            start_wild(p)
+        t.require(p.next_floor() == WON, f'floor {p.floor()} is passed')
+    p.finish_round()
+    kinds = {kind for kind, _, _ in p.battles}
+    if kinds != {'trainer', 'wild'} or not picked or not p.used_potion:
+        raise Stuck(f'the run had battles {kinds}, {picked} items, potion used: {p.used_potion}')
+    t.equal(set(p.outcomes), {WON}, 'outcomes of the battles')
+    p.check_round_end(t, 5)
+    t.equal(p.g.r16(SB2 + '0xE1A'), 7, 'streak at 0xE1A')
+    t.check(p.g.r32(SB2 + '0xCDC') >> 12 & 1, 'active bit 12')
+
+
+@test('PYR-03', 'Light radius', 'P0', 'R/q')
+def light(t, _):
+    p = pyramid(t)
+    g = p.g
+    t.equal(p.light(), 32, 'light at the start of floor 1')
+    p.after_battle = lambda: t.equal(p.light(), min(120, p.battles[-1][2] + 4), f'light after a {p.battles[-1][0]} battle at {p.battles[-1][2]}')
+    p.meet(1)
+    p.interrupted()
+    start_wild(p)
+    t.check({kind for kind, _, _ in p.battles} == {'trainer', 'wild'}, f'a trainer and a wild Pokemon: {p.battles}')
+    for value in (113, 118, 120):  # 117; the limit; at the limit
+        g.w8(f'{SB2}0xE68', value)
+        start_wild(p)
+    g.flag(NO_ENCOUNTER, 1)
+    g.flag(NO_TRAINER_SEE, 1)
+    for floor in range(2, 8):
+        t.equal(p.next_floor(), WON, f'the way to floor {floor}')
+        t.equal(p.light(), 32, f'light at the start of floor {floor}')
+    p.next_floor()
+    t.equal((g.map(), p.light()), (TOP, 200), 'map and light at the top')
+
+
+@test('PYR-04', 'A beaten trainer stays beaten', 'P1', 'R/f')
+def beaten_trainer(t, _):
+    p = pyramid(t, encounters=False)
+    g, met = p.g, []
+    p.before_battle = lambda: met.append(g.r16('gTrainerBattleOpponent_A'))
+    t.equal(p.trainer_flags(), 0, 'trainer flags before')
+    p.meet(1)
+    t.require(p.interrupted(), 'the trainer is beaten')
+    first = g.r16(SB2 + '0xCB4')
+    t.check(first in met and p.trainer_flags() & 1, f'the bit of trainer 1 ({first}) is set after battles with {met}')
+    for _ in range(4):  # up to it, a word, and past it: any of the others may see us, this one must not fight
+        t.require(p.talk_to(1), 'walking up to the beaten trainer')
+        g.read_text(lambda: p.in_battle() or p.between(), 1200)
+        t.check(not p.in_battle(), 'only words from a beaten trainer')
+        x, y = g.position()
+        grid = g.grid()
+        spots = [(a, b) for a in range(x - 4, x + 5) for b in range(y - 4, y + 5) if abs(a - x) + abs(b - y) == 4 and grid.path((x, y), [(a, b)])]
+        t.require(p.go([min(spots, key=lambda s: len(grid.path((x, y), [s])))]), 'walking past')
+    t.equal(met.count(first), 1, 'battles with trainer 1')
+    t.equal(bin(p.trainer_flags()).count('1'), len(set(met)), 'bits set, one for each trainer fought')
+
+
+@test('PYR-05', 'Pyramid bag', 'P1', 'R/f')
+def pyramid_bag(t, _):
+    p = pyramid(t, encounters=False, trainers=False)
+    g = p.g
+    t.equal(p.bag(), {HYPER_POTION: 1, ETHER: 1}, 'bag at the entry')
+    before, (number, x, y) = p.bag(), p.items()[0]
+    p.pick_up((number, x, y))
+    gained = {i: n - before.get(i, 0) for i, n in p.bag().items() if n != before.get(i, 0)}
+    t.equal(list(gained.values()), [1], 'one more of one item')
+    where = f'*gSaveBlock1Ptr+0x{0xC70 + 0x18 * (number - 1):x}'
+    t.equal((g.r8(where), g.r16(where + '+4', 2)), (number, [0x7FFF, 0x7FFF]), "the item ball's template")
+    use_ether(t, p)
+    g.w16('gPlayerParty+0x56', 300)
+    g.flag(NO_ENCOUNTER, 0)
+    p.used_potion = False
+    p.before_battle = lambda: use_potion(t, p)
+    start_wild(p)
+    t.check(p.used_potion, 'the potion was used in a battle')
+
+
+@test('PYR-06', 'Held items are refused', 'P1', 'R/f', cases=['held items', 'no items'])
+def held_items(t, case):
+    p = Pyramid(t.game('overworld:vanilla+' if case == 'held items' else 'lobby:pyramid'))
+    g = p.g
+    p.to_lobby()
+    p.walk_to_counter()
+    held, saves = [m.item for m in mon.decode(g.rd('gPlayerParty', 600)) if not m.empty], g.r32('gSaveCounter')
+    if case == 'no items':
+        t.check(not any(held), 'nothing is held')
+        p.enter(party=None)
+        t.check(p.to_menu(), 'the challenge starts')
+        t.equal((g.map(), p.floor()), (FLOOR, 0), 'map and floor')
+        return
+    t.check(len([i for i in held if not i]) < 3, f'fewer than three Pokemon without an item: {held}')
+    p.ask()
+    want = t.rom().read('BattleFrontier_BattlePyramidLobby_Text_NotEnoughValidMonsLv50', 24)
+    said = []
+
+    def refused():
+        said.append(g.rd('gStringVar4', 24) == want)
+        return g.in_field() or g.r32('gMain+4') == t.rom().fn('CB2_UpdatePartyMenu')
+    g.read_text(refused, 3000)
+    t.check(any(said), 'the attendant says that there are not enough Pokemon')
+    t.check(g.in_field() and p.in_lobby(), 'the talk is over, in the lobby')
+    t.equal((p.status(), g.r32('gSaveCounter')), (0, saves), 'challenge status, saves')
+    t.check(not p.snapshot().active, 'no active streak')
+
+
+@test('PYR-07', 'Pyramid REST and continue', 'P1', 'R/f')
+def pyramid_rest(t, _):
+    p = pyramid(t)
+    g = p.g
+    g.flag(NO_TRAINER_SEE, 1)
+    for floor in (2, 3):
+        g.flag(NO_ENCOUNTER, 1)
+        t.equal(p.next_floor(), WON, f'the way to floor {floor}')
+    g.flag(NO_ENCOUNTER, 0)
+    t.require(start_wild(p), 'a wild battle is won')
+    g.flag(NO_ENCOUNTER, 1)
+
+    def now():
+        s = p.snapshot()
+        return {'map': g.map(), 'floor': p.floor(), 'position': g.position(), 'random numbers': p.randoms(), 'bag': p.bag(), 'light': p.light(),
+                'streak': s.streak, 'trainers': s.trainers, 'selected': s.selected, 'active': s.active, 'party': conditions(g), 'objects': p.objects()}
+    before = now()
+    t.equal((before['floor'], before['light'], before['streak']), (2, 36, 2), 'floor, light and streak before the REST')
+    save = p.rest()
+    p.resume(save)
+    after = now()
+    for name, value in before.items():
+        t.equal(after[name], value, f'{name} after CONTINUE')
+    t.equal(p.next_floor(), WON, 'the way to floor 4')
+    t.equal(p.floor(), 3, 'floor')
+
+
+@test('PYR-08', 'Losing in the Pyramid', 'P2', 'R/f')
+def pyramid_loss(t, _):
+    p = pyramid(t, encounters=False)
+    g = p.g
+    t.equal(p.next_floor(), WON, 'the way to floor 2')
+
+    def weaken():
+        g.next_menu('action')
+        address = t.rom().addr('gBattleMons')
+        for offset, value in ((0x28, 1), (0x02, 1), (0x08, 1), (0x06, 1)):  # HP, Attack, Sp. Atk, Speed
+            g.w16(address + offset, value)
+        for slot in (1, 2):
+            g.w16(f'gPlayerParty+{100 * slot + 0x56}', 0)
+    points = p.snapshot().points
+    p.before_battle = weaken
+    p.meet(1)
+    t.check(not p.interrupted(), 'the challenge is over')
+    t.equal(p.outcomes[-1], LOST, 'outcome')
+    now = p.snapshot()
+    t.equal((p.statuses[-2:], now.status, now.active, p.light()), ([4, 0], 0, False, 0), 'last statuses, status, active bit, light')
+    t.equal((now.record, now.points), (1, points), 'record and Battle Points')
+
+
+@test('PYR-09', 'No EDIT on a floor, and the debug menu still opens', 'P1', 'R/f')
+def pyramid_no_edit(t, _):
+    p = pyramid(t, encounters=False, trainers=False)
+    actions = actions_of_first(p.g)
+    t.check(0 in actions and PARTY_EDIT not in actions, f'SUMMARY but no EDIT on a floor: {actions}')
+    try:
+        p.g.debug_menu()
+    except Stuck as error:
+        raise Fail(f'R + START opens the debug menu: {error}')
+    t.check(p.g.task('DebugTask_HandleMenuInput_Main'), 'R + START opens the debug menu')
 
 
 SOURCE = 'src/battle_factory.c'
